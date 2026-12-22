@@ -50,7 +50,7 @@ test("un alumno o un desconocido que abren la dirección no ven a nadie, ni la p
     assert.deepEqual([...new Set(s.peticiones.map((x) => x.ruta))].filter((r) => r.startsWith("/rest")), ["/rest/v1/rpc/entrar"]);
   }
   const p = await abrir("visitante@example.com");
-  await ve(p, "Esa cuenta no está en la lista");
+  await ve(p, "Esta cuenta no está en la lista de tu profesor");
   assert.equal(dentro("with q as (delete from privado.entradas_rechazadas where correo = 'visitante@example.com' returning 1) select count(*) from q"), "1");
 });
 

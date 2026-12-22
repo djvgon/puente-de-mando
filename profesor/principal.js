@@ -1,6 +1,7 @@
 // Quién puede pasar. Esconder la página no protege nada, y no pretende hacerlo: quien no es el profesor
 // no recibe ni un nombre porque la base de datos no se lo da.
 import { crearPuente } from "../pieza/1.0.0/puente.js";
+import { MOTIVOS } from "../pieza/1.0.0/barra.js";
 import { h } from "./piezas.js";
 import { montar } from "./vista.js";
 
@@ -18,11 +19,6 @@ const fuente = {
   },
 };
 
-const MOTIVOS = {
-  fuera_de_lista: "Esa cuenta no está en la lista. Entra con tu cuenta de profesor.",
-  fallo: "Ahora mismo no se puede entrar.",
-  a_medias: "No has terminado de entrar.",
-};
 let puesto = null, desmontar = null;
 const salir = () => puente.salir({ aunqueQuede: true });
 
