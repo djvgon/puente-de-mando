@@ -9,8 +9,9 @@ function probarTodo() {
   const apunta = (bien, que) => { partes.push(`${bien ? 'BIEN' : 'MAL '}  ${que}`); console.log(partes.at(-1)); };
   const intenta = (que, f) => { try { f(); } catch (e) { apunta(false, `${que}: ${e.message}`); } };
   if (!propiedad_('LLAVE')) throw new Error('Falta la llave: escríbela en Configuración del proyecto > Propiedades de la secuencia de comandos, con el nombre LLAVE.');
+  if (!/@murciaeduca\.es$/.test(Session.getEffectiveUser().getEmail())) throw new Error('Este proyecto está en otra cuenta de Google, no en la del centro. No he creado nada.');
   const { libro, formulario } = prepararHoja_();
-  const hoja = libro.getSheetByName(RESPUESTAS), ancho = hoja.getLastColumn();
+  const hoja = SpreadsheetApp.openById(libro.getId()).getSheetByName(RESPUESTAS), ancho = hoja.getLastColumn();
   const { sitio } = situar(hoja.getRange(1, 1, 1, ancho).getValues()[0], Object.keys(COLUMNAS), RESPUESTAS);
   const cuantas = () => [...hoja.getRange(2, sitio['Pasada'] + 1, Math.max(1, hoja.getLastRow() - 1), 1).getValues()].map(([x]) => x).filter(Boolean);
   const pendiente = () => pedir_('puente_pendientes', { p_limite: 1 }).fichas[0];
@@ -75,43 +76,57 @@ function probarTodo() {
   console.log(`\nCOPIA DESDE AQUÍ\n${partes.join('\n')}\nHoja: idioma ${libro.getSpreadsheetLocale()}, zona ${libro.getSpreadsheetTimeZone()}\nHASTA AQUÍ\n\nLa hoja de pruebas: ${libro.getUrl()}`);
 }
 
-// Crea la hoja y el formulario la primera vez; después usa los mismos.
+// Crea la hoja y el formulario la primera vez; después usa los mismos. Apunta cuáles son nada más crearlos:
+// si algo falla después, al ejecutar otra vez sigue donde estaba en vez de crear otros.
 function prepararHoja_() {
-  if (propiedad_('HOJA') && propiedad_('FORMULARIO')) {
-    const libro = SpreadsheetApp.openById(propiedad_('HOJA'));
-    if (libro.getName() !== NOMBRE) throw new Error('La propiedad HOJA apunta a una hoja que no es la de pruebas. No he tocado nada.');
-    return { libro, formulario: FormApp.openById(propiedad_('FORMULARIO')) };
+  if (propiedad_('HOJA') && !propiedad_('FORMULARIO')) throw new Error('Ya hay una propiedad HOJA que no he creado yo. No he tocado nada.');
+  if (!propiedad_('HOJA')) {
+    const nuevo = SpreadsheetApp.create(NOMBRE), f = FormApp.create(NOMBRE);
+    ponerPropiedad_('FORMULARIO', f.getId());
+    ponerPropiedad_('HOJA', nuevo.getId());
   }
-  if (propiedad_('HOJA')) throw new Error('Ya hay una propiedad HOJA que no he creado yo. No he tocado nada.');
-  let libro = SpreadsheetApp.create(NOMBRE);
-  libro.setSpreadsheetLocale('es_ES');
-  libro.setSpreadsheetTimeZone('Europe/Madrid');
-  const p = libro.getSheets()[0].setName(PONDERACION);
-  p.getRange(1, 1, 7, 7).setNumberFormat('@').setValues([
-    ['Asignatura', 'Bloque', 'Puntos', 'Fuente', 'Listón', 'Excluido', 'Listón por tema'],
-    ['A3', 'Análisis armónico', '0,5', 'app:Análisis', '6', '', 'A-7 a A-20: 9'],
-    ['A3', 'Bajo', '0,5', 'app:Armonización de bajo', '6', '', 'A-7 a A-20: 9'],
-    ['A3', 'Soprano', '0,5', 'app:Armonización de soprano', '6', '', 'A-7 a A-20: 9'],
-    ['A4', 'Análisis armónico', '0,5', 'app:Análisis', '9', '', ''],
-    ['A4', 'Audición', '0,5', 'app:Audicion', '8', '', ''],          // sin tilde, a propósito: ha de avisar
-    ['A4', 'Examen', '6', 'examen', '', '', '']]);
-  const formulario = FormApp.create(NOMBRE);
-  for (const r of Object.keys(COLUMNAS).slice(1, 19)) (/apariciones|Código/.test(r) ? formulario.addParagraphTextItem() : formulario.addTextItem()).setTitle(r);
+  const libro = SpreadsheetApp.openById(propiedad_('HOJA')), formulario = FormApp.openById(propiedad_('FORMULARIO'));
+  if (libro.getName() !== NOMBRE) throw new Error('La propiedad HOJA apunta a una hoja que no es la de pruebas. No he tocado nada.');
+
+  if (!libro.getSheetByName(PONDERACION)) {
+    libro.setSpreadsheetLocale('es_ES');
+    libro.setSpreadsheetTimeZone('Europe/Madrid');
+    libro.insertSheet(PONDERACION).getRange(1, 1, 7, 7).setNumberFormat('@').setValues([
+      ['Asignatura', 'Bloque', 'Puntos', 'Fuente', 'Listón', 'Excluido', 'Listón por tema'],
+      ['A3', 'Análisis armónico', '0,5', 'app:Análisis', '6', '', 'A-7 a A-20: 9'],
+      ['A3', 'Bajo', '0,5', 'app:Armonización de bajo', '6', '', 'A-7 a A-20: 9'],
+      ['A3', 'Soprano', '0,5', 'app:Armonización de soprano', '6', '', 'A-7 a A-20: 9'],
+      ['A4', 'Análisis armónico', '0,5', 'app:Análisis', '9', '', ''],
+      ['A4', 'Audición', '0,5', 'app:Audicion', '8', '', ''],          // sin tilde, a propósito: ha de avisar
+      ['A4', 'Examen', '6', 'examen', '', '', '']]);
+    SpreadsheetApp.flush();
+  }
+
+  const rotulos = Object.keys(COLUMNAS), puestas = formulario.getItems().map((x) => x.getTitle());
+  for (const r of rotulos.slice(1, 19)) if (!puestas.includes(r)) (/apariciones|Código/.test(r) ? formulario.addParagraphTextItem() : formulario.addTextItem()).setTitle(r);
+  try { formulario.setCollectEmail(false); } catch (e) { /* el centro puede no dejar cambiarlo */ }
   try { formulario.setPublished(true); } catch (e) { /* en los formularios antiguos no hace falta */ }
-  formulario.setDestination(FormApp.DestinationType.SPREADSHEET, libro.getId());
-  let hoja;
-  for (let i = 0; i < 15 && !hoja; i++) {
-    Utilities.sleep(2000);
-    libro = SpreadsheetApp.openById(libro.getId());
-    hoja = libro.getSheets().find((h) => h.getName() !== PONDERACION && h.getLastColumn() >= 19);
+
+  if (!libro.getSheetByName(RESPUESTAS)) {
+    // Google crea aquí la pestaña de respuestas. A veces no se ve hasta la ejecución siguiente.
+    if (!propiedad_('UNIDOS')) { formulario.setDestination(FormApp.DestinationType.SPREADSHEET, libro.getId()); ponerPropiedad_('UNIDOS', 'sí'); }
+    let suya;
+    for (let i = 0; i < 10 && !suya; i++) {
+      Utilities.sleep(2000);
+      SpreadsheetApp.flush();
+      suya = SpreadsheetApp.openById(libro.getId()).getSheets().find((h) => h.getFormUrl());
+    }
+    if (!suya) throw new Error(`Google aún no enseña la pestaña de respuestas. Pulsa Ejecutar otra vez: sigo donde estaba. (Veo: ${libro.getSheets().map((h) => `${h.getName()}, ${h.getLastColumn()} columnas`).join('; ')})`);
+    suya.setName(RESPUESTAS);
+    SpreadsheetApp.flush();
   }
-  if (!hoja) throw new Error('Google no ha creado la pestaña de respuestas. Borra la hoja y el formulario de prueba y vuelve a intentarlo.');
-  hoja.setName(RESPUESTAS);
+  const hoja = libro.getSheetByName(RESPUESTAS) || SpreadsheetApp.openById(libro.getId()).getSheetByName(RESPUESTAS);
   hoja.getRange(1, 1).setValue('Timestamp');              // en una cuenta en español la llama «Marca temporal»
-  hoja.getRange(1, 20, 1, 3).setValues([['Origen', 'Pasada', 'Solución vista']]);
+  const cabecera = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0], faltan = rotulos.slice(19).filter((r) => !cabecera.includes(r));
+  if (faltan.length) hoja.getRange(1, cabecera.length + 1, 1, faltan.length).setValues([faltan]);
   SpreadsheetApp.flush();
-  ponerPropiedad_('HOJA', libro.getId());
-  ponerPropiedad_('FORMULARIO', formulario.getId());
+  const { avisos } = situar(hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0], rotulos, RESPUESTAS);
+  if (avisos.length) throw new Error(`La pestaña de respuestas no ha quedado como esperaba: ${avisos.join(' ')}`);
   return { libro, formulario };
 }
 

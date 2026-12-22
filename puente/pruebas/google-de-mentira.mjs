@@ -29,6 +29,7 @@ export class Hoja {
   getLastColumn() { return Math.max(0, ...this.filas.map((f) => f.length)); }
   getRange(f, c, nf = 1, nc = 1) { return new Celdas(this, f, c, nf, nc); }
   setName(n) { this.nombre = n; return this; }
+  getFormUrl() { return this.formulario ?? null; }
   deleteRow(n) { this.filas.splice(n - 1, 1); }
   getDataRange() { return this.getRange(1, 1, this.getLastRow(), this.getLastColumn()); }
   appendRow(fila) {
@@ -40,6 +41,7 @@ export class Hoja {
 class Libro {
   constructor(id, nombre, hojas) { Object.assign(this, { id, nombre, hojas }); }
   getId() { return this.id; } getName() { return this.nombre; } getUrl() { return `https://hoja.example/${this.id}`; }
+  insertSheet(n) { const h = new Hoja(n, []); this.hojas.push(h); return h; }
   getSheets() { return this.hojas; } getSheetByName(n) { return this.hojas.find((h) => h.nombre === n) ?? null; }
   setSpreadsheetLocale(x) { this.idioma = x; } getSpreadsheetLocale() { return this.idioma; }
   setSpreadsheetTimeZone(x) { this.zona = x; } getSpreadsheetTimeZone() { return this.zona; }
@@ -47,7 +49,7 @@ class Libro {
 
 class Formulario {
   constructor() { this.preguntas = []; }
-  getId() { return "el-formulario"; } getItems() { return this.preguntas; } setPublished() {}
+  getId() { return "el-formulario"; } getItems() { return this.preguntas; } setPublished() {} setCollectEmail() {}
   pregunta(tipo) {
     const p = { getTitle: () => p.titulo, setTitle: (t) => { p.titulo = t; return p; }, getType: () => tipo, createResponse: (valor) => ({ titulo: p.titulo, valor }) };
     for (const [de, como] of [["TEXTO", "asTextItem"], ["PARRAFO", "asParagraphTextItem"]]) p[como] = () => { if (tipo !== de) throw new Error("no es de esa clase"); return p; };
@@ -55,7 +57,10 @@ class Formulario {
     return p;
   }
   addTextItem() { return this.pregunta("TEXTO"); } addParagraphTextItem() { return this.pregunta("PARRAFO"); }
-  setDestination(_, id) { this.hoja = new Hoja("Respuestas de formulario 1", [["Marca temporal", ...this.preguntas.map((p) => p.titulo)]]); this.libros.find((l) => l.id === id).hojas.push(this.hoja); }
+  setDestination(_, id) { this.hoja = new Hoja("Respuestas de formulario 1", [["Marca temporal", ...this.preguntas.map((p) => p.titulo)]]); this.hoja.formulario = "https://formulario.example";
+    const poner = () => this.libros.find((l) => l.id === id).hojas.push(this.hoja);
+    if (this.g.tarde) this.g.despues = poner; else poner();      // a veces Google no la enseña hasta la ejecución siguiente
+  }
   createResponse() {
     const dado = {}, r = { withItemResponse: (x) => { dado[x.titulo] = x.valor; return r; },
       submit: () => this.hoja.filas.push([new Date(), ...this.preguntas.map((p) => (/^[=+]/.test(dado[p.titulo] ?? "") ? dado[p.titulo] : entender(dado[p.titulo] ?? "")))]) };
@@ -82,7 +87,7 @@ export function google({ hojas, propiedades, datos, conPruebas = false }) {
     LockService: { getScriptLock: () => ({ tryLock: () => !g.ocupado, releaseLock() {} }) },
     SpreadsheetApp: { openById: (id) => { const l = g.libros.find((x) => x.id === id); if (!l) throw new Error("no existe"); return l; }, flush() {},
       create: (nombre) => { const l = new Libro("la-hoja", nombre, [new Hoja("Hoja 1", [])]); g.libros.push(l); return l; } },
-    FormApp: { ItemType: { TEXT: "TEXTO" }, DestinationType: { SPREADSHEET: "HOJA" }, create: () => Object.assign((g.formulario = new Formulario()), { libros: g.libros }), openById: () => g.formulario },
+    FormApp: { ItemType: { TEXT: "TEXTO" }, DestinationType: { SPREADSHEET: "HOJA" }, create: () => Object.assign((g.formulario = new Formulario()), { libros: g.libros, g }), openById: () => g.formulario },
     UrlFetchApp: { fetch(url, o) {
       const orden = url.split("/").at(-1), falla = g.averia(orden);
       g.peticiones.push(orden);
@@ -98,12 +103,12 @@ export function google({ hojas, propiedades, datos, conPruebas = false }) {
     DriveApp: { Access: { PRIVATE: "PRIVADO" }, Permission: { NONE: "NADIE" }, createFolder: (n) => { const c = new Carpeta(n); g.carpetas.push(c); return c; },
       getFolderById: (id) => { const c = g.carpetas.find((x) => x.id === id); if (!c) throw new Error("no existe"); return c; } },
     MailApp: { sendEmail: (para, asunto, cuerpo) => g.correos.push({ para, asunto, cuerpo }) },
-    Session: { getEffectiveUser: () => ({ getEmail: () => "docente@example.com" }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => "docente@murciaeduca.es" }) },
     ScriptApp: { getProjectTriggers: () => [...g.disparadores], deleteTrigger: (t) => g.disparadores.splice(g.disparadores.indexOf(t), 1),
       newTrigger: (f) => { const t = { f, getHandlerFunction: () => f }; const o = new Proxy({}, { get: (_, que) => (que === "create" ? () => g.disparadores.push(t) : (...x) => { t[que] = x[0]; return o; }) }); return o; } },
   });
   runInContext(readFileSync(new URL("../puente.gs", import.meta.url), "utf8"), mundo);
   if (conPruebas) runInContext(readFileSync(new URL("pruebas.gs", import.meta.url), "utf8"), mundo);
-  g.llamar = (f, ...x) => { mundo.argumentos = x; return runInContext(`${f}(...argumentos)`, mundo); };
+  g.llamar = (f, ...x) => { g.despues?.(); g.despues = null; mundo.argumentos = x; return runInContext(`${f}(...argumentos)`, mundo); };
   return g;
 }

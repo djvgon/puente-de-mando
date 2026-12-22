@@ -323,6 +323,8 @@ test("la prueba que se hace en Google corre entera", async () => {
   for (let i = 0; i < 6; i++) await hacer(F.ana);
   dentro("delete from privado.entradas_rechazadas; insert into privado.entradas_rechazadas (correo) values ('fuera@example.com')");
   const g = google({ datos: DATOS, hojas: [], propiedades: { LLAVE }, conPruebas: true });
+  g.tarde = true;
+  assert.throws(() => g.llamar("probarTodo"), /Pulsa Ejecutar otra vez/);
   for (const vez of [1, 2]) {
     if (vez === 2) for (let i = 0; i < 6; i++) await hacer(F.ana);      // repetirla usa la misma hoja
     g.dicho.length = 0;
