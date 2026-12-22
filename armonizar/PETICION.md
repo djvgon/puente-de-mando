@@ -93,6 +93,12 @@ una ficha de A-10. Puedes llevarlo ya a la versión publicada, sin esperar al re
 | Se empezó sin cuenta | Esta práctica no se guarda, porque la empezaste sin entrar con tu cuenta. |
 | Contrapunto, sin comprobar todo | Has comprobado X de N: para que cuente como terminada hay que comprobarlos todos. |
 
+El aviso a quien entra con una cuenta que no está en la lista también está aprobado. Lo enseña la barra de la pieza
+común, así que en Armonizar no hay que escribirlo ni cambiarlo:
+
+> Esta cuenta no está en la lista de tu profesor. Si tienes otra, la del centro, prueba con ella. Si ya es esa, no te
+> preocupes: tu profesor verá que has intentado entrar y podrá añadirte. Si te corre prisa, díselo tú también.
+
 ## Cómo probarlo
 
 Con Docker y Playwright, desde la carpeta `puente-de-mando`, contra tu propia carpeta:
