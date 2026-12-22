@@ -81,7 +81,7 @@ una ficha de A-10. Puedes llevarlo ya a la versión publicada, sin esperar al re
 - `Puente.liston()` da el mínimo de la hoja de Diego para ese alumno, modo y tema. Con `null` (no tiene, o no se ha
   podido saber) no se dice nada de mínimos ni sale el dragón.
 
-**Textos** (los de la pantalla final están pendientes de que Diego los apruebe; usa los que él te confirme)
+**Textos** (aprobados por Diego el 22 de diciembre de 2026; ya están así en el parche)
 
 | Dónde | Texto |
 |---|---|
