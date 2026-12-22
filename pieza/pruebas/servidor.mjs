@@ -23,11 +23,11 @@ export async function servir({ ENTRADA, DATOS, LLAVE }) {
         res.writeHead(datos ? 200 : 404, { "content-type": `${TIPOS[extname(ruta)] ?? "text/plain"}; charset=utf-8` }).end(datos ?? "");
         return;
       }
-      const p = { ruta: url.pathname, cuerpo: cuerpo.length ? JSON.parse(cuerpo) : null };
+      const p = { ruta: url.pathname, consulta: url.searchParams, cuerpo: cuerpo.length ? JSON.parse(cuerpo) : null };
       s.peticiones.push(p);
       const averia = await s.averia(p);
       if (averia === "antes") return void pet.socket.destroy();
-      if (averia?.estado) return void res.writeHead(averia.estado, { "content-type": "text/html" }).end(averia.texto);
+      if (averia?.estado) return void res.writeHead(averia.estado, { "content-type": "text/html", ...averia.cabeceras }).end(averia.texto);
       const cabeceras = { "content-type": "application/json", ...(LLAVE && { apikey: LLAVE }) };
       if (pet.headers.authorization && pet.headers.authorization !== "Bearer inventada") cabeceras.authorization = pet.headers.authorization;
       const r = await fetch(destino, { method: pet.method, headers: cabeceras, body: cuerpo.length ? cuerpo : undefined, redirect: "manual" });

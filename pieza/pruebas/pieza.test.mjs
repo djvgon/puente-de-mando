@@ -288,17 +288,21 @@ test("con la entrada en marcha, la ficha repartida pide entrar; una contraseña 
   assert.equal(await p.locator("#ficha").isVisible(), false);
 });
 
+// Lo que haría Google: devolver al alumno a la página de la que salió.
+const volverDeGoogle = (consulta, con) => ({ estado: 302, cabeceras: { location: `${consulta.get("redirect_to")}?${con}` }, texto: "" });
+
 test("con Google: se vuelve a la misma ficha, y si algo falla se dice y se puede practicar", async () => {
   const c = await aparato({ metodo: "google" });
   let pedida;
-  await c.route("**/auth/v1/authorize**", (r) => {
-    pedida = new URL(r.request().url());
-    return r.fulfill({ status: 302, headers: { location: `${pedida.searchParams.get("redirect_to")}?error=access_denied&error_description=Bloqueado+por+el+centro` } });
-  });
+  s.averia = ({ ruta, consulta }) => {
+    if (ruta !== "/auth/v1/authorize") return null;
+    pedida = consulta;
+    return volverDeGoogle(consulta, "error=access_denied&error_description=Bloqueado+por+el+centro");
+  };
   const p = await abrir(c, "/demostracion/?r=5#ficha=abc");
   await p.getByRole("button", { name: "Entrar con Google" }).click();
   await enBarra(p, /Bloqueado por el centro/);
-  assert.equal(pedida.searchParams.get("prompt"), "select_account");
+  assert.equal(pedida.get("prompt"), "select_account");
   assert.equal(p.url(), `${s.origen}/demostracion/?r=5#ficha=abc`);
   await p.getByRole("button", { name: "Practicar sin guardar" }).waitFor();
 });
@@ -306,9 +310,8 @@ test("con Google: se vuelve a la misma ficha, y si algo falla se dice y se puede
 test("al volver de Google con la cuenta de otra persona, la ficha y lo pendiente siguen siendo de su dueña", async () => {
   const c = await aparato({ metodo: "google" });
   let vuelve = "ana";
-  await c.route("**/auth/v1/authorize**", (r) => r.fulfill({ status: 302,
-    headers: { location: `${new URL(r.request().url()).searchParams.get("redirect_to")}?code=inventado` } }));
-  await c.route("**/auth/v1/token?grant_type=pkce", async (r) => r.fulfill({ json: await sesionDe(vuelve) }));
+  s.averia = async ({ ruta, consulta }) => ruta === "/auth/v1/authorize" ? volverDeGoogle(consulta, "code=inventado")
+    : consulta.get("grant_type") === "pkce" ? { estado: 200, cabeceras: { "content-type": "application/json" }, texto: JSON.stringify(await sesionDe(vuelve)) } : null;
   const entrarGoogle = (p) => p.getByRole("button", { name: "Entrar con Google" }).click();
   const p = await abrir(c, "/demostracion/#ficha=abc");
   await entrarGoogle(p);
