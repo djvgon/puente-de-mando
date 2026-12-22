@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de entrada</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Prueba de entrada</h1>
+  <p>Esta página solo comprueba si tu cuenta de Google puede entrar. No guarda ninguna práctica.</p>
+
+  <section id="cargando" role="status">Comprobando si hay alguien dentro…</section>
+
+  <section id="fuera" hidden>
+    <p><strong>No ha entrado nadie.</strong></p>
+    <button id="entrar" type="button">Entrar con Google</button>
+  </section>
+
+  <section id="dentro" hidden>
+    <p>Has entrado como</p>
+    <p class="nombre" id="nombre"></p>
+    <p id="correo"></p>
+    <button id="salir" type="button">Salir</button>
+  </section>
+
+  <section id="fallo" role="alert" hidden>
+    <h2>Algo ha fallado</h2>
+    <p>Este es el mensaje exacto. Haz una captura de pantalla:</p>
+    <pre id="mensaje"></pre>
+  </section>
+</main>
+<script src="externo/supabase-2.121.0.js"></script>
+<script src="configuracion.js"></script>
+<script src="entrada.js"></script>
+</body>
+</html>
