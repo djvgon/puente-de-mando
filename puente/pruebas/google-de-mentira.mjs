@@ -9,8 +9,11 @@ function entender(x) {
   if (typeof x !== "string") return Object.prototype.toString.call(x) === "[object Date]" ? new Date(+x) : x;
   if (x.startsWith("'")) return x.slice(1);
   if (/^[=+]/.test(x)) throw new Error(`se ejecutaría como fórmula: ${x}`);
+  if (/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(x)) return new Date(`${x.replace(" ", "T")}:00Z`);
   return /^\d+(,\d+)?$/.test(x) ? Number(x.replace(",", ".")) : x;
 }
+// El formulario deja las fechas en texto. Visto en Google el 22 de diciembre de 2026.
+const delFormulario = (x) => (/^([=+]|\d{4}-)/.test(x) ? x : entender(x));
 
 class Celdas {
   constructor(hoja, f, c, nf, nc) { Object.assign(this, { hoja, f, c, nf, nc }); }
@@ -63,7 +66,7 @@ class Formulario {
   }
   createResponse() {
     const dado = {}, r = { withItemResponse: (x) => { dado[x.titulo] = x.valor; return r; },
-      submit: () => this.hoja.filas.push([new Date(), ...this.preguntas.map((p) => (/^[=+]/.test(dado[p.titulo] ?? "") ? dado[p.titulo] : entender(dado[p.titulo] ?? "")))]) };
+      submit: () => this.hoja.filas.push([new Date(), ...this.preguntas.map((p) => delFormulario(dado[p.titulo] ?? ""))]) };
     return r;
   }
 }

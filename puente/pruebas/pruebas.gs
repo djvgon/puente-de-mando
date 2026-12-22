@@ -18,16 +18,27 @@ function probarTodo() {
   const pendiente = () => pedir_('puente_pendientes', { p_limite: 1 }).fichas[0];
 
   intenta('Misma fila que el formulario', () => {
-    const f = pendiente();
-    const delFormulario = enviarFormulario_(formulario, hoja, sitio, f);
-    unaPasada_({ limite: 1 });
-    const delPuente = buscar_(hoja, sitio['Pasada'], f.id);
-    if (!delFormulario || !delPuente) throw new Error(`no aparece la fila ${delFormulario ? 'del puente' : 'del formulario'}`);
-    const distintas = Object.keys(COLUMNAS).filter((r) => !['Timestamp', 'Email Address', 'Nombre y apellidos', 'Origen', 'Pasada', 'Solución vista'].includes(r))
-      .filter((r) => como_(hoja, delFormulario, sitio[r]) !== como_(hoja, delPuente, sitio[r]));
-    apunta(!distintas.length, distintas.length ? 'Misma fila que el formulario. Se diferencian en:' : 'Misma fila que el formulario, columna a columna');
-    for (const r of distintas) partes.push(`        ${r}: formulario ${como_(hoja, delFormulario, sitio[r])} · puente ${como_(hoja, delPuente, sitio[r])}`);
-    apunta(hoja.getRange(delPuente, sitio['Timestamp'] + 1).getValue().toISOString !== undefined, 'Timestamp es una fecha de verdad');
+    // Dos fichas con todas las columnas llenas: notas con y sin decimales, y textos que podrían parecer otra cosa.
+    const fichas = [['8,5', '9'], ['10', '9,7']].map(([NOTA, NOTAFIN], i) => ({ id: `prueba-de-fila-${i}`, correo: 'puente@example.com', nombre: 'Inventada', lecciones: ['A-7'], terminada_en: new Date().toISOString(), soluciones: 0,
+      valores: { PRACTICA: 'A-7 · V7 en inversión', MODO: 'Análisis', FECHA: '2026-12-10 18:50', NOTA, NOTAFIN, HECHOS: 8, PREVISTOS: 8, COMPLETA: 'sí', TOTAL: 40, ACPRI: 34, ACFIN: 36, REINT: 5, SEGUNDOS: 1205,
+        CONTENIDOS: '+6=1/4 | V=2/16 | 7+=0/3', CURSO: 'V7 en inversión=3/20 | I=0/12', CODIGO: `;A-7 · V7 en inversión;2026-12-10 18:50;8;8;si;${NOTA};${NOTAFIN};40;34;85;36;90;5;1205` } }));
+    const distintas = [];
+    let fecha = true;
+    for (const f of fichas) {
+      const delFormulario = enviarFormulario_(formulario, hoja, sitio, f);
+      hoja.appendRow(hacerFila(f, sitio, ancho));
+      const delPuente = buscar_(hoja, sitio['Pasada'], f.id);
+      if (!delFormulario || !delPuente) throw new Error(`no aparece la fila ${delFormulario ? 'del puente' : 'del formulario'}`);
+      for (const r of Object.keys(COLUMNAS)) {
+        if (['Timestamp', 'Email Address', 'Nombre y apellidos', 'Origen', 'Pasada', 'Solución vista'].includes(r)) continue;
+        const suya = como_(hoja, delFormulario, sitio[r]), mia = como_(hoja, delPuente, sitio[r]);
+        if (suya !== mia) distintas.push(`${r}: formulario ${suya} · puente ${mia}`);
+      }
+      fecha = fecha && hoja.getRange(delPuente, sitio['Timestamp'] + 1).getValue().toISOString !== undefined;
+      for (const n of [delFormulario, delPuente].sort((a, b) => b - a)) hoja.deleteRow(n);
+    }
+    apunta(!distintas.length, `Misma fila que el formulario, columna a columna${distintas.length ? `. NO, se diferencian en:\n        ${distintas.join('\n        ')}` : ''}`);
+    apunta(fecha, 'Timestamp es una fecha de verdad');
   });
 
   intenta('Cortada a medias', () => {

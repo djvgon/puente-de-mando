@@ -23,9 +23,8 @@ const COPIAS = 30;
 // Un título lo puede haber escrito cualquiera: con el apóstrofo delante, Google lo guarda como texto y
 // no lo ejecuta aunque empiece por «=». El apóstrofo no se ve ni forma parte del valor.
 const texto = (x) => (x === '' || x === null || x === undefined ? '' : "'" + x);
-// Notas y fechas van sin él, para que la hoja las entienda igual que las que llegan del formulario.
-const siEs = (forma, x) => (forma.test(x) ? x : texto(x));
-const NOTA = /^(10|\d(,\d)?)$/, FECHA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+// Las notas van sin él, para que la hoja las lea como número, igual que las que llegan del formulario.
+const nota = (x) => (/^(10|\d(,\d)?)$/.test(x) ? x : texto(x));
 
 // El tema de Contrapunto se lee del título, que ha de empezar por su código.
 function titulo(f) {
@@ -38,9 +37,9 @@ const COLUMNAS = {
   'Email Address': (f) => texto(f.correo),
   'Nombre y apellidos': (f) => texto(f.nombre),
   'Práctica': (f) => texto(titulo(f)),
-  'Fecha y hora': (f) => siEs(FECHA, f.valores.FECHA),
-  'Nota sobre 10 (primer intento)': (f) => siEs(NOTA, f.valores.NOTA),
-  'Nota sobre 10 (tras corregir)': (f) => siEs(NOTA, f.valores.NOTAFIN),
+  'Fecha y hora': (f) => texto(f.valores.FECHA),
+  'Nota sobre 10 (primer intento)': (f) => nota(f.valores.NOTA),
+  'Nota sobre 10 (tras corregir)': (f) => nota(f.valores.NOTAFIN),
   'Ejercicios hechos': (f) => Number(f.valores.HECHOS),
   'Ejercicios de la ficha': (f) => Number(f.valores.PREVISTOS),
   '¿Ficha completa?': (f) => texto(f.valores.COMPLETA),
