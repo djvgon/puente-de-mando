@@ -1,4 +1,4 @@
--- Quita del proyecto de PRUEBAS todo lo que ponen 001, 002 y los datos inventados.
+-- Quita del proyecto de PRUEBAS todo lo que ponen 001, 002, 003 y los datos inventados.
 -- Borra toda la actividad guardada: no usarlo nunca en el proyecto real.
 
 begin;
@@ -7,6 +7,8 @@ select cron.unschedule('limpiar');
 drop view public.notas_que_no_cuadran;
 drop table public.registros, public.pasadas, public.errores, public.listones, public.matriculas, public.grupos;
 drop function public.entrar, public.abrir_pasada, public.guardar_registro, public.terminar_pasada,
-              public.apuntar_error, public.mi_liston, public.nombres_de_mis_alumnos, public.entradas_rechazadas;
+              public.apuntar_error, public.mi_liston, public.nombres_de_mis_alumnos, public.entradas_rechazadas,
+              public.mi_curso, public.practica, public.uso_de_la_escucha, public.pasadas_de, public.resumen_de_alumnos,
+              public.practicando_ahora, public.cargar_lista, public.borrar_alumno, public.dar_de_alta, public.descartar_entrada;
 drop schema privado cascade;
 commit;

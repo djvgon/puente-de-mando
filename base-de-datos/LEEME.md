@@ -4,8 +4,11 @@
 |---|---|
 | `001-registro.sql` | Las tablas, las reglas de quién ve qué y las órdenes que puede dar la página |
 | `002-armonizar.sql` | Los modos de Armonizar y el formato declarado de lo que guarda |
+| `003-profesor.sql` | Los resúmenes que enseña la vista de profesor y las órdenes para llevar la lista del curso |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
+| `pruebas/clase-inventada.sql`, `pruebas/actividad-inventada.mjs` | Una clase inventada con un trimestre de práctica, para ver la vista de profesor con datos |
+| `pruebas/profesor.test.mjs` | Lo mismo que `permisos.test.mjs`, para lo que añade `003-profesor.sql` |
 | `pruebas/levantar.sh` | Monta una copia de Supabase en un ordenador con Docker y pasa las comprobaciones |
 | `pruebas/deshacer.sql` | Lo quita todo del proyecto de pruebas |
 
@@ -18,7 +21,8 @@
 | Alumno | solo lo suyo | solo a su nombre | no |
 | Profesor | lo de sus alumnos, también los que se fueron | no (salvo que además sea alumno) | los de sus alumnos |
 
-Nadie cambia ni borra nada desde la página. Quién llama se decide por el correo **confirmado** de la
+Nadie cambia ni borra la actividad desde la página. El profesor puede cambiar la lista de su curso y borrar el
+nombre y el correo de un alumno suyo. Quién llama se decide por el correo **confirmado** de la
 cuenta, sea cual sea la forma de entrar. Por eso en Supabase ha de seguir activado «Confirm email».
 
 ## Qué se guarda
@@ -35,7 +39,9 @@ del propio Supabase, de donde se borran a la vez.
 ## Órdenes de la página
 
 `entrar` · `abrir_pasada` · `guardar_registro` · `terminar_pasada` · `apuntar_error` · `mi_liston`, y para el
-profesor `nombres_de_mis_alumnos` y `entradas_rechazadas`. Repetir un envío con el mismo identificador no
+profesor `nombres_de_mis_alumnos`, `entradas_rechazadas`, `cargar_lista`, `dar_de_alta`, `descartar_entrada` y
+`borrar_alumno`. Los resúmenes (`practica`, `uso_de_la_escucha`, `pasadas_de`, `resumen_de_alumnos`,
+`practicando_ahora`) no tienen permisos propios: cada uno ve en ellos solo lo que ya podía leer. Repetir un envío con el mismo identificador no
 duplica nada. Al retomar un ejercicio tras recargar, el número de intento continúa: el intento 1 que
 llegó primero no se sustituye. Cada rechazo lleva en `details` un motivo fijo (`no_es_alumno`,
 `faltan_ejercicios`, `formato_desconocido`…).

@@ -28,7 +28,11 @@ for _ in $(seq 60); do sleep 1; curl -sf http://127.0.0.1:9999/health >/dev/null
 
 sql < 001-registro.sql
 sql < 002-armonizar.sql
+sql < 003-profesor.sql
 sed "s/__CLAVE__/$CLAVE/" pruebas/datos-inventados.sql | sql
+# La cuenta que en el proyecto de pruebas es la de Diego, aquí inventada.
+sql -c "insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, last_sign_in_at, confirmation_token, recovery_token, email_change, email_change_token_new) values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'docente@murciaeduca.es', extensions.crypt('$CLAVE', extensions.gen_salt('bf')), now(), '{}', '{}', now(), now(), now(), '', '', '', '')"
+sed "s/__CLAVE__/$CLAVE/" pruebas/clase-inventada.sql | sql
 
 docker run -d --name registro-datos --network registro -p 127.0.0.1:3000:3000 \
   -e PGRST_DB_URI="postgres://authenticator:$PG@registro-bd:5432/postgres" -e PGRST_DB_SCHEMAS=public,graphql_public \
