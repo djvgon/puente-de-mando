@@ -104,7 +104,7 @@ export function google({ hojas, propiedades, datos, conPruebas = false }) {
       getFolderById: (id) => { const c = g.carpetas.find((x) => x.id === id); if (!c) throw new Error("no existe"); return c; } },
     MailApp: { sendEmail: (para, asunto, cuerpo) => g.correos.push({ para, asunto, cuerpo }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => "docente@murciaeduca.es" }) },
-    ScriptApp: { getProjectTriggers: () => [...g.disparadores], deleteTrigger: (t) => g.disparadores.splice(g.disparadores.indexOf(t), 1),
+    ScriptApp: { AuthMode: { FULL: "TODO" }, requireAllScopes() {}, getProjectTriggers: () => [...g.disparadores], deleteTrigger: (t) => g.disparadores.splice(g.disparadores.indexOf(t), 1),
       newTrigger: (f) => { const t = { f, getHandlerFunction: () => f }; const o = new Proxy({}, { get: (_, que) => (que === "create" ? () => g.disparadores.push(t) : (...x) => { t[que] = x[0]; return o; }) }); return o; } },
   });
   runInContext(readFileSync(new URL("../puente.gs", import.meta.url), "utf8"), mundo);

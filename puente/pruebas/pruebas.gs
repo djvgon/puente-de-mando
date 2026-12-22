@@ -5,6 +5,7 @@
 const NOMBRE = 'PRUEBAS del puente (alumnos inventados)';
 
 function probarTodo() {
+  permisos();
   const partes = [];
   const apunta = (bien, que) => { partes.push(`${bien ? 'BIEN' : 'MAL '}  ${que}`); console.log(partes.at(-1)); };
   const intenta = (que, f) => { try { f(); } catch (e) { apunta(false, `${que}: ${e.message}`); } };

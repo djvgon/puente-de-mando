@@ -316,7 +316,11 @@ const correo_ = (asunto, cuerpo) => MailApp.sendEmail(Session.getEffectiveUser()
 
 // ============ Ponerlo en marcha y pararlo ============
 
+// Google deja autorizar cada permiso por separado. Si falta alguno, esto se para y lo vuelve a pedir.
+function permisos() { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); }
+
 function instalar() {
+  permisos();
   if (!propiedad_('HOJA')) throw new Error('Falta decir cuál es la hoja, en la propiedad HOJA.');
   pedir_('puente_pendientes', { p_limite: 1 });     // si la llave no vale, se dice ahora
   quitar();
