@@ -8,9 +8,10 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
-const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png" };
 
-export async function servir({ ENTRADA, DATOS, LLAVE }) {
+// `carpetas`: qué se sirve en cada dirección. Sin decir nada, este repositorio en la raíz.
+export async function servir({ ENTRADA, DATOS, LLAVE, carpetas = { "/": RAIZ } }) {
   const s = { averia: () => null, peticiones: [] };
   const servidor = createServer(async (pet, res) => {
     const trozos = []; for await (const t of pet) trozos.push(t);
@@ -18,7 +19,9 @@ export async function servir({ ENTRADA, DATOS, LLAVE }) {
     const destino = url.pathname.startsWith("/auth/v1/") ? ENTRADA + pet.url.slice(8) : url.pathname.startsWith("/rest/v1/") ? DATOS + pet.url.slice(8) : null;
     try {
       if (!destino) {
-        const ruta = join(RAIZ, normalize(url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname));
+        const donde = Object.keys(carpetas).find((c) => url.pathname.startsWith(c)) ?? "/";
+        const pedido = "/" + url.pathname.slice(donde.length);
+        const ruta = join(carpetas[donde] ?? RAIZ, normalize(pedido.endsWith("/") ? pedido + "index.html" : pedido));
         const datos = await readFile(ruta).catch(() => null);
         res.writeHead(datos ? 200 : 404, { "content-type": `${TIPOS[extname(ruta)] ?? "text/plain"}; charset=utf-8` }).end(datos ?? "");
         return;
