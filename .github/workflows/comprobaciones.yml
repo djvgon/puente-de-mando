@@ -1,0 +1,11 @@
+name: Comprobaciones
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  permisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: base-de-datos/pruebas/levantar.sh

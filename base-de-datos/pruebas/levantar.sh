@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Levanta aquí mismo una copia de las tres piezas de Supabase que usa el registro (base de datos,
+# entrada e interfaz de datos), carga tablas y personas inventadas, y pasa las comprobaciones.
+#   REGISTRO=mirror.gcr.io/   para descargar las piezas de un espejo de Docker Hub
+#   SEGUIR=1                  para dejarla en marcha al terminar
+set -euo pipefail
+cd "$(dirname "$0")/.."
+R="${REGISTRO:-}"; CLAVE="$(openssl rand -hex 12)"; SECRETO="$(openssl rand -hex 32)"; PG="$(openssl rand -hex 12)"
+
+apagar() { docker rm -f registro-bd registro-entrada registro-datos >/dev/null 2>&1 || true; docker network rm registro >/dev/null 2>&1 || true; }
+apagar; [ -n "${SEGUIR:-}" ] || trap apagar EXIT
+sql() { docker exec -i -e PGPASSWORD="$PG" registro-bd psql -h localhost -U "${U:-postgres}" -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
+
+docker network create registro >/dev/null
+docker run -d --name registro-bd --network registro -e POSTGRES_PASSWORD="$PG" -e JWT_SECRET="$SECRETO" "${R}supabase/postgres:17.6.1.136" >/dev/null
+for _ in $(seq 60); do sleep 2; sql -c 'select 1' >/dev/null 2>&1 && break; done
+U=supabase_admin sql -c "alter role authenticator password '$PG'" -c "alter role supabase_auth_admin password '$PG'"
+
+docker run -d --name registro-entrada --network registro -p 127.0.0.1:9999:9999 \
+  -e GOTRUE_DB_DRIVER=postgres -e DATABASE_URL="postgres://supabase_auth_admin:$PG@registro-bd:5432/postgres" \
+  -e API_EXTERNAL_URL=http://localhost:9999 -e GOTRUE_SITE_URL=http://localhost -e GOTRUE_API_HOST=0.0.0.0 -e PORT=9999 \
+  -e GOTRUE_JWT_SECRET="$SECRETO" -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+  -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_RATE_LIMIT_TOKEN_REFRESH=1000 "${R}supabase/gotrue:v2.200.0" >/dev/null
+for _ in $(seq 60); do sleep 1; curl -sf http://127.0.0.1:9999/health >/dev/null && break; done
+
+sql < 001-registro.sql
+sql < 002-armonizar.sql
+sed "s/__CLAVE__/$CLAVE/" pruebas/datos-inventados.sql | sql
+
+docker run -d --name registro-datos --network registro -p 127.0.0.1:3000:3000 \
+  -e PGRST_DB_URI="postgres://authenticator:$PG@registro-bd:5432/postgres" -e PGRST_DB_SCHEMAS=public,graphql_public \
+  -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$SECRETO" "${R}postgrest/postgrest:v14.18" >/dev/null
+for _ in $(seq 30); do sleep 1; curl -s http://127.0.0.1:3000/ >/dev/null && break; done
+
+ENTRADA=http://127.0.0.1:9999 DATOS=http://127.0.0.1:3000 CLAVE="$CLAVE" SECRETO="$SECRETO" PG="$PG" node --test pruebas/permisos.test.mjs
