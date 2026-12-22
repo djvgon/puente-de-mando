@@ -10,6 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: base-de-datos/pruebas/levantar.sh
       - run: base-de-datos/pruebas/levantar.sh base-de-datos/pruebas/profesor.test.mjs
+      - run: base-de-datos/pruebas/levantar.sh puente/pruebas/puente.test.mjs
   pieza:
     runs-on: ubuntu-latest
     timeout-minutes: 20

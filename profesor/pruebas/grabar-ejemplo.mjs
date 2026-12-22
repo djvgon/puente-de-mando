@@ -17,8 +17,8 @@ const rpc = (f, c = {}) => pedir(`rpc/${f}`, c);
 // Las mismas peticiones que hace vista.js. Si allí cambia una, el ejemplo dirá que no la tiene.
 const ahora = new Date(), hoy = ahora.toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
 const [curso, personas] = await Promise.all([rpc("mi_curso"), rpc("nombres_de_mis_alumnos"), rpc("practicando_ahora"), rpc("resumen_de_alumnos"), rpc("entradas_rechazadas"),
-  ...["grupos?select=id,curso,asignatura,nombre", "matriculas?select=codigo,grupo_id,activa", "listones?select=asignatura,modo,leccion,minimo,copiado_en",
-    "notas_que_no_cuadran?order=terminada_en.desc", "errores?order=ocurrido_en.desc&limit=50"].map((r) => pedir(r))]);
+  ...["grupos?select=id,curso,asignatura,nombre", "matriculas?select=codigo,grupo_id,activa", "listones?select=asignatura,modo,leccion,minimo",
+    "notas_que_no_cuadran?order=terminada_en.desc", "errores?order=ocurrido_en.desc&limit=50", "puente?select=ultima_vez,listones_copiados_en,avisos"].map((r) => pedir(r))]);
 const haceDias = (n) => new Date(Date.parse(`${hoy}T12:00Z`) - n * 86400000).toISOString().slice(0, 10);
 for (const p_desde of [haceDias(6), haceDias(29), `${curso.slice(0, 4)}-09-01`]) await Promise.all([rpc("practica", { p_desde }), rpc("uso_de_la_escucha", { p_desde })]);
 await Promise.all(personas.map(async ({ codigo }) => {

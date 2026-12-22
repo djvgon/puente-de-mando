@@ -78,6 +78,20 @@ test("la clase: quién practica ahora, qué hay que revisar y los grupos", async
   assert.deepEqual(p.fallos, []);
 });
 
+test("el puente: sus avisos, cuándo pasó y si se ha parado", async () => {
+  await ve(await abrir(DOCENTE), "Los mínimos de tu hoja no se han copiado todavía");
+  dentro(`insert into public.puente select codigo, now(), now(), '["<b>«Ponderación»</b>, A3: aviso inventado"]' from privado.personas where correo = '${DOCENTE}'`);
+  let p = await abrir(DOCENTE);
+  await ve(p, "<b>«Ponderación»</b>, A3: aviso inventado");
+  await ve(p, "Fichas pasadas a tu hoja por última vez");
+  assert.doesNotMatch(await p.locator("body").innerText(), /no están pasando/);
+  dentro("update public.puente set ultima_vez = now() - interval '40 minutes'");
+  p = await abrir(DOCENTE);
+  await ve(p, "Las fichas no están pasando a tu hoja");
+  assert.deepEqual(p.fallos, []);
+  dentro("delete from public.puente");
+});
+
 test("un alumno y una ficha, intento a intento, también lo que no terminó", async () => {
   const [codigo, id] = dentro(`select codigo, id from public.pasadas p where terminada_en is null and tipo = 'ficha'
     and exists (select from public.registros where pasada_id = p.id and tipo = 'foto' and intento = 2 and datos ? 'notas') and codigo not in (select codigo from privado.profesores) order by empezada_en, id limit 1`).split("|");

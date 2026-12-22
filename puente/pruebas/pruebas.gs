@@ -1,0 +1,148 @@
+// SOLO PARA PROBAR. Se pega debajo de puente.gs en un proyecto de Apps Script de pruebas, con la llave del
+// proyecto de Supabase de PRUEBAS. Crea una hoja y un formulario nuevos, con alumnos inventados, y comprueba
+// en Google lo que no se puede comprobar fuera. No abre ninguna hoja que no haya creado él.
+
+const NOMBRE = 'PRUEBAS del puente (alumnos inventados)';
+
+function probarTodo() {
+  const partes = [];
+  const apunta = (bien, que) => { partes.push(`${bien ? 'BIEN' : 'MAL '}  ${que}`); console.log(partes.at(-1)); };
+  const intenta = (que, f) => { try { f(); } catch (e) { apunta(false, `${que}: ${e.message}`); } };
+  if (!propiedad_('LLAVE')) throw new Error('Falta la llave: escríbela en Configuración del proyecto > Propiedades de la secuencia de comandos, con el nombre LLAVE.');
+  const { libro, formulario } = prepararHoja_();
+  const hoja = libro.getSheetByName(RESPUESTAS), ancho = hoja.getLastColumn();
+  const { sitio } = situar(hoja.getRange(1, 1, 1, ancho).getValues()[0], Object.keys(COLUMNAS), RESPUESTAS);
+  const cuantas = () => [...hoja.getRange(2, sitio['Pasada'] + 1, Math.max(1, hoja.getLastRow() - 1), 1).getValues()].map(([x]) => x).filter(Boolean);
+  const pendiente = () => pedir_('puente_pendientes', { p_limite: 1 }).fichas[0];
+
+  intenta('Misma fila que el formulario', () => {
+    const f = pendiente();
+    const delFormulario = enviarFormulario_(formulario, hoja, sitio, f);
+    unaPasada_({ limite: 1 });
+    const delPuente = buscar_(hoja, sitio['Pasada'], f.id);
+    if (!delFormulario || !delPuente) throw new Error(`no aparece la fila ${delFormulario ? 'del puente' : 'del formulario'}`);
+    const distintas = Object.keys(COLUMNAS).filter((r) => !['Timestamp', 'Email Address', 'Nombre y apellidos', 'Origen', 'Pasada', 'Solución vista'].includes(r))
+      .filter((r) => como_(hoja, delFormulario, sitio[r]) !== como_(hoja, delPuente, sitio[r]));
+    apunta(!distintas.length, distintas.length ? 'Misma fila que el formulario. Se diferencian en:' : 'Misma fila que el formulario, columna a columna');
+    for (const r of distintas) partes.push(`        ${r}: formulario ${como_(hoja, delFormulario, sitio[r])} · puente ${como_(hoja, delPuente, sitio[r])}`);
+    apunta(hoja.getRange(delPuente, sitio['Timestamp'] + 1).getValue().toISOString !== undefined, 'Timestamp es una fecha de verdad');
+  });
+
+  intenta('Cortada a medias', () => {
+    const f = pendiente();
+    hoja.appendRow(hacerFila(f, sitio, ancho));          // escrita, pero sin marcar: como si se hubiera cortado ahí
+    SpreadsheetApp.flush();
+    unaPasada_({ limite: 1 });
+    apunta(cuantas().filter((x) => x === f.id).length === 1 && (pendiente() || {}).id !== f.id, 'Si se corta después de escribir, no se repite');
+  });
+
+  intenta('Formulario y puente a la vez', () => {
+    const antes = hoja.getLastRow(), f = pendiente();
+    enviarFormulario_(formulario, hoja, sitio, f);
+    unaPasada_({ limite: 2 });
+    enviarFormulario_(formulario, hoja, sitio, f);
+    const ids = cuantas();
+    apunta(hoja.getLastRow() === antes + 4 && new Set(ids).size === ids.length, `Las filas del formulario y las del puente conviven (${hoja.getLastRow() - antes} de 4)`);
+  });
+
+  intenta('Título con fórmula', () => {
+    const f = pendiente(), malo = { ...f, id: 'prueba-de-formula', valores: { ...f.valores, PRACTICA: '=1+1', CONTENIDOS: '+6=0/3', CURSO: '=HYPERLINK("x")' } };
+    hoja.appendRow(hacerFila(malo, sitio, ancho));
+    SpreadsheetApp.flush();
+    const fila = buscar_(hoja, sitio['Pasada'], malo.id), celdas = hoja.getRange(fila, 1, 1, ancho);
+    apunta(!celdas.getFormulas()[0].some(Boolean) && celdas.getValues()[0][sitio['Práctica']] === '=1+1', 'Un título que parece una fórmula se queda en texto');
+    hoja.deleteRow(fila);
+  });
+
+  intenta('Listones', () => {
+    const { listones, avisos } = unaPasada_({ limite: 0 });
+    const de = (modo, leccion) => ((listones || []).find((l) => l.asignatura === 'A3' && l.modo === modo && l.leccion === leccion) || {}).minimo;
+    apunta(de('Análisis', null) === 6 && de('Análisis', 'A-7') === 9 && de('Análisis', 'A-20') === 9 && de('Análisis', 'A-21') === undefined && avisos.some((a) => a.includes('«app:Audicion»')),
+      `Listones copiados (${(listones || []).length}); avisos: ${avisos.join(' ')}`);
+  });
+
+  intenta('Velocidad', () => {
+    const vacias = [1, 2, 3, 4, 5].map(() => unaPasada_({ limite: 0 }).segundos), r = unaPasada_({ limite: 20 });
+    apunta(true, `Pasada sin nada nuevo: ${vacias.map((s) => s.toFixed(1)).join(', ')} segundos. Con ${r.escritas} fichas: ${r.segundos.toFixed(1)}. Quedan ${r.quedan}.`);
+  });
+
+  intenta('Copia de seguridad', () => {
+    const comienzo = Date.now(), { carpeta, cuenta } = copia_();
+    apunta(cuenta.registros > 0 && cuenta.personas > 0, `Copia de seguridad en Drive, «${carpeta.getName()}»: ${cuenta.pasadas} fichas y ejercicios, ${cuenta.registros} anotaciones, ${((Date.now() - comienzo) / 1000).toFixed(1)} segundos`);
+  });
+  intenta('Correo de resumen', () => apunta(true, resumen_() ? 'Correo de resumen enviado: mira tu bandeja' : 'Sin correo de resumen: no había nada nuevo'));
+
+  console.log(`\nCOPIA DESDE AQUÍ\n${partes.join('\n')}\nHoja: idioma ${libro.getSpreadsheetLocale()}, zona ${libro.getSpreadsheetTimeZone()}\nHASTA AQUÍ\n\nLa hoja de pruebas: ${libro.getUrl()}`);
+}
+
+// Crea la hoja y el formulario la primera vez; después usa los mismos.
+function prepararHoja_() {
+  if (propiedad_('HOJA') && propiedad_('FORMULARIO')) {
+    const libro = SpreadsheetApp.openById(propiedad_('HOJA'));
+    if (libro.getName() !== NOMBRE) throw new Error('La propiedad HOJA apunta a una hoja que no es la de pruebas. No he tocado nada.');
+    return { libro, formulario: FormApp.openById(propiedad_('FORMULARIO')) };
+  }
+  if (propiedad_('HOJA')) throw new Error('Ya hay una propiedad HOJA que no he creado yo. No he tocado nada.');
+  let libro = SpreadsheetApp.create(NOMBRE);
+  libro.setSpreadsheetLocale('es_ES');
+  libro.setSpreadsheetTimeZone('Europe/Madrid');
+  const p = libro.getSheets()[0].setName(PONDERACION);
+  p.getRange(1, 1, 7, 7).setNumberFormat('@').setValues([
+    ['Asignatura', 'Bloque', 'Puntos', 'Fuente', 'Listón', 'Excluido', 'Listón por tema'],
+    ['A3', 'Análisis armónico', '0,5', 'app:Análisis', '6', '', 'A-7 a A-20: 9'],
+    ['A3', 'Bajo', '0,5', 'app:Armonización de bajo', '6', '', 'A-7 a A-20: 9'],
+    ['A3', 'Soprano', '0,5', 'app:Armonización de soprano', '6', '', 'A-7 a A-20: 9'],
+    ['A4', 'Análisis armónico', '0,5', 'app:Análisis', '9', '', ''],
+    ['A4', 'Audición', '0,5', 'app:Audicion', '8', '', ''],          // sin tilde, a propósito: ha de avisar
+    ['A4', 'Examen', '6', 'examen', '', '', '']]);
+  const formulario = FormApp.create(NOMBRE);
+  for (const r of Object.keys(COLUMNAS).slice(1, 19)) (/apariciones|Código/.test(r) ? formulario.addParagraphTextItem() : formulario.addTextItem()).setTitle(r);
+  try { formulario.setPublished(true); } catch (e) { /* en los formularios antiguos no hace falta */ }
+  formulario.setDestination(FormApp.DestinationType.SPREADSHEET, libro.getId());
+  let hoja;
+  for (let i = 0; i < 15 && !hoja; i++) {
+    Utilities.sleep(2000);
+    libro = SpreadsheetApp.openById(libro.getId());
+    hoja = libro.getSheets().find((h) => h.getName() !== PONDERACION && h.getLastColumn() >= 19);
+  }
+  if (!hoja) throw new Error('Google no ha creado la pestaña de respuestas. Borra la hoja y el formulario de prueba y vuelve a intentarlo.');
+  hoja.setName(RESPUESTAS);
+  hoja.getRange(1, 1).setValue('Timestamp');              // en una cuenta en español la llama «Marca temporal»
+  hoja.getRange(1, 20, 1, 3).setValues([['Origen', 'Pasada', 'Solución vista']]);
+  SpreadsheetApp.flush();
+  ponerPropiedad_('HOJA', libro.getId());
+  ponerPropiedad_('FORMULARIO', formulario.getId());
+  return { libro, formulario };
+}
+
+// Manda la ficha por el formulario, como hace hoy Armonizar, y dice en qué fila ha caído.
+function enviarFormulario_(formulario, hoja, sitio, f) {
+  const v = f.valores, marca = `${v.CODIGO} ${Utilities.getUuid()}`;
+  const va = { 'Email Address': 'formulario@example.com', 'Práctica': titulo(f), 'Fecha y hora': v.FECHA, 'Nota sobre 10 (primer intento)': v.NOTA,
+    'Nota sobre 10 (tras corregir)': v.NOTAFIN, 'Ejercicios hechos': v.HECHOS, 'Ejercicios de la ficha': v.PREVISTOS, '¿Ficha completa?': v.COMPLETA, 'Notas del bajo en total': v.TOTAL,
+    'Aciertos al primer intento': v.ACPRI, 'Aciertos tras corregir': v.ACFIN, 'Reintentos': v.REINT, 'Tiempo de trabajo (segundos)': v.SEGUNDOS,
+    'Acordes: fallos por apariciones': v.CONTENIDOS, 'Código de la práctica': marca, 'Contenidos del curso: fallos por apariciones': v.CURSO, 'Modo': v.MODO };
+  const respuesta = formulario.createResponse();
+  for (const item of formulario.getItems()) {
+    const valor = va[item.getTitle()];
+    if (valor === undefined || valor === '') continue;
+    respuesta.withItemResponse((item.getType() === FormApp.ItemType.TEXT ? item.asTextItem() : item.asParagraphTextItem()).createResponse(String(valor)));
+  }
+  respuesta.submit();
+  for (let i = 0; i < 15; i++) {
+    Utilities.sleep(2000);
+    const fila = buscar_(hoja, sitio['Código de la práctica'], marca);
+    if (fila) { hoja.getRange(fila, sitio['Código de la práctica'] + 1).setValue(texto(v.CODIGO)); SpreadsheetApp.flush(); return fila; }
+  }
+  return null;
+}
+function buscar_(hoja, columna, valor) {
+  SpreadsheetApp.flush();
+  const i = hoja.getLastRow() < 2 ? -1 : hoja.getRange(2, columna + 1, hoja.getLastRow() - 1, 1).getValues().findIndex(([x]) => x === valor);
+  return i < 0 ? null : i + 2;
+}
+// Lo que un guion lee de una celda: qué clase de dato es, su valor y cómo se ve.
+function como_(hoja, fila, columna) {
+  const c = hoja.getRange(fila, columna + 1), v = c.getValue(), fecha = v.toISOString !== undefined;
+  return `${fecha ? 'fecha' : typeof v} ${fecha ? v.toISOString() : JSON.stringify(v)} (se ve «${c.getDisplayValue()}»)`;
+}
