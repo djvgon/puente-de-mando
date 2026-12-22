@@ -22,3 +22,16 @@ jobs:
       - run: base-de-datos/pruebas/levantar.sh pieza/pruebas/pieza.test.mjs
         env:
           NAVEGADOR: ${{ matrix.navegador }}
+  armonizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g playwright@1.63.0 && playwright install --with-deps ${{ matrix.navegador }}
+      - run: ARMONIZAR="$(armonizar/pruebas/preparar.sh)" base-de-datos/pruebas/levantar.sh armonizar/pruebas/armonizar.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
