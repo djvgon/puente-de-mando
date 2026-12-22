@@ -80,7 +80,7 @@ test("la clase: quién practica ahora, qué hay que revisar y los grupos", async
 
 test("un alumno y una ficha, intento a intento, también lo que no terminó", async () => {
   const [codigo, id] = dentro(`select codigo, id from public.pasadas p where terminada_en is null and tipo = 'ficha'
-    and exists (select from public.registros where pasada_id = p.id and tipo = 'foto' and intento = 2) and codigo not in (select codigo from privado.profesores) limit 1`).split("|");
+    and exists (select from public.registros where pasada_id = p.id and tipo = 'foto' and intento = 2 and datos ? 'notas') and codigo not in (select codigo from privado.profesores) order by empezada_en, id limit 1`).split("|");
   const p = await abrir(DOCENTE, `#alumno-${codigo}`);
   await ve(p, "Cuándo practica");
   await p.getByRole("combobox").selectOption("medias");
@@ -95,6 +95,16 @@ test("un alumno y una ficha, intento a intento, también lo que no terminó", as
   assert.ok((await p.locator(".datos").innerText()).includes(empezo));
   await p.goBack();
   await ve(p, "Cuándo practica");
+  assert.deepEqual(p.fallos, []);
+});
+
+test("una ficha de Contrapunto enseña sus momentos y qué falla", async () => {
+  const [id, momentos, fallos] = dentro(`select pasada_id, sum(jsonb_array_length(datos -> 'momentos')), count(*) filter (where jsonb_array_length(datos -> 'falla') > 0)
+    from public.registros where tipo = 'foto' and datos ? 'momentos' group by 1 having count(*) filter (where jsonb_array_length(datos -> 'falla') > 0) > 0 order by 1 limit 1`).split("|");
+  const p = await abrir(DOCENTE, `#ficha-${id}`);
+  await p.locator("h2", { hasText: "Ejercicio 1" }).waitFor();
+  assert.equal(await p.locator(".intento .notas li").count(), Number(momentos));
+  assert.equal(await p.locator(".intento .falla").count(), Number(fallos));
   assert.deepEqual(p.fallos, []);
 });
 
