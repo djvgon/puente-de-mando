@@ -3,9 +3,12 @@
 # entrada e interfaz de datos), carga tablas y personas inventadas, y pasa las comprobaciones.
 #   REGISTRO=mirror.gcr.io/   para descargar las piezas de un espejo de Docker Hub
 #   SEGUIR=1                  para dejarla en marcha al terminar
+# Con nombres de archivo detrás, pasa esas comprobaciones en vez de las de permisos.
 set -euo pipefail
+PRUEBAS=("$@"); [ $# -gt 0 ] && PRUEBAS=("${@/#/$PWD/}")
 cd "$(dirname "$0")/.."
-R="${REGISTRO:-}"; CLAVE="$(openssl rand -hex 12)"; SECRETO="$(openssl rand -hex 32)"; PG="$(openssl rand -hex 12)"
+[ ${#PRUEBAS[@]} -gt 0 ] || PRUEBAS=(pruebas/permisos.test.mjs)
+R="${REGISTRO:-}"; CLAVE="${CLAVE:-$(openssl rand -hex 12)}"; SECRETO="$(openssl rand -hex 32)"; PG="$(openssl rand -hex 12)"
 
 apagar() { docker rm -f registro-bd registro-entrada registro-datos >/dev/null 2>&1 || true; docker network rm registro >/dev/null 2>&1 || true; }
 apagar; [ -n "${SEGUIR:-}" ] || trap apagar EXIT
@@ -32,4 +35,4 @@ docker run -d --name registro-datos --network registro -p 127.0.0.1:3000:3000 \
   -e PGRST_DB_EXTRA_SEARCH_PATH=public,extensions -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$SECRETO" "${R}postgrest/postgrest:v14.18" >/dev/null
 for _ in $(seq 30); do sleep 1; curl -s http://127.0.0.1:3000/ >/dev/null && break; done
 
-ENTRADA=http://127.0.0.1:9999 DATOS=http://127.0.0.1:3000 CLAVE="$CLAVE" SECRETO="$SECRETO" PG="$PG" node --test pruebas/permisos.test.mjs
+ENTRADA=http://127.0.0.1:9999 DATOS=http://127.0.0.1:3000 CLAVE="$CLAVE" SECRETO="$SECRETO" PG="$PG" node --test "${PRUEBAS[@]}"

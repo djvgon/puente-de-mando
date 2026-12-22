@@ -1,13 +1,14 @@
 # puente-de-mando
 
-Por ahora solo contiene una **prueba de entrada**: una página con «Entrar con Google» que
-enseña quién ha entrado y permite salir. No guarda ninguna práctica.
+El registro de la práctica de los alumnos: entran con su cuenta y su actividad se guarda sola.
+En construcción, contra un proyecto de pruebas y con alumnos inventados.
 
-| Archivo | Para qué sirve |
+| Carpeta o archivo | Para qué sirve |
 |---|---|
-| `index.html`, `estilo.css` | La página y su aspecto |
-| `entrada.js` | Entrar, salir y enseñar el mensaje exacto si algo falla |
-| `configuracion.js` | Dirección y llave pública del proyecto de pruebas de Supabase |
+| `pieza/` | Lo que se añade a una aplicación para entrar y guardar. Se explica en su `LEEME.md` |
+| `demostracion/` | Una ficha de mentira que usa la pieza de principio a fin |
+| `base-de-datos/` | Tablas, permisos y sus comprobaciones. Se explica en su `LEEME.md` |
+| `index.html`, `estilo.css`, `entrada.js`, `configuracion.js` | La prueba de entrada con Google: enseña quién ha entrado y permite salir |
 | `externo/` | Biblioteca oficial de Supabase, versión 2.121.0, sin cambios, con su licencia |
 | `.nojekyll` | Pide a GitHub Pages que publique los archivos tal cual |
 
