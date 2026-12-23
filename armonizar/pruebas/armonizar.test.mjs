@@ -41,7 +41,7 @@ async function abrir(c, ruta) {
 }
 const ficha = (filtro) => "#f=" + Buffer.from(JSON.stringify(filtro)).toString("base64url");
 const TEMA5 = { modo: "cifrar", leccion: "A-5", n: 2, funciones: "pedir", tonalidades: "dadas", titulo: "Tema 5 · Análisis armónico" };
-const RETARDOS = { modo: "contrapunto", leccion: "Co-1", ejercicio: "celula", n: 2, celulas: { tonalidades: ["Do M"] } };
+const RETARDOS = { modo: "contrapunto", leccion: "Co-2", ejercicio: "celula", n: 2, celulas: { tonalidades: ["Do M"] } };
 
 async function entrar(p, alias) {
   const f = p.locator("#puente-barra form, #puente-puerta form");
@@ -273,14 +273,25 @@ test("Contrapunto: título con su código, solución solo tras comprobar, y la n
   await p.getByText("Ficha terminada").waitFor();
   await p.getByText("Se guarda sola").waitFor(); await alDia(p); await captura(p, "contrapunto-final");
   const g = await ultima("ana", "modo=eq.Contrapunto");
-  assert.match(g.titulo, /^Co-1 · Contrapunto · 2 ejercicios · \w{4}$/);
-  assert.deepEqual([g.lecciones, g.modo, g.valores.PRACTICA, g.valores.TOTAL], [["Co-1"], "Contrapunto", g.titulo, 2]);
+  assert.match(g.titulo, /^Co-2 · Contrapunto · 2 ejercicios · \w{4}$/);
+  assert.deepEqual([g.lecciones, g.modo, g.valores.PRACTICA, g.valores.TOTAL], [["Co-2"], "Contrapunto", g.titulo, 2]);
   assert.equal(sucesos(g, "solucion").length, 1);
   assert.deepEqual(fotos(g), [[1, 1, true], [2, 1, false]]);
   assert.equal(g.valores.NOTA, "5");
   await cuadra(g);
   assert.deepEqual(p.fallos, []);
 });
+
+// Los retardos se repartieron como Co-1 hasta que Diego numeró las lecciones de Contrapunto.
+for (const ejercicio of ["celula", "cadena"]) {
+  test(`un enlace de Contrapunto repartido antes (${ejercicio}) sigue abriendo Retardos, y se guarda como Co-2`, async () => {
+    const p = await dentroDe(await aparato(), "ana", "contrapunto.html" + ficha({ ...RETARDOS, leccion: "Co-1", ejercicio, titulo: `Enlace antiguo ${ejercicio}` }));
+    await comprobar(p); await alDia(p);
+    const g = await ultima("ana", "modo=eq.Contrapunto");
+    assert.deepEqual([g.titulo, g.lecciones, g.repartida], [`Co-2 · Enlace antiguo ${ejercicio}`, ["Co-2"], true]);
+    assert.deepEqual(p.fallos, []);
+  });
+}
 
 test("la práctica libre: el visitante ve el aviso; al alumno se le guarda como ejercicio suelto", async () => {
   const v = await abrir(await aparato(), "index.html"); await lista(v);
@@ -301,6 +312,7 @@ test("la práctica libre: el visitante ve el aviso; al alumno se le guarda como 
   await p.goto(`${s.origen}/armonizar/contrapunto.html`); await lista(p);
   await p.locator("#otra").click(); await p.locator("#oir").click(); await alDia(p);
   assert.deepEqual([(await ultima("cloe", "tipo=eq.ejercicio")).modo, (await ultima("cloe", "tipo=eq.ejercicio")).tipo], ["Contrapunto", "ejercicio"]);
+  assert.deepEqual((await ultima("cloe", "tipo=eq.ejercicio")).lecciones, ["Co-2"]);
 });
 
 test("el configurador ya no pide los datos del formulario y sigue dando la dirección de la ficha", async () => {
