@@ -139,6 +139,28 @@ begin
 end $$;
 
 
+-- «A-5: 0» en «Listón por tema» deja ese tema sin mínimo aunque haya uno general. Se guarda como 0, y a quien
+-- pregunta se le contesta que no hay.
+alter table public.listones drop constraint listones_minimo_check, add constraint listones_minimo_check check (minimo between 0 and 10);
+create or replace function public.mi_liston(p_aplicacion text, p_modo text, p_leccion text) returns numeric
+language sql stable security definer set search_path = ''
+as $$
+  with suyos as (
+    select (select nullif(l.minimo, 0) from public.listones l
+            where l.profesor = g.profesor and l.asignatura = g.asignatura
+              and l.aplicacion = p_aplicacion and l.modo = p_modo
+              and (l.leccion = p_leccion or l.leccion is null)
+            order by l.leccion nulls last limit 1) as minimo
+    from public.matriculas m
+    join public.grupos g on g.id = m.grupo_id
+    join privado.profesores f on f.codigo = g.profesor
+    join privado.centros c on c.id = f.centro_id
+    where m.codigo = privado.alumno_actual() and m.activa and g.curso = c.curso_vigente
+  )
+  select min(minimo) from suyos having min(minimo) = max(minimo) and count(*) = count(minimo)
+$$;
+
+
 -- ============ La noche: copia de seguridad y correo de resumen ============
 
 -- Una tabla, por trozos. «sigue» es lo que hay que pasar en p_tras para el trozo siguiente; null, no hay más.

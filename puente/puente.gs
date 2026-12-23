@@ -80,15 +80,17 @@ function hacerFila(ficha, sitio, ancho) {
 const numeroDe = (x) => (typeof x === 'number' ? x : /^\d{1,2}([.,]\d{1,2})?$/.test(String(x).trim()) ? Number(String(x).trim().replace(',', '.')) : NaN);
 const esListon = (n) => n > 0 && n <= 10;
 
-// «A-7 a A-20: 9 · A-5: 6». Un número suelto es un tema de Armonía: 7 es A-7.
+// «A-7 a A-20: 9 · A-5: 6». El prefijo, A- o Co-, va delante de cada número. Con 0, ese tema no tiene listón.
+// Son las mismas reglas que en los dos guiones de la hoja: el alumno ha de ver el mínimo que usa su nota.
 function leerTramos(celda) {
+  if (celda && celda.toISOString) return { temas: new Map(), malos: ['una celda que la hoja ha convertido en fecha u hora'], dobles: [] };
   const temas = new Map(), malos = [], dobles = new Set();
-  for (const trozo of String(celda).split(/[·;\n]/).map((x) => x.trim()).filter(Boolean)) {
-    const m = trozo.match(/^(?:([A-Z][A-Za-z]{0,3})-)?(\d{1,2})(?:\s+a\s+(?:([A-Z][A-Za-z]{0,3})-)?(\d{1,2}))?\s*:\s*(\S+)$/);
-    const minimo = m ? numeroDe(m[5]) : NaN, desde = m && Number(m[2]), hasta = m && Number(m[4] === undefined ? m[2] : m[4]);
-    if (!esListon(minimo) || desde < 1 || hasta < desde || (m[4] !== undefined && m[1] !== m[3])) { malos.push(trozo); continue; }
+  for (const trozo of String(celda).split(/[·;\n\r]/).map((x) => x.trim()).filter(Boolean)) {
+    const m = trozo.match(/^(A|Co)-(\d{1,2})(?:(?:\s+a\s+|\s*(?:-|–|\.\.)\s*)(A|Co)-(\d{1,2}))?\s*:\s*(\S+)$/i);
+    const minimo = m ? numeroDe(m[5]) : NaN, desde = m && Number(m[2]), hasta = m && Number(m[4] || m[2]);
+    if (!(minimo === 0 || esListon(minimo)) || desde < 1 || hasta < desde || (m[3] && m[1].toLowerCase() !== m[3].toLowerCase())) { malos.push(trozo); continue; }
     for (let n = desde; n <= hasta; n++) {
-      const tema = `${m[1] || 'A'}-${n}`;
+      const tema = `${m[1].toLowerCase() === 'a' ? 'A' : 'Co'}-${n}`;
       if (temas.has(tema) && temas.get(tema) !== minimo) dobles.add(tema);
       temas.set(tema, minimo);
     }
@@ -121,7 +123,7 @@ function leerPonderacion(filas) {
     const vacio = String(de('Listón')).trim() === '', general = numeroDe(de('Listón'));
     if (!vacio && general !== 0 && !esListon(general)) avisos.push(`${donde}no entiendo el listón «${de('Listón')}». Queda sin listón general.`);
     const { temas, malos, dobles } = leerTramos(de('Listón por tema'));
-    for (const m of malos) avisos.push(`${donde}no entiendo «${m}» en «Listón por tema». Ahí vale el listón general.`);
+    for (const m of malos) avisos.push(`${donde}no entiendo «${m}» en «Listón por tema». Ahí vale el listón general. Se escribe así: A-5: 6 · A-7 a A-9: 8.`);
     if (dobles.length) avisos.push(`${donde}${dobles.join(', ')} con dos listones distintos en «Listón por tema». Ahí vale el listón general.`);
     for (const modo of modos) {
       const clave = JSON.stringify([asignatura, modo]);

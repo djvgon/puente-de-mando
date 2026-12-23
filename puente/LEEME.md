@@ -40,9 +40,13 @@ hay algo nuevo.
 
 ## Listón por tema
 
-`A-7 a A-20: 9 · A-5: 6`. Se separan con `·`. Un número suelto es de Armonía (`7` es `A-7`). También `Co-1 a Co-3: 6`.
-Lo que no se entiende da aviso, y en esos temas vale el general. Por confirmar con quien lleva el cálculo de notas: si allí
-un trozo mal escrito anula solo ese trozo o toda la casilla, y si `A-7 a 20: 9` (sin repetir la letra) vale; aquí, no.
+`A-7 a A-20: 9 · A-5: 6`. También `Co-1 a Co-3: 6`. Son las mismas reglas que en los dos guiones que calculan las notas:
+
+- El prefijo, `A-` o `Co-`, va **delante de cada número**. No valen `7: 9`, `A-7 a 20: 9` ni `7 a A-20: 9`.
+- Separan `·`, `;` y el salto de línea. No separan la coma, `/` ni `|`.
+- `A-5: 0` deja ese tema sin listón, aunque haya uno general.
+- Un trozo mal escrito da aviso y no estropea los demás; en esos temas vale el general. Igual si un tema sale con dos
+  listones distintos.
 
 ## Rehacer la base de datos desde una copia
 

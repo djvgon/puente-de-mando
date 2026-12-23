@@ -112,6 +112,21 @@ test("un alumno y una ficha, intento a intento, también lo que no terminó", as
   assert.deepEqual(p.fallos, []);
 });
 
+test("un tema con listón 0 sale sin mínimo; los demás, con el suyo", async () => {
+  const [id, asignatura, modo, leccion] = dentro(`select p.id, g.asignatura, p.modo, p.lecciones[1] from public.pasadas p join public.matriculas m on m.codigo = p.codigo and m.activa join public.grupos g on g.id = m.grupo_id
+    join public.listones l on l.profesor = g.profesor and l.asignatura = g.asignatura and l.modo = p.modo and l.leccion is null
+    where p.terminada_en is not null and p.tipo = 'ficha' and cardinality(p.lecciones) = 1 and p.codigo = '${codigoDe("david")}' order by p.id limit 1`).split("|");
+  const nota = async () => { const p = await abrir(DOCENTE, `#ficha-${id}`); await p.locator("p.nota").first().waitFor(); assert.deepEqual(p.fallos, []); return p.locator("p.nota").first().innerText(); };
+  const suyo = `profesor = (select codigo from privado.personas where correo = '${DOCENTE}') and asignatura = '${asignatura}' and modo = '${modo}' and leccion = '${leccion}'`;
+  assert.match(await nota(), /mínimo/);
+  const habia = dentro(`with q as (delete from public.listones where ${suyo} returning minimo) select minimo from q`);
+  const poner = (n) => dentro(`insert into public.listones (profesor, asignatura, aplicacion, modo, leccion, minimo) select codigo, '${asignatura}', 'armonizar', '${modo}', '${leccion}', ${n} from privado.personas where correo = '${DOCENTE}'`);
+  poner(0);
+  assert.doesNotMatch(await nota(), /mínimo/);
+  dentro(`delete from public.listones where ${suyo}`);
+  if (habia) poner(habia);
+});
+
 test("una ficha de Contrapunto enseña sus momentos y qué falla", async () => {
   const [id, momentos, fallos] = dentro(`select pasada_id, sum(jsonb_array_length(datos -> 'momentos')), count(*) filter (where jsonb_array_length(datos -> 'falla') > 0)
     from public.registros where tipo = 'foto' and datos ? 'momentos' group by 1 having count(*) filter (where jsonb_array_length(datos -> 'falla') > 0) > 0 order by 1 limit 1`).split("|");
