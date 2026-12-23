@@ -1,5 +1,5 @@
 diff --git a/configurar.html b/configurar.html
-index 1936511..f9a1077 100644
+index 8e4dce9..a5a6d43 100644
 --- a/configurar.html
 +++ b/configurar.html
 @@ -49,7 +49,7 @@
@@ -61,7 +61,7 @@ index 1936511..f9a1077 100644
  
    </main>
 diff --git a/contrapunto.html b/contrapunto.html
-index a50ee50..1476499 100644
+index 0d38195..eb79eab 100644
 --- a/contrapunto.html
 +++ b/contrapunto.html
 @@ -35,6 +35,12 @@
@@ -96,17 +96,17 @@ index a50ee50..1476499 100644
    <section id="resultado" class="resultado" hidden aria-live="polite"></section>
  
 @@ -140,10 +146,11 @@
-   <script src="js/celulas.js?v=20261221-2045"></script>
-   <script src="js/cadenas.js?v=20261221-2045"></script>
-   <script src="js/reja.js?v=20261221-2045"></script>
+   <script src="js/celulas.js?v=20261222-1145"></script>
+   <script src="js/cadenas.js?v=20261222-1145"></script>
+   <script src="js/reja.js?v=20261222-1145"></script>
 -  <!-- El registro de lo que hace el alumno y el envío al formulario del profesor: los
 -       mismos de la práctica armónica, para que las filas lleguen al mismo cuaderno. -->
 +  <!-- El registro de lo que hace el alumno y su cuenta: los mismos de la práctica armónica,
 +       para que las filas lleguen al mismo cuaderno. -->
-   <script src="js/registro.js?v=20261221-2045"></script>
-   <script src="js/envio.js?v=20261221-2045"></script>
-+  <script src="js/puente.js?v=20261221-2045"></script>
-   <script src="js/contrapunto.js?v=20261221-2045"></script>
+   <script src="js/registro.js?v=20261222-1145"></script>
+   <script src="js/envio.js?v=20261222-1145"></script>
++  <script src="js/puente.js?v=20261222-1145"></script>
+   <script src="js/contrapunto.js?v=20261222-1145"></script>
  </body>
  </html>
 diff --git a/css/estilo.css b/css/estilo.css
@@ -126,7 +126,7 @@ index 1c3bca4..1b08742 100644
 +#puente-aviso p { margin: 0; }
 +body.sin-entrar .cabecera, body.sin-entrar .envoltorio { display: none; }
 diff --git a/index.html b/index.html
-index 8b66216..0742666 100644
+index 70ff1ad..04c5216 100644
 --- a/index.html
 +++ b/index.html
 @@ -19,6 +19,12 @@
@@ -143,15 +143,15 @@ index 8b66216..0742666 100644
      <div class="cabecera-texto">
        <!-- El nombre de la aplicación no hace falta aquí: el alumno ya sabe dónde está.
 @@ -201,6 +207,7 @@
-   <script src="js/banco.js?v=20261221-2045"></script>
-   <script src="js/registro.js?v=20261221-2045"></script>
-   <script src="js/envio.js?v=20261221-2045"></script>
-+  <script src="js/puente.js?v=20261221-2045"></script>
-   <script src="js/sonido.js?v=20261221-2045"></script>
+   <script src="js/banco.js?v=20261222-1145"></script>
+   <script src="js/registro.js?v=20261222-1145"></script>
+   <script src="js/envio.js?v=20261222-1145"></script>
++  <script src="js/puente.js?v=20261222-1145"></script>
+   <script src="js/sonido.js?v=20261222-1145"></script>
    <!-- El cuadro de estructuras: aquí no se abre, pero el informe del final de la ficha le
         pide el prototipo de cada fórmula fallada para dibujarlo y hacerlo sonar. -->
 diff --git a/js/app.js b/js/app.js
-index 4dbb775..7739981 100644
+index 125ea93..7739981 100644
 --- a/js/app.js
 +++ b/js/app.js
 @@ -98,9 +98,17 @@
@@ -174,7 +174,7 @@ index 4dbb775..7739981 100644
      estado.ejercicio = ej;
      /* La posición melódica de salida la trae el ejercicio (decisión 270); sin ella, la
         fundamental, como siempre. El mando sigue en la pantalla y el alumno puede cambiarla:
-@@ -127,8 +135,9 @@
+@@ -127,8 +135,8 @@
      estado.corregido = false;
      estado.resultados = null;
      estado.resultadoMod = null;
@@ -182,11 +182,10 @@ index 4dbb775..7739981 100644
 -    estado.primerIntento = null;
 +    estado.intento = llevaba.intentos;
 +    estado.primerIntento = llevaba.primero;
-+    estado.tocadas = null;   // son del ejercicio anterior, que podía tener menos notas
+     estado.tocadas = null;   // son del ejercicio anterior, que podía tener menos notas
      estado.acertadas = Array.from({ length: n }, () => ({ cifra: false, romano: false, romano2: false, funcion: false, funcion2: false, tonalidad: false }));
      // Modulación: en modo 'completo' las marcas vienen dadas; en 'existe' las pone el alumno
-     estado.modoTon = Ejercicios.tonalidades(ej);
-@@ -167,6 +176,46 @@
+@@ -168,6 +176,46 @@
      pintar();
      $('#resultado').hidden = true;
      $('#resultado').innerHTML = '';
@@ -233,7 +232,7 @@ index 4dbb775..7739981 100644
    }
  
    /* ---------- Pintado ---------- */
-@@ -219,7 +268,7 @@
+@@ -220,7 +268,7 @@
          b.className = 'escuchar-obra';
          b.textContent = rotulo;
          b.title = 'Ver la partitura de la obra y oír la grabación';
@@ -242,7 +241,7 @@ index 4dbb775..7739981 100644
          cred.appendChild(b);
        } else if (rotulo) {
          cred.appendChild(document.createTextNode(rotulo));
-@@ -292,10 +341,11 @@
+@@ -293,10 +341,11 @@
      } else if (estado.modoEj === 'audicion') {
        notas.push('Al terminar verás el bajo y la realización a cuatro voces.');
      }
@@ -258,7 +257,7 @@ index 4dbb775..7739981 100644
      $('#instruccion').innerHTML = frases.join(' ')
        + (notas.length ? '<span class="instruccion-nota">' + notas.join(' ') + '</span>' : '');
      /* Lección y repertorio de acordes. Cada lección tiene el suyo, y en una ficha que
-@@ -1022,6 +1072,7 @@
+@@ -1023,6 +1072,7 @@
    function abrirEstructuras() {
      const t = $('#btn-estructuras').dataset.tema;
      if (!t) return;
@@ -266,7 +265,7 @@ index 4dbb775..7739981 100644
      /* Sin `noopener`: la ventana de ayuda necesita poder devolver el foco a esta para su
         botón de «Volver a la práctica» (Diego, 27/9/2026). Es una página nuestra. */
      /* Ancha: la música de todos los cuadros va a una misma escala, y esa escala la fija el
-@@ -1042,6 +1093,7 @@
+@@ -1043,6 +1093,7 @@
    /* El cuadro de cifrados: la misma ventana de ayuda que las estructuras, con cada cifra
       y el acorde que manda escribir (Diego, 27/9/2026). */
    function abrirCifrados() {
@@ -274,7 +273,7 @@ index 4dbb775..7739981 100644
      const an = Math.min(1240, (window.screen && screen.availWidth) || 1240);
      const al = Math.min(900, (window.screen && screen.availHeight) || 900);
      /* Aquí el transporte NO se elige: el cuadro sale siempre en la tonalidad del fragmento
-@@ -1540,14 +1592,16 @@
+@@ -1541,14 +1592,16 @@
      } catch (e) { aviso('No se ha podido reproducir el sonido en este navegador: ' + e.message); }
    }
  
@@ -292,7 +291,7 @@ index 4dbb775..7739981 100644
      const notas = Reglas.notasDe(ej);
      try {
        const cad = Realizacion.cadencia(ej.tonalidad, estado.modoEj === 'soprano' ? 'C3' : notas[0]);
-@@ -1560,6 +1614,7 @@
+@@ -1561,6 +1614,7 @@
  
    // Botón ▶ sobre la nota i: suena ese acorde de la propuesta (en Armonización, la nota del bajo)
    function sonarAcorde(i) {
@@ -300,7 +299,7 @@ index 4dbb775..7739981 100644
      const notas = Reglas.notasDe(estado.ejercicio);
      const ac = acordesPropuesta()[i];
      try {
-@@ -1886,6 +1941,7 @@
+@@ -1887,6 +1941,7 @@
      const aciertos = estado.resultados.filter(r => r.ok).length;
      if (estado.intento === 1) estado.primerIntento = aciertos;
      Registro.anotarCorreccion(ej, estado);
@@ -308,7 +307,7 @@ index 4dbb775..7739981 100644
      estado.corregido = true;
      /* Conducción de voces: los avisos no restan aciertos, pero hay que limpiarlos. Mientras
         queden, el ejercicio no se cierra y sus notas siguen editables; y la realización se
-@@ -1900,6 +1956,7 @@
+@@ -1901,6 +1956,7 @@
      pintarResultado();
      leerGloboEjercicio();              // la casilla manda: si está apagada, no dice nada
      anotarFicha();
@@ -316,7 +315,7 @@ index 4dbb775..7739981 100644
    }
  
    /* Anota en verde lo que ya estaba bien y deja TODO editable (decisión 126). Antes las
-@@ -2232,13 +2289,20 @@
+@@ -2233,13 +2289,20 @@
      if (!estado.ficha && cerrado) conectarInforme();
      const be = $('#btn-errores'), bs = $('#btn-solucion');
      if (be) be.addEventListener('click', corregirErrores);
@@ -338,7 +337,7 @@ index 4dbb775..7739981 100644
        clearTimeout(estado.relojVoz);
        if (!estado.leerErrores) { Voz.parar(); return; }
        // Al encenderla con el globo delante, lo lee ya, sin esperar a la próxima corrección
-@@ -2285,8 +2349,8 @@
+@@ -2286,8 +2349,8 @@
  
    /* ¿SE PIERDE ALGO SI LA PÁGINA SE RECARGA AHORA? (20/12/2026). Lo pregunta `version.js`
       antes de pasar a una versión nueva. Solo se deja con el ejercicio sin contestar ni
@@ -349,7 +348,7 @@ index 4dbb775..7739981 100644
    function nadaQuePerder() {
      if (estado.enResumen || estado.corregido || estado.intento > 0) return false;
      const vacia = a => !a || a.every(x => x === null || x === undefined);
-@@ -2313,6 +2377,7 @@
+@@ -2314,6 +2377,7 @@
         la lista y de las f\u00f3rmulas, y hab\u00eda que bajar a buscarlo. El r\u00f3tulo de la lecci\u00f3n
         sirve para el titulillo de la lista Y para la banda de arriba, que dec\u00eda \u00abFicha\u00bb. */
      const dat = datosInforme();
@@ -357,7 +356,7 @@ index 4dbb775..7739981 100644
      const rot = (prim.leccion ? prim.leccion : 'Ficha')
        + (prim.leccionNombre ? ' \u00b7 ' + prim.leccionNombre : '');
      /* La cabecera entera —leyenda del dragón, lección y tonalidades— va a la derecha del
-@@ -2330,11 +2395,8 @@
+@@ -2331,11 +2395,8 @@
      // Sin listón configurado no hay dragón, y la cabecera va sola
      let html = (dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta, cabeza) : '') || cabeza;
      html += bloqueInforme(dat);
@@ -371,7 +370,7 @@ index 4dbb775..7739981 100644
      const caja = $('#resultado');
      caja.classList.add('resumen');      // sin la barra lateral: ver estilo.css
      caja.innerHTML = html;
-@@ -2356,10 +2418,8 @@
+@@ -2357,10 +2418,8 @@
    }
  
    /* ---------- Informe de la práctica (etapa 8b) ----------
@@ -384,7 +383,7 @@ index 4dbb775..7739981 100644
    /* EL CIFRADO, COMO EN LA PARTITURA (Diego, 12/12/2026): «I – V+6 – I6» cuesta de leer;
       el romano en mayúscula con la cifra en alto se lee de un vistazo. Las cifras de dos
       pisos —6/4, 7/+— se apilan, como en el bajo cifrado de verdad. */
-@@ -2715,7 +2775,7 @@
+@@ -2716,7 +2775,7 @@
    function bloqueDragon(nota, liston, superada, falta, dentro) {
      if (liston === null || nota === null) return '';
      let img, dice;
@@ -393,7 +392,7 @@ index 4dbb775..7739981 100644
      else {
        const p = Math.max(0, Math.min(1, nota / liston));
        img = p < 0.55 ? 1 : (p < 0.85 ? 2 : 3);
-@@ -2736,8 +2796,7 @@
+@@ -2737,8 +2796,7 @@
      Registro.cerrarEjercicio();
      const r = Registro.resumen();
      if (!r) return null;
@@ -403,7 +402,7 @@ index 4dbb775..7739981 100644
      const nota = typeof r.nota10 === 'number' ? r.nota10 : null;
      const superada = liston === null ? true : (nota !== null && nota >= liston);
      const falta = (liston !== null && nota !== null && !superada)
-@@ -2782,59 +2841,32 @@
+@@ -2783,59 +2841,32 @@
            + '><span>Leer la explicación en voz alta</span></label>';
        }
      }
@@ -469,7 +468,7 @@ index 4dbb775..7739981 100644
        // Se pinta la primera vez que se abre; al cerrarla se calla todo
        if (caja.hidden) {
          clearTimeout(caja.relojVoz);
-@@ -2847,60 +2879,12 @@
+@@ -2848,60 +2879,12 @@
      if (cv) cv.addEventListener('change', ev => {
        estado.leerErrores = ev.target.checked;
        try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
@@ -531,7 +530,7 @@ index 4dbb775..7739981 100644
    }
  
    /* Cómo se llama esta ficha en el informe y en la hoja del profesor. Si le pusiste
-@@ -2914,19 +2898,23 @@
+@@ -2915,19 +2898,23 @@
       a otro «3 lecciones · …» y sus filas no se agrupaban. Lleva además un código corto
       del filtro, para que dos fichas de la misma lección, tipo y tamaño —la de esta semana
       y la de la que viene— no se confundan entre sí. */
@@ -562,7 +561,7 @@ index 4dbb775..7739981 100644
    }
  
    async function iniciarFicha(texto) {
-@@ -2952,6 +2940,8 @@
+@@ -2953,6 +2940,8 @@
        aviso('Continúas la ficha que dejaste a medias: vas por el ejercicio '
          + (vuelta.k + 1) + ' de ' + vuelta.lista.length + '.', 9000);
        cargar(Banco.ejercicio(vuelta.lista[vuelta.k], vuelta.filtro, vuelta.k));
@@ -571,7 +570,7 @@ index 4dbb775..7739981 100644
        return;
      }
      const lista = Banco.elegir(entradas, filtro);
-@@ -2970,7 +2960,9 @@
+@@ -2971,7 +2960,9 @@
         escribe f.html en palabras —«Tema 7 · V7 en inversión»—, y de ahí no se puede sacar
         el código «A-7» que usan el listón y el cuaderno de calificaciones. El filtro sí lo
         trae, así que se guarda tal cual en la práctica. */
@@ -582,7 +581,7 @@ index 4dbb775..7739981 100644
      guardarFicha();
      cargar(Banco.ejercicio(lista[0], filtro, 0));
    }
-@@ -3011,7 +3003,7 @@
+@@ -3012,7 +3003,7 @@
      try {
        localStorage.setItem(CLAVE_FICHA, JSON.stringify({
          hash: f.hash, ids: f.lista.map(e => e.id), k: f.k, marcador: f.marcador,
@@ -591,7 +590,7 @@ index 4dbb775..7739981 100644
        }));
      } catch (e) { /* sin almacenamiento: no se podrá reanudar, y no pasa nada */ }
    }
-@@ -3031,7 +3023,11 @@
+@@ -3032,7 +3023,11 @@
      // La práctica guardada puede ser de otra ficha, o de otra vuelta de esta: entonces no se retoma
      if (!esLaPracticaDe(g, p, lista)) return null;
      const k = p.ejercicios.length;
@@ -604,7 +603,7 @@ index 4dbb775..7739981 100644
      Registro.restaurar(p);
      const filtro = Banco.decodificar(texto);
      filtro.nFicha = lista.length;                      // el cupo de la armadura ajena (190)
-@@ -3102,16 +3098,18 @@
+@@ -3103,16 +3098,18 @@
      sel.addEventListener('change', () => { location.hash = 'ej=' + sel.value; });
    }
  
@@ -627,7 +626,7 @@ index 4dbb775..7739981 100644
      /* La voz: la casilla solo aparece si el navegador tiene sintetizador, y se recuerda.
         No se enciende sola: en el iPhone y en el iPad la voz solo arranca después de que el
         alumno toque algo, y de todos modos empezar a hablar sin que nadie lo haya pedido
-@@ -3119,7 +3117,7 @@
+@@ -3120,7 +3117,7 @@
      if (Voz.hay()) {
        try { estado.leerErrores = localStorage.getItem('armonizar.voz') === '1'; } catch (e) { /* sin almacenamiento */ }
      }
@@ -636,7 +635,7 @@ index 4dbb775..7739981 100644
      // Instrumento: lista, elección guardada y aviso de carga
      const selInst = $('#instrumento');
      /* EL MENÚ, AGRUPADO (Diego, 15/10/2026). Con trece instrumentaciones, la lista plana no
-@@ -3143,6 +3141,7 @@
+@@ -3144,6 +3141,7 @@
        Sonido.parar(); marcarSonando(null); $('#btn-parar').hidden = true;
        Sonido.elegirInstrumento(selInst.value);
        try { localStorage.setItem('armonizar.instrumento', selInst.value); } catch (e) { /* nada */ }
@@ -644,7 +643,7 @@ index 4dbb775..7739981 100644
      });
      /* EL ⓘ: QUÉ INSTRUMENTOS SUENAN (decisión 253, Diego 15/10/2026: «¿cómo se podría hacer
         explícito al estudiante qué instrumentos están sonando?»). El texto lo escribe
-@@ -3229,7 +3228,7 @@
+@@ -3230,7 +3228,7 @@
      const bOrig = $('#btn-original');
      if (bOrig) bOrig.addEventListener('click', () => { if (typeof Escucha !== 'undefined') Escucha.sonarFragmento(); });
      if (typeof Escucha !== 'undefined' && Escucha.anotarEstado) {
@@ -654,10 +653,18 @@ index 4dbb775..7739981 100644
      $('#btn-mio').addEventListener('click', escucharMio);
      $('#btn-parar').addEventListener('click', parar);
 diff --git a/js/banco.js b/js/banco.js
-index 129c3b0..17e54ae 100644
+index 129c3b0..b9534dc 100644
 --- a/js/banco.js
 +++ b/js/banco.js
-@@ -1371,6 +1371,14 @@ const Banco = (() => {
+@@ -1368,9 +1368,22 @@ const Banco = (() => {
+        (`A3-1`). Se traduce aquí, que es por donde entra TODA ficha, venga del enlace, del
+        QR o del historial: así ninguna hoja entregada deja de funcionar. */
+     if (f && f.leccion) f.leccion = leccionCanonica(f.leccion);
++    /* Y las de contrapunto repartidas antes de que Diego numerara sus lecciones (23/12/2026)
++       dicen `Co-1`, que era RETARDOS y ahora es «Terceras y sextas». Se reconocen por el
++       ejercicio: la célula y la cadena son de retardos, o sea de la `Co-2`. */
++    if (f && f.modo === 'contrapunto' && f.leccion === 'Co-1'
++      && ['celula', 'cadena', undefined].includes(f.ejercicio)) f.leccion = 'Co-2';
      return f;
    }
  
@@ -672,7 +679,36 @@ index 129c3b0..17e54ae 100644
    /* ---------- El archivo del banco ---------- */
  
    const archivo = entradas => ({ version: VERSION, creado: new Date().toISOString().slice(0, 10), fragmentos: entradas });
-@@ -1665,7 +1673,7 @@ const Banco = (() => {
+@@ -1452,14 +1465,16 @@ const Banco = (() => {
+     'A-23': 'Marchas progresivas (II)',
+     /* La primera `Co-` (Diego, 15/10/2026: «el piloto va dentro de armonizar, como modo
+        nuevo, con `Co-1` y su pestaña en el mismo cuaderno»). El TÍTULO lo propongo yo y
+-       está a falta de su visto bueno: es lo que verán los alumnos. */
+-    'Co-1': 'Retardos (a 2 voces)'
++       está a falta de su visto bueno: es lo que verán los alumnos.
++       Desde el 23/12/2026 los retardos son la `Co-2`; la `Co-1` queda para «Terceras y
++       sextas», que todavía no tiene ejercicios (Diego). */
++    'Co-2': 'Retardos (a 2 voces)'
+   };
+ 
+   /* ---------- DE QUÉ CUADERNO SALE UNA LECCIÓN (decisión 266, Diego 16/10/2026) ----------
+ 
+      Las lecciones `A-` son los temas de su libro de Armonía, y por eso `rotuloLeccion` las
+-     escribe «Tema 5 · …». La `Co-1` no: sale de otro cuaderno suyo, «Esquemas a dos y tres
++     escribe «Tema 5 · …». La `Co-2` no: sale de otro cuaderno suyo, «Esquemas a dos y tres
+      voces para elaborar un preludio barroco», donde los retardos son la **Unidad 2**.
+      Llamarla «Tema 1» sería mentirle al alumno, que tiene el cuaderno delante.
+ 
+@@ -1468,7 +1483,7 @@ const Banco = (() => {
+      indica en las tareas de práctica armónica el tema del libro, que se está trabajando la
+      Unidad 2. Retardos, y entre paréntesis el nombre del cuadernillo». */
+   const CUADERNOS = {
+-    'Co-1': { rotulo: 'Unidad 2', obra: 'Esquemas a dos y tres voces para elaborar un preludio barroco' }
++    'Co-2': { rotulo: 'Unidad 2', obra: 'Esquemas a dos y tres voces para elaborar un preludio barroco' }
+   };
+   const cuadernoDe = lec => (lec ? (CUADERNOS[leccionCanonica(lec)] || null) : null);
+ 
+@@ -1665,7 +1680,7 @@ const Banco = (() => {
    }
  
    return { VERSION, MODOS, modoDe, vozDeModo, paginaDeModo, entrada, nivel, nivelBase, cumple, filtrar, elegir, compasesDe,
@@ -703,9 +739,18 @@ index 4d967fd..a383a0a 100644
      const nb = Teoria.nota(bajo);
      try {
 diff --git a/js/configurador.js b/js/configurador.js
-index fae690e..468cca9 100644
+index fae690e..a9936d5 100644
 --- a/js/configurador.js
 +++ b/js/configurador.js
+@@ -2173,7 +2173,7 @@
+       if ($('#cp-dada').value !== 'ambas') op.dada = $('#cp-dada').value;
+       if ($('#cp-nivel').value === 'dificil') op.nivel = 'dificil';
+     }
+-    const f = { modo: 'contrapunto', leccion: 'Co-1', ejercicio: ej, n };
++    const f = { modo: 'contrapunto', leccion: 'Co-2', ejercicio: ej, n };
+     if (Object.keys(op).length) f.celulas = op;
+     if ($('#ficha-titulo').value.trim()) f.titulo = $('#ficha-titulo').value.trim();
+     return f;
 @@ -3447,14 +3447,10 @@
      if (location.protocol === 'file:') aviso('Ojo: esta dirección es de tu disco. Las fichas hay que generarlas desde el configurador publicado en GitHub, porque necesitan leer banco.json del servidor.', 10000);
    }
@@ -794,9 +839,17 @@ index fae690e..468cca9 100644
        const lec = $('#ficha-leccion').value;
        if (!lec) return;
 diff --git a/js/contrapunto.js b/js/contrapunto.js
-index dff866a..4dfe341 100644
+index dff866a..1922d26 100644
 --- a/js/contrapunto.js
 +++ b/js/contrapunto.js
+@@ -1,6 +1,6 @@
+ /* =====================================================================
+    contrapunto.js — La pantalla del tipo de ejercicio «Contrapunto»:
+-   el retardo a dos voces (lección Co-1).
++   el retardo a dos voces (lección Co-2).
+ 
+    Dos ejercicios, los dos con la misma reja de escritura:
+ 
 @@ -44,7 +44,7 @@
             n      : cuántas
       · sin ficha: práctica libre, con los mandos a la vista.
@@ -806,6 +859,15 @@ index dff866a..4dfe341 100644
     ===================================================================== */
  
  (() => {
+@@ -141,7 +141,7 @@
+ 
+   /* LA FRANJA DE ARRIBA (decisión 266, Diego 16/10/2026): «indicar que se está trabajando
+      la Unidad 2. Retardos, y entre paréntesis el nombre del cuadernillo». El rótulo lo da
+-     `Banco.rotuloLeccion`, que para `Co-1` escribe «Unidad 2» y no «Tema 1» porque esta
++     `Banco.rotuloLeccion`, que para `Co-2` escribe «Unidad 2» y no «Tema 1» porque esta
+      lección sale de otro cuaderno; el nombre del cuaderno va detrás, entre paréntesis, y
+      entero en el título emergente por si la pantalla lo recorta. */
+   function ponLeccion(lec, titulo, cola) {
 @@ -160,6 +160,30 @@
      aviso.t = setTimeout(() => { a.hidden = true; }, ms);
    }
@@ -825,7 +887,7 @@ index dff866a..4dfe341 100644
 +    return foto;
 +  }
 +
-+  /* EL TÍTULO EMPIEZA SIEMPRE POR EL CÓDIGO, `Co-1` (Diego, 22/12/2026): a la hoja del profesor
++  /* EL TÍTULO EMPIEZA SIEMPRE POR EL CÓDIGO, `Co-2` (Diego, 22/12/2026): a la hoja del profesor
 +     llega el título, y es de ahí de donde se lee el tema. */
 +  function tituloDeFicha(filtro, lec, n) {
 +    const t = String(filtro.titulo || '').trim();
@@ -893,13 +955,14 @@ index dff866a..4dfe341 100644
      estado.acertada = false; estado.visto = false;
 -    if (estado.lista) Registro.iniciarUnidad({
 +    if (!estado.lista) {
-+      const suelto = { tipo: 'ejercicio', titulo: 'Co-1 · Práctica libre', modo: 'contrapunto', n: 1 };
-+      Registro.iniciarPractica(Object.assign({ leccion: 'Co-1' }, suelto));
-+      Puente.abrir(Object.assign({ repartida: false, lecciones: ['Co-1'], fragmentos: [c.id] }, suelto));
++      const suelto = { tipo: 'ejercicio', titulo: 'Co-2 · Práctica libre', modo: 'contrapunto', n: 1 };
++      Registro.iniciarPractica(Object.assign({ leccion: 'Co-2' }, suelto));
++      Puente.abrir(Object.assign({ repartida: false, lecciones: ['Co-2'], fragmentos: [c.id] }, suelto));
 +    }
 +    Registro.iniciarUnidad({
        k: estado.k, id: c.id,
-       leccion: (estado.filtro && estado.filtro.leccion) || 'Co-1',
+-      leccion: (estado.filtro && estado.filtro.leccion) || 'Co-1',
++      leccion: (estado.filtro && estado.filtro.leccion) || 'Co-2',
        modo: 'contrapunto',
        tonalidad: (() => { try { return Teoria.nombreCorto(c.tonalidad); } catch (e) { return ''; } })()
      });
@@ -1033,9 +1096,12 @@ index dff866a..4dfe341 100644
      montarMandos();
      const f = ficha();
      let primera;
-@@ -903,15 +907,11 @@
+@@ -901,19 +905,15 @@
+       $('#mandos').hidden = true;                 // en una ficha no se elige: lo elige la ficha
+       $('#ejercicio').value = estado.tipo;
        mandosDelTipo();
-       const lec = f.filtro.leccion || 'Co-1';
+-      const lec = f.filtro.leccion || 'Co-1';
++      const lec = f.filtro.leccion || 'Co-2';
        ponLeccion(lec, f.filtro.titulo || '');
 -      /* LA FICHA SE REGISTRA Y SE PUEDE ENVIAR (decisión 264). Es el mismo registro y el
 -         mismo formulario que la práctica armónica, de modo que la fila llega al cuaderno de
@@ -1052,8 +1118,11 @@ index dff866a..4dfe341 100644
 +      Registro.iniciarPractica(Object.assign({ leccion: lec }, datos));
 +      Puente.abrir(Object.assign({ repartida: true, lecciones: [lec], filtro: f.filtro, fragmentos: f.lista.map(c => c.id) }, datos));
      } else {
-       ponLeccion('Co-1', '', ' · práctica libre');
+-      ponLeccion('Co-1', '', ' · práctica libre');
++      ponLeccion('Co-2', '', ' · práctica libre');
        primera = sorteaUno();
+     }
+     $('#subir').addEventListener('click', () => mover(+1));
 @@ -922,9 +922,9 @@
      $('#ligar').addEventListener('click', ligar);
      $('#borrar').addEventListener('click', borrar);

@@ -1,9 +1,13 @@
 # Petición para Armonizar: que la práctica se guarde sola
 
-Para quien lleva `djvgon/armonizar`. El cambio ya está escrito y probado sobre el commit `94ab2ae` (versión
-`20261221-2045`): está en `enganche.patch`, en esta carpeta. Tu trabajo es aplicarlo, leerlo, adaptarlo a lo que
+Para quien lleva `djvgon/armonizar`. El cambio ya está escrito y probado sobre el commit `714f9f5` (versión
+`20261222-1145`): está en `enganche.patch`, en esta carpeta. Tu trabajo es aplicarlo, leerlo, adaptarlo a lo que
 haya cambiado desde entonces y probarlo. Si prefieres escribirlo a tu manera, vale igual mientras cumpla el
 apartado «Qué tiene que pasar».
+
+**Si ya aplicaste el parche anterior** (el del 22-XII, sobre `94ab2ae`), no empieces de nuevo. Lo que cambia en este:
+encaja con tu `714f9f5`; ya no trae el arreglo de `estado.tocadas`, que está publicado; y Retardos es la `Co-2`, que
+según tu asunto 14 ya tienes hecho en tu copia. Te sirve para comparar.
 
 **No lo publiques hasta que Diego te diga el día.** La pieza común apunta todavía al proyecto de pruebas: si
 Armonizar sale antes, los alumnos de verdad encontrarían una puerta por la que no pueden pasar. Trabaja en una
@@ -20,11 +24,11 @@ git rm envio.json
 ```
 
 Si esta carpeta no aparece en `puente-de-mando`, es que la propuesta aún no está unida: `git switch
-claude/project-thread-m6vili`.
+claude/project-thread-ni8dhf`.
 
 Después, lo que es tuyo y el parche no toca:
 
-1. Pon la marca de versión nueva donde siempre. El parche añade `js/puente.js?v=20261221-2045` en `index.html` y
+1. Pon la marca de versión nueva donde siempre. El parche añade `js/puente.js?v=20261222-1145` en `index.html` y
    en `contrapunto.html`: cámbiala con las demás.
 2. Actualiza `BITACORA.md` y `ESPECIFICACION.md`, que todavía describen el envío por formulario y `envio.json`.
 
@@ -34,20 +38,19 @@ Después, lo que es tuyo y el parche no toca:
 |---|---|
 | `js/puente.js` | **Nuevo.** Lo único que habla con la pieza común. Su cabecera explica cómo se usa |
 | `js/app.js` | Espera a la cuenta antes de leer la dirección; abre, retoma y termina la pasada; manda la foto de cada «Comprobar»; pantalla final sin envío |
-| `js/contrapunto.js` | Lo mismo en su pantalla. Título que empieza por `Co-1`. «Ver la solución», solo tras el primer «Comprobar». La práctica libre también se registra, como ejercicios sueltos |
+| `js/contrapunto.js` | Lo mismo en su pantalla. Título que empieza por el código de su lección, `Co-2`. «Ver la solución», solo tras el primer «Comprobar». La práctica libre también se registra, como ejercicios sueltos |
 | `js/registro.js` | Conserva el ejercicio a medias, con su primer intento. Fuera el nombre del alumno, el informe para copiar y el CSV |
 | `js/envio.js` | Se queda en `nombreDeModo` y `valores`, con el nombre vacío en `ALUMNO` y en `CODIGO` |
 | `envio.json` | Se borra: ya no hay formulario, y los listones los da la pieza |
 | `js/version.js` | No salta a la versión nueva mientras la dirección trae la vuelta de Google |
-| `js/banco.js` | `codigoDeFicha` pasa aquí, porque ahora lo usan las dos pantallas |
+| `js/banco.js` | `codigoDeFicha` pasa aquí, porque ahora lo usan las dos pantallas. Retardos es la `Co-2`, y los enlaces repartidos como `Co-1` se leen como `Co-2` |
 | `js/estructuras.js`, `js/cifrados.js` | Lo que se oye en las ventanas de ayuda se apunta en la práctica que las abrió |
 | `index.html`, `contrapunto.html`, `css/estilo.css` | El sitio de la barra, de la puerta y de los avisos |
-| `configurar.html`, `js/configurador.js` | Fuera la plantilla del formulario y la descarga de `envio.json`. Siguen las direcciones de la hoja y del cuaderno |
+| `configurar.html`, `js/configurador.js` | Fuera la plantilla del formulario y la descarga de `envio.json`. Las fichas de Contrapunto salen como `Co-2`. Siguen las direcciones de la hoja y del cuaderno |
 
-**Un fallo que ya estaba**, arreglado de paso en una línea (`cargar`, en `js/app.js`): `estado.tocadas` se quedaba
-con el tamaño del ejercicio anterior. Tras corregir un ejercicio, si otro posterior tenía más notas, al contestar
-en las que sobraban la página daba un error, no avanzaba y no pintaba la respuesta. Se reproduce en `94ab2ae` con
-una ficha de A-10. Puedes llevarlo ya a la versión publicada, sin esperar al resto.
+**Las lecciones de Contrapunto** (decisión 29 de Diego, 23 de diciembre de 2026): `Co-1` es «Terceras y sextas», que
+todavía no tiene ejercicios, y `Co-2` es «Retardos». Un enlace antiguo se reconoce por su ejercicio: con `Co-1` y
+`celula` o `cadena`, es de Retardos. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `ejercicio`.
 
 ## Qué tiene que pasar
 
@@ -58,7 +61,7 @@ una ficha de A-10. Puedes llevarlo ya a la versión publicada, sin esperar al re
 
 **Guardar**
 - Toda ficha terminada se guarda, llegue o no al listón. Con ella van los valores de `Envio.valores`.
-- El tema va como dato, en `lecciones`: `["A-7"]`, `["Co-1"]`; si la ficha mezcla temas, todos los que han tocado.
+- El tema va como dato, en `lecciones`: `["A-7"]`, `["Co-2"]`; si la ficha mezcla temas, todos los que han tocado.
 - Nunca un nombre ni un correo.
 - Los `datos` de la foto cumplen el formato declarado en `base-de-datos/002-armonizar.sql`. **Un campo de más y la
   base de datos rechaza la foto**: si necesitas otro, pídelo antes.
@@ -107,7 +110,7 @@ Con Docker y Playwright, desde la carpeta `puente-de-mando`, contra tu propia ca
 ARMONIZAR=../armonizar base-de-datos/pruebas/levantar.sh armonizar/pruebas/armonizar.test.mjs
 ```
 
-Levanta una copia local de la base de datos con alumnos inventados y hace 18 comprobaciones en un navegador.
+Levanta una copia local de la base de datos con alumnos inventados y hace 20 comprobaciones en un navegador.
 Para probar el parche tal como está aquí, `ARMONIZAR=$(armonizar/pruebas/preparar.sh)`.
 
 Con Google de verdad solo se puede probar en una dirección publicada que esté admitida en Supabase. De la de
