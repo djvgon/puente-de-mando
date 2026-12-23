@@ -266,10 +266,14 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     const s = await entrada?.sesion();
     return s?.ficha && s.uid === quien()?.uid ? pedir(s.ficha) : null;
   }
+  // Preguntar o mandar algo a la base de datos, que es quien decide si puede. Contesta { fin, datos }, con
+  // fin: "bien", "rechazo", "red" o "sin_sesion". No pasa por la cola: si falla, no se reintenta solo.
+  const pedir = async (ruta, cuerpo) =>
+    await leerCon((acreditacion) => servicio.pedir(ruta, { ficha: acreditacion, cuerpo })) ?? { fin: "sin_sesion", datos: null };
   // Consultar tablas. Las reglas de la base de datos deciden qué filas llegan. undefined si no se puede.
   async function leer(ruta) {
-    const r = await leerCon((acreditacion) => servicio.pedir(ruta, { ficha: acreditacion }));
-    return r?.fin === "bien" ? r.datos : undefined;
+    const r = await pedir(ruta);
+    return r.fin === "bien" ? r.datos : undefined;
   }
 
   // ---------- Arranque ----------
@@ -280,7 +284,7 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
   const puente = {
     get estado() { return estado(); },
     alCambiar(f) { oyentes.add(f); return () => oyentes.delete(f); },
-    entrar, salir, comprobarEntrada, abrirFicha, retomarFicha, liston, leer, apuntarError,
+    entrar, salir, comprobarEntrada, abrirFicha, retomarFicha, liston, leer, pedir, apuntarError,
     get formulario() { return { boton: entrada?.boton ?? "Entrar", campos: entrada?.campos ?? [] }; },
     ponerBarra: (elemento) => ponerBarra(puente, elemento),
     // Para las fichas repartidas. Espera hasta que se pueda practicar: "dentro" o "sin_guardar".

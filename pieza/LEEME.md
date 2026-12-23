@@ -39,6 +39,7 @@ aplicación ha de seguir como para un visitante, con el aviso de que no se guard
 | `pasada.terminar({ valores })` | Al llegar al final |
 | `await puente.liston(modo, leccion)` | El mínimo; `null` si no tiene; `undefined` si ahora no se puede saber. Conviene pedirlo al abrir la ficha |
 | `puente.apuntarError(texto)` | Un fallo de la aplicación |
+| `await puente.pedir(ruta, cuerpo)` | Preguntar o mandar algo a la base de datos. La usa la vista de profesor; una aplicación de práctica no la necesita |
 
 Ninguna función de guardar espera a la red ni lanza un error: se puede seguir en el acto. Al visitante se le da
 una pasada con las mismas funciones, que no guardan nada.

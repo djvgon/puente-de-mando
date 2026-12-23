@@ -17,8 +17,8 @@ const ESTILO = `
   button:disabled { opacity: .6; } button:focus-visible, input:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
   .puerta { flex-direction: column; align-items: start; padding: 1.2rem; } .puerta p { flex: none; }`;
 
-const MOTIVOS = {
-  fuera_de_lista: "Esa cuenta no está en la lista de tu profesor. Si eres alumno suyo, entra con tu cuenta del centro; si ya lo has hecho, avísale.",
+export const MOTIVOS = {
+  fuera_de_lista: "Esta cuenta no está en la lista de tu profesor. Si tienes otra, la del centro, prueba con ella. Si ya es esa, no te preocupes: tu profesor verá que has intentado entrar y podrá añadirte. Si te corre prisa, díselo tú también.",
   fallo: "Ahora mismo no se puede entrar.",
   a_medias: "No has terminado de entrar.",
 };

@@ -1,0 +1,2 @@
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+.cinta { margin: 0; padding: .4rem 1.25rem; font-size: .875rem; background: var(--fondo-aviso); }

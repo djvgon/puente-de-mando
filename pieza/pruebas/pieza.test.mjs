@@ -259,7 +259,7 @@ test("una acreditación vencida se renueva sola", async () => {
 test("un correo que no está en la lista no conserva la sesión ni guarda nada, y la profesora se entera", async () => {
   const p = await abrir(await aparato());
   await entrar(p, "visitante");
-  await enBarra(p, "Esa cuenta no está en la lista de tu profesor");
+  await enBarra(p, "Esta cuenta no está en la lista de tu profesor");
   assert.equal((await estado(p)).dentro, false);
   await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.endsWith("sesion")));
   assert.equal(await p.evaluate(() => puente.abrirFicha({ modo: "Análisis", titulo: "x", lecciones: ["A-7"], fragmentos: ["x"] }).id), null);
@@ -458,7 +458,7 @@ test("al dar de baja a un alumno deja de guardarse, y se le dice", { skip: PG ? 
   sql("update public.matriculas set activa = false where codigo = (select codigo from privado.personas where correo = 'dario@example.com')");
   try {
     await comprobar(p, BUENAS[0]);
-    await enBarra(p, "Esa cuenta no está en la lista de tu profesor");
+    await enBarra(p, "Esta cuenta no está en la lista de tu profesor");
   } finally {
     sql("update public.matriculas set activa = true where codigo = (select codigo from privado.personas where correo = 'dario@example.com')");
   }
