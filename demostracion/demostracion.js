@@ -32,7 +32,8 @@ async function empezar() {
   enLaPuerta = false;
   // Lo que se hace aquí cuenta como una ficha de verdad y llegaría a la hoja: en la página publicada, solo el profesor.
   if (!globalThis.CONFIGURACION_DE_PRUEBAS && !puente.estado.profesor) {
-    ver("puerta").textContent = "Esta página es solo para las pruebas del profesor.";
+    ver("ficha").hidden = false;
+    ver("ficha").textContent = "Esta página es solo para las pruebas del profesor.";
     return;
   }
   const antes = leer();
