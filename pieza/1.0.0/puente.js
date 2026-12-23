@@ -33,7 +33,8 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     const pendientes = q ? cola.pendientes(q.uid) : 0;
     return {
       dentro: !!q, alumno: !!q?.alumno, profesor: !!q?.profesor, nombre: q?.nombre ?? null,
-      enPuerta, motivo: q ? null : motivo, detalle: q ? null : detalle,
+      enPuerta, motivo: q && !caducada ? null : motivo, detalle: q && !caducada ? null : detalle,
+      paso: entrada?.formulario.paso ?? null,   // por dónde va la entrada, si tiene varios pasos
       pendientes, apartados: q ? cola.apartados(q.uid) : 0,
       guardado: caducada && q ? "caducada" : !pendientes ? "al_dia" : cola.enPeligro() ? "sin_sitio"
         : red === "mal" ? "sin_conexion" : "guardando",
@@ -74,8 +75,8 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
   }
 
   // Con la sesión caducada sigue siendo quien era: que no pueda volver a entrar ahora no le quita la ficha.
-  function noSePuede(d) {
-    if (quien()) { red = "mal"; avisar(); } else fuera("fallo", d);
+  function noSePuede(d = null) {
+    if (quien()) { red = "mal"; motivo = "fallo"; detalle = d; avisar(); } else fuera("fallo", d);
   }
   async function comprobarEntrada() {
     if (!entrada) await arrancarEntrada();
@@ -84,11 +85,13 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     return bien;
   }
 
-  async function entrar(datos) {
+  // `accion`: una de las `otras` del formulario, si no se ha pulsado su botón principal.
+  async function entrar(datos, accion) {
     if (!(await comprobarEntrada())) return estado();
-    const r = await entrada.entrar(datos);
+    const r = await entrada.entrar(datos, accion);
     if (r.fallo && !r.deLaPersona) noSePuede(r.fallo);
     else if (r.fallo) { motivo = "datos_mal"; detalle = r.fallo; avisar(); }
+    else if (r.espera) { motivo = detalle = null; avisar(); }
     else if (r.dentro) {
       // Si la sesión de antes había caducado, puede haber vuelto otra persona.
       const q = quien();
@@ -285,7 +288,7 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     get estado() { return estado(); },
     alCambiar(f) { oyentes.add(f); return () => oyentes.delete(f); },
     entrar, salir, comprobarEntrada, abrirFicha, retomarFicha, liston, leer, pedir, apuntarError,
-    get formulario() { return { boton: entrada?.boton ?? "Entrar", campos: entrada?.campos ?? [] }; },
+    get formulario() { return { texto: null, otras: [], ...(entrada?.formulario ?? { boton: "Entrar", campos: [] }) }; },
     ponerBarra: (elemento) => ponerBarra(puente, elemento),
     // Para las fichas repartidas. Espera hasta que se pueda practicar: "dentro" o "sin_guardar".
     async ponerPuerta(elemento) {
@@ -323,7 +326,7 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
   addEventListener("offline", () => { if (quien()) { red = "mal"; avisar(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && quien()) despertar(); });
   addEventListener("storage", (e) => { if (!e.key || e.key.startsWith(prefijo)) { if (e.key === `${prefijo}quien`) caducada = false; avisar(); } });
-  addEventListener("pageshow", (e) => { if (e.persisted && !quien()) { motivo = "a_medias"; avisar(); } });
+  addEventListener("pageshow", (e) => { if (e.persisted && !quien() && entrada?.aMedias) { motivo = "a_medias"; avisar(); } });
   addEventListener("beforeunload", (e) => { if (cola.enPeligro()) e.preventDefault(); });
   empujar();
   return puente;

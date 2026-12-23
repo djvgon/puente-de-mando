@@ -6,7 +6,8 @@ import { h } from "./piezas.js";
 import { montar } from "./vista.js";
 
 const pagina = document.getElementById("pagina");
-const puente = await crearPuente({ aplicacion: "profesor", version: "1", configuracion: globalThis.CONFIGURACION_DE_PRUEBAS });
+const puente = await crearPuente({ aplicacion: "profesor", version: "1",
+  configuracion: globalThis.CONFIGURACION_DE_PRUEBAS ?? { metodo: "google" } });   // la cuenta de docente sí entra con Google
 globalThis.puente = puente;
 
 const fuente = {
