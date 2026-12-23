@@ -1,7 +1,7 @@
 # puente-de-mando
 
 El registro de la práctica de los alumnos: entran con su cuenta y su actividad se guarda sola.
-En construcción, contra un proyecto de pruebas y con alumnos inventados.
+En construcción.
 
 | Carpeta o archivo | Para qué sirve |
 |---|---|
@@ -11,7 +11,8 @@ En construcción, contra un proyecto de pruebas y con alumnos inventados.
 | `puente/` | El guion de Google que lleva las fichas terminadas a la hoja. Se explica en su `LEEME.md` |
 | `armonizar/` | Lo que se pide a Armonizar para usar la pieza: petición, cambio listo para aplicar y comprobaciones |
 | `base-de-datos/` | Tablas, permisos y sus comprobaciones. Se explica en su `LEEME.md` |
-| `index.html`, `estilo.css`, `entrada.js`, `configuracion.js` | La prueba de entrada con Google: enseña quién ha entrado y permite salir |
+| `activacion/` | Lo que se pega en el proyecto real: `node activacion/preparar.mjs CARPETA` lo compone con lo último del repositorio |
+| `index.html` | La portada: lleva a Armonizar y a la vista de profesor |
 | `externo/` | Biblioteca oficial de Supabase, versión 2.121.0, sin cambios, con su licencia |
 | `.nojekyll` | Pide a GitHub Pages que publique los archivos tal cual |
 

@@ -1,0 +1,49 @@
+// Compone los archivos que se pegan en el proyecto REAL a partir de los de este repositorio, para que sean siempre
+// los últimos. No se conecta a nada.
+//   node activacion/preparar.mjs CARPETA                          los de Supabase
+//   node activacion/preparar.mjs CARPETA DIRECCION LLAVE_PUBLICA  además, el puente, y pone los dos datos en pieza/configuracion.js
+// Los dos datos son públicos. Una llave secreta aquí se rechaza.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+
+const raiz = new URL("../", import.meta.url);
+const leer = (ruta) => readFileSync(new URL(ruta, raiz), "utf8");
+const [carpeta, direccion, llave] = process.argv.slice(2);
+if (!carpeta || (direccion && !llave)) { console.error("Uso: preparar.mjs CARPETA [DIRECCION LLAVE_PUBLICA]"); process.exit(1); }
+mkdirSync(carpeta, { recursive: true });
+const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
+
+// Todo en una sola transacción: o queda entero, o no queda nada.
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada"].map((n) => {
+  const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
+  if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
+  return `-- ######## ${n} ########\n${sin.trim()}\n`;
+});
+dejar("1-tablas-REAL.txt", `set registro.correo = 'ESCRIBE AQUÍ TU CORREO DEL CENTRO';
+
+-- PARA EL PROYECTO REAL. Crea las tablas vacías, los permisos y tu alta como profesor. Se pega una sola vez, en un
+-- proyecto recién creado. Si algo falla no queda nada a medias. En el proyecto de pruebas se niega y no cambia nada.
+begin;
+
+${partes.join("\n")}
+${leer("activacion/alta.sql")}
+commit;
+
+select 'LISTO' as resultado, (select count(*) from privado.profesores) as profesores, (select count(*) from public.grupos) as grupos;
+`);
+dejar("2-comprobar-REAL.txt", leer("activacion/comprobar.sql"));
+dejar("3-llave-del-puente-REAL.txt", leer("activacion/llave.sql"));
+
+if (direccion) {
+  const pruebas = /llapweupzsvwlvfslvpj/, limpia = direccion.replace(/\/+$/, "");
+  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(limpia)) throw new Error("La dirección ha de ser como https://….supabase.co");
+  if (pruebas.test(limpia)) throw new Error("Esa es la dirección del proyecto de PRUEBAS.");
+  if (!/^sb_publishable_[\w-]+$/.test(llave)) throw new Error("Esa no es la llave pública: ha de empezar por sb_publishable_");
+  const poner = (texto) => {
+    const nuevo = texto.replace(/https:\/\/[a-z0-9]{20}\.supabase\.co/, limpia).replace(/sb_publishable_[\w-]+/, llave).replace("del proyecto de PRUEBAS", "del proyecto REAL");
+    if (!nuevo.includes(limpia) || !nuevo.includes(llave)) throw new Error("No encuentro dónde poner los dos datos.");
+    return nuevo;
+  };
+  dejar("4-puente-REAL.txt", poner(leer("puente/puente.gs")));
+  writeFileSync(new URL("pieza/configuracion.js", raiz), poner(leer("pieza/configuracion.js")));
+  console.log("pieza/configuracion.js");
+}

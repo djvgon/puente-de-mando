@@ -30,6 +30,11 @@ async function empezar() {
   enLaPuerta = true;
   await puente.ponerPuerta(ver("puerta"));
   enLaPuerta = false;
+  // Lo que se hace aquí cuenta como una ficha de verdad y llegaría a la hoja: en la página publicada, solo el profesor.
+  if (!globalThis.CONFIGURACION_DE_PRUEBAS && !puente.estado.profesor) {
+    ver("puerta").textContent = "Esta página es solo para las pruebas del profesor.";
+    return;
+  }
   const antes = leer();
   reloj = Date.now();
   // Si lo que hay a medias es de otra persona, la pieza dice que no y se empieza una ficha nueva.
