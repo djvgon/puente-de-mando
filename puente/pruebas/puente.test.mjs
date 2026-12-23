@@ -98,9 +98,11 @@ test("el título de Contrapunto llega empezando por su código; los demás, tal 
   await hacer(F.ana, { modo: "Contrapunto", leccion: "Co-1", titulo: "Co-1 · Retardos", hora: "2026-12-10T18:02:00Z" });
   await hacer(F.ana, { modo: "Contrapunto", leccion: "Co-1", titulo: "Co-10 y otros", hora: "2026-12-10T18:03:00Z" });
   await hacer(F.ana, { titulo: "Repaso", hora: "2026-12-10T18:04:00Z" });
+  await hacer(F.ana, { modo: "Contrapunto", leccion: "Co-2", titulo: "Co-2 · Contrapunto · Retardos", hora: "2026-12-10T18:05:00Z" });
+  await hacer(F.ana, { leccion: "A-10", titulo: "A-10 · Análisis", hora: "2026-12-10T18:06:00Z" });
   const g = nuevo();
   g.llamar("pasar");
-  assert.deepEqual(filas(g).map((f) => f["Práctica"]), ["Co-1 · Retardos", "Co-1 · Retardos", "Co-1 · Co-10 y otros", "Repaso"]);
+  assert.deepEqual(filas(g).map((f) => f["Práctica"]), ["Co-1 · Retardos", "Co-1 · Retardos", "Co-1 · Co-10 y otros", "Repaso", "Co-2 · Contrapunto · Retardos", "A-10 · Análisis"]);
 });
 
 test("un texto que parece una fórmula se queda en texto", async () => {
@@ -181,13 +183,13 @@ test("listones: el general, los temas y los tramos", () => {
   assert.deepEqual([...uno("").corto], ["A3 Análisis * 6"]);
   assert.deepEqual([...uno("A-7 a A-9: 9").corto], ["A3 Análisis * 6", "A3 Análisis A-7 9", "A3 Análisis A-8 9", "A3 Análisis A-9 9"]);
   assert.equal(uno("A-7 a A-20: 9").listones.length, 15);
-  assert.deepEqual([...uno("7 a 8: 9,5 · A-5: 6", "8,5").corto], ["A3 Análisis * 8.5", "A3 Análisis A-7 9.5", "A3 Análisis A-8 9.5", "A3 Análisis A-5 6"]);
+  assert.deepEqual([...uno("A-7 a A-8: 9,5 · A-5: 6", "8,5").corto], ["A3 Análisis * 8.5", "A3 Análisis A-7 9.5", "A3 Análisis A-8 9.5", "A3 Análisis A-5 6"]);
   assert.deepEqual([...uno("Co-1 a Co-2: 7", "").corto], ["A3 Análisis Co-1 7", "A3 Análisis Co-2 7"]);
   for (const nada of ["", 0, "0"]) { assert.equal(uno("", nada).listones.length, 0); assert.equal(uno("", nada).avisos.length, 0); }
 });
 
 test("listones: lo mal escrito avisa y vale el general", () => {
-  for (const mal of ["A-20 a A-7: 9", "A-7", "A-7: nueve", "A-7: 11", "A-7 a Co-9: 9", "tema 7: 9", "A-7: 0", "A-0: 9"]) {
+  for (const mal of ["A-20 a A-7: 9", "A-7", "A-7: nueve", "A-7: 11", "A-7 a Co-9: 9", "tema 7: 9", "A-0: 9"]) {
     const r = uno(mal);
     assert.deepEqual([...r.corto], ["A3 Análisis * 6"], mal);
     assert.equal(r.avisos.length, 1, mal);
@@ -196,6 +198,56 @@ test("listones: lo mal escrito avisa y vale el general", () => {
   assert.deepEqual([...doble.corto], ["A3 Análisis * 6", "A3 Análisis A-7 9"]);
   assert.match(doble.avisos[0], /A-8 con dos listones/);
   assert.match(uno("", "seis").avisos[0], /no entiendo el listón «seis»/);
+});
+
+// Los casos que comparten los dos guiones de la hoja (casos-liston-por-tema.json), con el prefijo obligatorio.
+// Celda, temas que se entienden, trozos malos y temas repetidos.
+const FECHA = "una celda que la hoja ha convertido en fecha u hora", TRES = { "A-1": 6, "A-2": 6, "A-3": 6 };
+const entera = (celda) => [celda, {}, [String(celda)]];
+const CASOS = [
+  ["", {}], [" ", {}], ["A-5: 6", { "A-5": 6 }], entera("5: 6"), ["a-5:6", { "A-5": 6 }], ["A-5: 6,5", { "A-5": 6.5 }], ["A-5: 6.5", { "A-5": 6.5 }],
+  ["A-5: 6 · A-6: 6", { "A-5": 6, "A-6": 6 }], ["A-5: 6; A-6: 7", { "A-5": 6, "A-6": 7 }], ["A-5: 6 ·", { "A-5": 6 }],
+  ["A-1 a A-3: 6", TRES], entera("1 a 3: 6"), ["A-1 - A-3: 6", TRES], ["A-1-A-3: 6", TRES], entera("1–3: 6"), entera("1..3: 6"),
+  ["A-1 a A-3: 6 · A-9: 8", { ...TRES, "A-9": 8 }], ["A-4 a A-4: 6", { "A-4": 6 }], ["A-5: 0", { "A-5": 0 }], ["A-5: 10", { "A-5": 10 }], ["A-5: 6 · A-5: 6", { "A-5": 6 }],
+  ["A-5: 6 · A-5: 7", {}, [], ["A-5"]], ["A-1 a A-3: 6 · A-2: 8", { "A-1": 6, "A-3": 6 }, [], ["A-2"]],
+  ["A-1 a A-4: 6 · A-3 a A-6: 8", { "A-1": 6, "A-2": 6, "A-5": 8, "A-6": 8 }, [], ["A-3", "A-4"]],
+  ...["A-5: 6, A-6: 6", "A-5, A-6: 6", "A-6 a A-5: 6", "A-5: 11", "A-5: -1", "A-0: 6", "A-5 6", "A-5:", "A3-5: 6", "Tema 5: 6", "6"].map(entera),
+  ["A-5: 6 · cinco: 7 · A-9: 8", { "A-5": 6, "A-9": 8 }, ["cinco: 7"]], entera(6), [new Date("1899-12-30T05:06:00"), {}, [FECHA]],
+  entera("A-7 a 20: 9"), entera("7 a A-20: 9"), ["A-1..A-3: 6", TRES],
+  // Contrapunto
+  ["Co-1: 6", { "Co-1": 6 }], ["Co-1: 6 · Co-2: 7,5", { "Co-1": 6, "Co-2": 7.5 }], ["Co-1 a Co-3: 6", { "Co-1": 6, "Co-2": 6, "Co-3": 6 }], ["co-1: 6", { "Co-1": 6 }],
+  ["A-9: 6 · Co-9: 8", { "A-9": 6, "Co-9": 8 }], ...["Co-1 a 3: 6", "A-5 a Co-2: 6", "Co-3 a Co-1: 6", "Co 1: 6"].map(entera), ["Co-1: 6 · Co-1: 8", {}, [], ["Co-1"]],
+  // Y los que no están en esa lista
+  ["A-5: 6\nA-6: 7\r\nA-7: 8\rA-8: 9", { "A-5": 6, "A-6": 7, "A-7": 8, "A-8": 9 }], ["A-1–A-3: 6", TRES], ["A-10: 9 · A-1: 6", { "A-10": 9, "A-1": 6 }],
+  ["A-5: 0 · A-5: 6", {}, [], ["A-5"]], ...["7: 9", "7 a 20: 9", "A-5: 6 / A-6: 7", "A-5:6|A-6:7", "X-5: 6"].map(entera),
+];
+test("listones: los casos comunes con los dos guiones de la hoja", () => {
+  const g = nuevo();
+  for (const [celda, temas, malos = [], dobles = []] of CASOS) {
+    const r = g.llamar("leerTramos", celda);
+    assert.deepEqual({ temas: Object.fromEntries(r.temas), malos: [...r.malos], dobles: [...r.dobles] }, { temas, malos, dobles }, String(celda));
+  }
+});
+
+test("listones: un tema con 0 no tiene mínimo, aunque haya uno general", async () => {
+  nuevo({ ponderacion: [PONDERACION[0], ["A3", "Análisis", 1, "app:Análisis", 6, "", "A-5: 0 · A-10: 9"]] }).llamar("pasar");
+  const liston = (tema) => bien(comoAlumno(F.ana, "mi_liston", { p_aplicacion: "armonizar", p_modo: "Análisis", p_leccion: tema }));
+  assert.deepEqual([await liston("A-5"), await liston("A-1"), await liston("A-10"), await liston(null)], [null, 6, 9, 6]);
+});
+
+test("al cerrar la evaluación, la columna que pasa de «Concepto» a «Tarea» no afecta al puente", async () => {
+  await hacer(F.ana, { modo: "Contrapunto", leccion: "Co-2", titulo: "Co-2 · Contrapunto · Retardos" });
+  const g = nuevo({ ponderacion: [["Previstas", ...PONDERACION[0]], ["", "A3", "Contrapunto", 1, "app:Contrapunto", 6, "", "Co-2: 7"]] });
+  const otras = ["Concepto", "Tarea"].map((rotulo) => new Hoja(`Notas a mano (${rotulo})`, [["Asignatura", rotulo, "Nota"], ["A3", "Dictado", 7]]));
+  const foto = new Hoja("Ponderación Ev1", [PONDERACION[0], ["A3", "Contrapunto", 1, "app:Contrapunto", 2, "", ""]]);
+  g.hojas.push(foto, ...otras);
+  const antes = JSON.stringify([foto, ...otras].map((h) => h.filas));
+  g.llamar("pasar");
+  assert.deepEqual(filas(g).map((f) => [f["Práctica"], f.Modo]), [["Co-2 · Contrapunto · Retardos", "Contrapunto"]]);
+  assert.equal(g.propiedades.AVISOS, undefined);
+  assert.equal(JSON.stringify([foto, ...otras].map((h) => h.filas)), antes);
+  const liston = (tema) => bien(comoAlumno(F.ana, "mi_liston", { p_aplicacion: "armonizar", p_modo: "Contrapunto", p_leccion: tema }));
+  assert.deepEqual([await liston("Co-2"), await liston("Co-1")], [7, 6]);
 });
 
 test("listones: bloques, fuentes y exclusiones", () => {
