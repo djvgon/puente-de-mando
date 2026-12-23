@@ -42,7 +42,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   function minimoDe(clase, alumno, { modo, lecciones }) {
     const suyos = new Set(alumno.grupos.map((g) => {
       const de = clase.listones.filter((l) => l.asignatura === g.asignatura && l.modo === modo);
-      return ((lecciones.length === 1 && de.find((l) => l.leccion === lecciones[0])) || de.find((l) => l.leccion === null))?.minimo ?? null;
+      return ((lecciones.length === 1 && de.find((l) => l.leccion === lecciones[0])) || de.find((l) => l.leccion === null))?.minimo || null;   // 0: ese tema no tiene
     }));
     return suyos.size === 1 ? [...suyos][0] : null;
   }
