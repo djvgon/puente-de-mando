@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -32,6 +32,12 @@ select 'LISTO' as resultado, (select count(*) from privado.profesores) as profes
 `);
 dejar("2-comprobar-REAL.txt", leer("activacion/comprobar.sql"));
 dejar("3-llave-del-puente-REAL.txt", leer("activacion/llave.sql"));
+
+// Para el proyecto que ya tenía las tablas antes de que existiera 006.
+dejar("6-contrapunto-REAL.txt", `${leer("base-de-datos/006-contrapunto.sql")}
+select case when exists (select from privado.formatos where aplicacion = 'armonizar' and tipo = 'foto' and version = 2)
+  then 'LISTO' else 'FALTA' end as resultado;
+`);
 
 if (direccion) {
   const pruebas = /llapweupzsvwlvfslvpj/, limpia = direccion.replace(/\/+$/, "");

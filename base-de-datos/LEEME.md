@@ -7,6 +7,7 @@
 | `003-profesor.sql` | Los resúmenes que enseña la vista de profesor y las órdenes para llevar la lista del curso |
 | `004-puente.sql` | Las órdenes del guion que lleva las fichas a la hoja, y las llaves con las que se presenta |
 | `005-entrada.sql` | A qué correos se les envía un código para entrar |
+| `006-contrapunto.sql` | Tres datos más en la foto de Contrapunto: qué nota se daba, el nivel y en qué voz |
 | `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
