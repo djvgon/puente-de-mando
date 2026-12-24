@@ -1,0 +1,1682 @@
+diff --git a/configurar.html b/configurar.html
+index 8e4dce9..a5a6d43 100644
+--- a/configurar.html
++++ b/configurar.html
+@@ -49,7 +49,7 @@
+     <nav class="saltos" aria-label="Secciones del configurador">
+       <a href="#paso-ficha"><span class="num">A</span> Preparar una ficha</a>
+       <a href="#paso-banco"><span class="num">B</span> El banco de fragmentos</a>
+-      <a href="#paso-envio"><span class="num">C</span> Recogida de resultados</a>
++      <a href="#paso-envio"><span class="num">C</span> Resultados</a>
+     </nav>
+ 
+ 
+@@ -748,23 +748,16 @@
+ 
+     </section>
+ 
+-    <!-- Recogida de resultados (etapa 8b). La aplicación no envía nada por su cuenta:
+-         abre un formulario de Google ya relleno y el alumno pulsa Enviar. Aquí se pega
+-         la dirección plantilla que imprime CrearFormularioPractica.gs y se descarga el
+-         envio.json que hay que subir a GitHub junto a banco.json. -->
++    <!-- Resultados. Los alumnos no envían nada: lo que hacen con su cuenta se guarda solo y
++         pasa a la hoja de respuestas. Aquí solo se guardan las direcciones para tenerlas a mano. -->
+     <section class="paso" id="paso-envio">
+-      <h2><span class="num">C</span> Recogida de resultados</h2>
+-      <p class="ayuda">Al terminar una práctica, el alumno ve su informe y puede enviártelo. El envío abre un <b>formulario de Google ya relleno</b>: él solo comprueba su nombre y pulsa Enviar, y Google añade su correo del centro, verificado. Cada envío es una fila de la hoja de respuestas.</p>
+-      <p class="ayuda">La dirección plantilla la produce el script <code>CrearFormularioPractica.gs</code>, que crea el formulario y su hoja. Se ejecuta en <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> y se puede volver a ejecutar sin miedo: no duplica nada.</p>
+-      <label class="campo">
+-        <span>Dirección plantilla del formulario</span>
+-        <textarea id="envio-plantilla" rows="3" spellcheck="false" placeholder="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&amp;entry.123=ZZALUMNOZZ&amp;…"></textarea>
+-      </label>
++      <h2><span class="num">C</span> Resultados</h2>
++      <p class="ayuda">El alumno entra con su cuenta del centro y lo que practica <b>se guarda solo</b>: no tiene que enviar nada. Cada ficha terminada llega sola a la hoja de respuestas.</p>
+       <label class="campo">
+         <span>Dirección de la hoja de respuestas</span>
+         <input id="envio-respuestas" type="url" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…">
+       </label>
+-      <p class="ayuda">Es la hoja que crea el mismo script, donde cae una fila por envío. Con ella puesta se encienden el botón <b>«Abrir la hoja de resultados»</b> de aquí abajo y el de la cabecera; sin ella, el de abajo sale apagado. Esta dirección <b>no viaja en <code>envio.json</code></b>: se queda en este navegador, porque es tuya y no tiene por qué publicarse en GitHub.</p>
++      <p class="ayuda">Es donde cae una fila por ficha terminada. Con ella puesta se encienden el botón <b>«Abrir la hoja de resultados»</b> de aquí abajo y el de la cabecera; sin ella, el de abajo sale apagado. Esta dirección <b>se queda en este navegador</b>, porque es tuya y no tiene por qué publicarse en GitHub.</p>
+       <!-- El cuaderno (Diego, 7/10/2026). La hoja de respuestas es el dato en bruto; el cuaderno
+            es la lectura: se elige la clase y salen las calificaciones y los contenidos por modo
+            de ejercicio. Lo publica MontarCuadernoPractica.gs como aplicación web. -->
+@@ -772,7 +765,7 @@
+         <span>Dirección del cuaderno</span>
+         <input id="envio-cuaderno" type="url" spellcheck="false" placeholder="https://script.google.com/…/exec">
+       </label>
+-      <p class="ayuda">El cuaderno es la aplicación web que publica <code>MontarCuadernoPractica.gs</code> desde la propia hoja de respuestas: <b>Implementar → Nueva implementación → Aplicación web</b>, con acceso <b>«Solo yo»</b>. Enseña, por clase o por grupo, las medias de cada alumno y el acierto en cada contenido separado por modo de ejercicio. Esta dirección <b>tampoco viaja en <code>envio.json</code></b>: se queda en este navegador.</p>
++      <p class="ayuda">El cuaderno es la aplicación web que publica <code>MontarCuadernoPractica.gs</code> desde la propia hoja de respuestas: <b>Implementar → Nueva implementación → Aplicación web</b>, con acceso <b>«Solo yo»</b>. Enseña, por clase o por grupo, las medias de cada alumno y el acierto en cada contenido separado por modo de ejercicio. Esta dirección también se queda en este navegador.</p>
+       <div class="botonera">
+         <!-- El botón de abrir el cuaderno, delante del de la hoja, por el mismo orden que arriba. -->
+         <a id="btn-cuaderno-c" class="enlace-boton" href="#" target="_blank" rel="noopener"
+@@ -784,10 +777,7 @@
+              siempre, al lado de la casilla que lo enciende, y apagado dice qué le falta. -->
+         <a id="btn-resultados-c" class="enlace-boton" href="#" target="_blank" rel="noopener"
+            aria-disabled="true" title="Pega arriba la dirección de la hoja de respuestas">Abrir la hoja de resultados →</a>
+-        <button id="btn-envio-descargar" type="button" class="primario" disabled>Descargar envio.json</button>
+-        <span class="ayuda" id="envio-estado">Pega aquí la dirección que imprime el script.</span>
+       </div>
+-      <p class="ayuda">Sube <code>envio.json</code> a GitHub junto a <code>banco.json</code>. Mientras no esté, la aplicación funciona igual: en vez del botón de enviar, el alumno copia el informe y lo pega en la tarea de Classroom.</p>
+     </section>
+ 
+   </main>
+diff --git a/contrapunto.html b/contrapunto.html
+index 0d38195..eb79eab 100644
+--- a/contrapunto.html
++++ b/contrapunto.html
+@@ -35,6 +35,12 @@
+     <a href="cifrados.html">Cifrados</a>
+   </nav>
+ 
++  <!-- La cuenta (`puente.js`): quién practica y si se está guardando; la puerta de las fichas
++       repartidas; y los avisos de lo que no se guarda. -->
++  <div id="puente-barra"></div>
++  <div id="puente-puerta"></div>
++  <div id="puente-aviso" role="status" hidden></div>
++
+   <header class="cabecera">
+     <div class="cabecera-texto">
+       <!-- En la banda morada el «sobretítulo» no se ve (lo esconde la hoja de estilo), así
+@@ -114,7 +120,7 @@
+       <button type="button" id="comprobar" class="primario">Comprobar</button>
+       <button type="button" id="oir">▶ Oír</button>
+       <button type="button" id="parar" hidden>■ Parar</button>
+-      <button type="button" id="ver">Ver la solución</button>
++      <button type="button" id="ver" hidden>Ver la solución</button>
+       <button type="button" id="otra" class="secundario">Otro retardo</button>
+     </div>
+ 
+@@ -122,7 +128,7 @@
+   </div>
+ 
+   <!-- EL FINAL DE LA FICHA (decisión 264): la puntuación, el desglose ejercicio a ejercicio
+-       y las dos salidas —enviarlo al profesor o repetir la ficha para mejorarla—. Es la
++       y la salida de repetir la ficha para mejorarla. Es la
+        misma caja y los mismos estilos que la de la práctica armónica. -->
+   <section id="resultado" class="resultado" hidden aria-live="polite"></section>
+ 
+@@ -140,10 +146,11 @@
+   <script src="js/celulas.js?v=20261222-1145"></script>
+   <script src="js/cadenas.js?v=20261222-1145"></script>
+   <script src="js/reja.js?v=20261222-1145"></script>
+-  <!-- El registro de lo que hace el alumno y el envío al formulario del profesor: los
+-       mismos de la práctica armónica, para que las filas lleguen al mismo cuaderno. -->
++  <!-- El registro de lo que hace el alumno y su cuenta: los mismos de la práctica armónica,
++       para que las filas lleguen al mismo cuaderno. -->
+   <script src="js/registro.js?v=20261222-1145"></script>
+   <script src="js/envio.js?v=20261222-1145"></script>
++  <script src="js/puente.js?v=20261222-1145"></script>
+   <script src="js/contrapunto.js?v=20261222-1145"></script>
+ </body>
+ </html>
+diff --git a/css/estilo.css b/css/estilo.css
+index 1c3bca4..1b08742 100644
+--- a/css/estilo.css
++++ b/css/estilo.css
+@@ -2168,3 +2168,11 @@ svg.reja .reja-play.suena .reja-play-triangulo { fill: #fff; }
+ .mensajes-cp .intentos { font-weight: normal; color: var(--tinta-suave); }
+ svg.reja .hueco.activa { stroke: var(--acento); stroke-width: 3.4; }
+ svg.reja .hueco.mal { stroke: var(--mal); stroke-width: 3.4; }
++
++/* ---------- La cuenta (`puente.js`) ----------
++   La barra y la puerta traen su propio aspecto, el mismo en todas las aplicaciones. Aquí solo
++   se colocan, y se esconde el ejercicio mientras no se sepa quién va a hacerlo. */
++#puente-barra, #puente-puerta, #puente-aviso { max-width: 1068px; margin: 8px auto; padding: 0 16px; }
++#puente-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-family: var(--fuente-ui); }
++#puente-aviso p { margin: 0; }
++body.sin-entrar .cabecera, body.sin-entrar .envoltorio { display: none; }
+diff --git a/index.html b/index.html
+index 70ff1ad..04c5216 100644
+--- a/index.html
++++ b/index.html
+@@ -19,6 +19,12 @@
+     <a href="cifrados.html">Cifrados</a>
+   </nav>
+ 
++  <!-- La cuenta (`puente.js`): quién practica y si se está guardando; la puerta de las fichas
++       repartidas; y los avisos de lo que no se guarda. -->
++  <div id="puente-barra"></div>
++  <div id="puente-puerta"></div>
++  <div id="puente-aviso" role="status" hidden></div>
++
+   <header class="cabecera">
+     <div class="cabecera-texto">
+       <!-- El nombre de la aplicación no hace falta aquí: el alumno ya sabe dónde está.
+@@ -201,6 +207,7 @@
+   <script src="js/banco.js?v=20261222-1145"></script>
+   <script src="js/registro.js?v=20261222-1145"></script>
+   <script src="js/envio.js?v=20261222-1145"></script>
++  <script src="js/puente.js?v=20261222-1145"></script>
+   <script src="js/sonido.js?v=20261222-1145"></script>
+   <!-- El cuadro de estructuras: aquí no se abre, pero el informe del final de la ficha le
+        pide el prototipo de cada fórmula fallada para dibujarlo y hacerlo sonar. -->
+diff --git a/js/app.js b/js/app.js
+index 125ea93..7739981 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -98,9 +98,17 @@
+   function cargar(ej) {
+     const n = Ejercicios.numNotas(ej);
+     /* Registro de la práctica (etapa 8b). Si el enlace no es de ficha, la práctica es
+-       este único ejercicio. */
+-    if (!Registro.resumen()) Registro.iniciarPractica({ tipo: 'ejercicio', titulo: ej.coleccion || ej.titulo || '', modo: Ejercicios.modo(ej), n: 1 });
++       este único ejercicio: cada uno, la suya. */
++    if (!estado.ficha) {
++      const suelto = { tipo: 'ejercicio', titulo: ej.coleccion || ej.titulo || '', modo: Ejercicios.modo(ej), n: 1 };
++      const cod = /^[A-Z][a-z]?-\d{1,2}/.exec(String(ej.leccion || ''));
++      Registro.iniciarPractica(suelto);
++      Puente.abrir(Object.assign({ repartida: trabajoEnLaDireccion(), lecciones: cod ? [cod[0]] : [],
++        fragmentos: [ej.id || 'sin-nombre'] }, suelto));
++    }
+     Registro.iniciarEjercicio(ej, estado.ficha ? estado.ficha.k : 0);
++    // Si se retoma una ficha con este ejercicio ya comprobado, el de ahora es el intento siguiente
++    const llevaba = Registro.enCurso();
+     estado.ejercicio = ej;
+     /* La posición melódica de salida la trae el ejercicio (decisión 270); sin ella, la
+        fundamental, como siempre. El mando sigue en la pantalla y el alumno puede cambiarla:
+@@ -127,8 +135,8 @@
+     estado.corregido = false;
+     estado.resultados = null;
+     estado.resultadoMod = null;
+-    estado.intento = 0;
+-    estado.primerIntento = null;
++    estado.intento = llevaba.intentos;
++    estado.primerIntento = llevaba.primero;
+     estado.tocadas = null;   // son del ejercicio anterior, que podía tener menos notas
+     estado.acertadas = Array.from({ length: n }, () => ({ cifra: false, romano: false, romano2: false, funcion: false, funcion2: false, tonalidad: false }));
+     // Modulación: en modo 'completo' las marcas vienen dadas; en 'existe' las pone el alumno
+@@ -168,6 +176,46 @@
+     pintar();
+     $('#resultado').hidden = true;
+     $('#resultado').innerHTML = '';
++    Puente.presentar(estado.ficha ? estado.ficha.k + 1 : 1, controlesDeEscucha());
++  }
++
++  /* ---------- Lo que se cuenta al registro ----------
++     Una ficha repartida —un enlace o un QR, con la ficha o el ejercicio dentro— pide haber
++     entrado. La práctica libre y los ejercicios del corpus, no. */
++  function trabajoEnLaDireccion() {
++    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
++    return h.has('f') || h.has('e');
++  }
++  /* `instrumento_de_entrada`: suena el que viene puesto, porque el alumno no ha elegido nunca.
++     Sin eso no se distinguiría de quien escogió el piano a propósito. */
++  function controlesDeEscucha() {
++    let elegido = null;
++    try { elegido = localStorage.getItem('armonizar.instrumento'); } catch (e) { /* sin almacenamiento */ }
++    return { instrumento: Sonido.instrumentoActual(), instrumento_de_entrada: !elegido,
++      sonar_al_elegir: !!estado.sonar, posicion: estado.rotacion, leer_en_voz: !!estado.leerErrores };
++  }
++  const escuchado = cual => Puente.escucha(cual, Sonido.instrumentoActual());
++
++  /* La foto de un «Comprobar»: lo que hay en cada nota y qué ha fallado. El formato está
++     declarado en el registro (armonizar, foto, versión 1): un campo de más y la rechaza. */
++  function fotoDelComprobar() {
++    const rm = estado.resultadoMod;
++    const tonMal = i => !!rm && (rm.sobrantes.includes(i) || rm.faltan.includes(i)
++      || rm.info.some(x => x.idx === i && !x.bien) || (i === 0 && !!rm.partida && !rm.partida.bien));
++    return { notas: estado.resultados.map((r, i) => {
++      const n = { bien: r.ok, cifra: r.cifra };
++      if (pideGrado()) { n.romano = r.romano; if (esDoble(i)) n.romano2 = r.romano2; }
++      if (estado.modoFun === 'pedir') { n.funcion = r.funcion; if (esDobleFun(i)) n.funcion2 = r.funcion2; }
++      if (estado.modoTon === 'pedir') n.tonalidad = estado.marcas[i] ? Teoria.nombreCorto(estado.marcas[i]) : null;
++      const falla = [];
++      if (!r.okCifra) falla.push('cifrado');
++      if (!r.okRomano || !r.okRomano2) falla.push('fundamental');
++      if (!r.okFuncion || !r.okFuncion2) falla.push('función');
++      if (!r.okEnlace) falla.push('enlace');
++      if (tonMal(i)) falla.push('tonalidad');
++      if (falla.length) n.falla = falla;
++      return n;
++    }) };
+   }
+ 
+   /* ---------- Pintado ---------- */
+@@ -220,7 +268,7 @@
+         b.className = 'escuchar-obra';
+         b.textContent = rotulo;
+         b.title = 'Ver la partitura de la obra y oír la grabación';
+-        b.addEventListener('click', () => Escucha.alternar());
++        b.addEventListener('click', () => { Puente.ayuda('partitura_obra'); Escucha.alternar(); });
+         cred.appendChild(b);
+       } else if (rotulo) {
+         cred.appendChild(document.createTextNode(rotulo));
+@@ -293,10 +341,11 @@
+     } else if (estado.modoEj === 'audicion') {
+       notas.push('Al terminar verás el bajo y la realización a cuatro voces.');
+     }
+-    /* El aviso del envío, con el enunciado (Diego, 28/9/2026): el alumno tiene que saber
+-       desde el principio que enviar exige terminar la ficha, no descubrirlo al final. */
+-    if (estado.ficha && Envio.disponible())
+-      notas.push('Podrás <b>enviar el resultado</b> al terminar los ' + estado.ficha.lista.length + ' ejercicios de la ficha.');
++    /* Que la ficha se entrega ENTERA, con el enunciado (Diego, 28/9/2026): el alumno tiene que
++       saberlo desde el principio, no descubrirlo al final. */
++    if (estado.ficha && Puente.guardada())
++      notas.push('Se guarda sola. Contará como entregada cuando termines ' + (estado.ficha.lista.length > 1
++        ? 'los ' + estado.ficha.lista.length + ' ejercicios.' : 'el ejercicio.'));
+     $('#instruccion').innerHTML = frases.join(' ')
+       + (notas.length ? '<span class="instruccion-nota">' + notas.join(' ') + '</span>' : '');
+     /* Lección y repertorio de acordes. Cada lección tiene el suyo, y en una ficha que
+@@ -1023,6 +1072,7 @@
+   function abrirEstructuras() {
+     const t = $('#btn-estructuras').dataset.tema;
+     if (!t) return;
++    Puente.ayuda('estructuras');
+     /* Sin `noopener`: la ventana de ayuda necesita poder devolver el foco a esta para su
+        botón de «Volver a la práctica» (Diego, 27/9/2026). Es una página nuestra. */
+     /* Ancha: la música de todos los cuadros va a una misma escala, y esa escala la fija el
+@@ -1043,6 +1093,7 @@
+   /* El cuadro de cifrados: la misma ventana de ayuda que las estructuras, con cada cifra
+      y el acorde que manda escribir (Diego, 27/9/2026). */
+   function abrirCifrados() {
++    Puente.ayuda('cifrados');
+     const an = Math.min(1240, (window.screen && screen.availWidth) || 1240);
+     const al = Math.min(900, (window.screen && screen.availHeight) || 900);
+     /* Aquí el transporte NO se elige: el cuadro sale siempre en la tonalidad del fragmento
+@@ -1541,14 +1592,16 @@
+     } catch (e) { aviso('No se ha podido reproducir el sonido en este navegador: ' + e.message); }
+   }
+ 
+-  function escucharPropuesta() { if (propuestaAudible()) reproducir(acordesPropuesta(), estado.modoEj !== 'soprano'); }
++  function escucharPropuesta() { if (propuestaAudible()) escuchado('propuesta'), reproducir(acordesPropuesta(), estado.modoEj !== 'soprano'); }
+   function escucharMio() {
+     if (!estado.respuestas.some((_, i) => notaCompleta(i))) { aviso('Todavía no hay ninguna nota con sonido fundamental y cifrado interválico.'); return; }
++    escuchado('propio');
+     reproducir(acordesMios());
+   }
+ 
+   function escucharCadencia() {
+     const ej = estado.ejercicio;
++    escuchado('tono');
+     const notas = Reglas.notasDe(ej);
+     try {
+       const cad = Realizacion.cadencia(ej.tonalidad, estado.modoEj === 'soprano' ? 'C3' : notas[0]);
+@@ -1561,6 +1614,7 @@
+ 
+   // Botón ▶ sobre la nota i: suena ese acorde de la propuesta (en Armonización, la nota del bajo)
+   function sonarAcorde(i) {
++    escuchado('acorde');
+     const notas = Reglas.notasDe(estado.ejercicio);
+     const ac = acordesPropuesta()[i];
+     try {
+@@ -1887,6 +1941,7 @@
+     const aciertos = estado.resultados.filter(r => r.ok).length;
+     if (estado.intento === 1) estado.primerIntento = aciertos;
+     Registro.anotarCorreccion(ej, estado);
++    Puente.foto(aciertos, estado.resultados.length, fotoDelComprobar());
+     estado.corregido = true;
+     /* Conducción de voces: los avisos no restan aciertos, pero hay que limpiarlos. Mientras
+        queden, el ejercicio no se cierra y sus notas siguen editables; y la realización se
+@@ -1901,6 +1956,7 @@
+     pintarResultado();
+     leerGloboEjercicio();              // la casilla manda: si está apagada, no dice nada
+     anotarFicha();
++    if (!estado.ficha && estado.mostrarSolucion) Puente.terminar(Registro.resumen());
+   }
+ 
+   /* Anota en verde lo que ya estaba bien y deja TODO editable (decisión 126). Antes las
+@@ -2233,13 +2289,20 @@
+     if (!estado.ficha && cerrado) conectarInforme();
+     const be = $('#btn-errores'), bs = $('#btn-solucion');
+     if (be) be.addEventListener('click', corregirErrores);
+-    if (bs) bs.addEventListener('click', verSolucion);
++    /* «Ver la solución» se apunta aquí, por la PULSACIÓN: `mostrarSolucion` se pone también
++       sola, al acertarlo todo o si la ficha no admite reintentos. */
++    if (bs) bs.addEventListener('click', () => {
++      Puente.solucion();
++      verSolucion();
++      if (!estado.ficha) Puente.terminar(Registro.resumen());
++    });
+     /* La casilla vive dentro del informe, así que nace y muere con él: su escucha se
+        conecta aquí cada vez, no una sola vez al arrancar. */
+     const cv = $('#leer-errores');
+     if (cv) cv.addEventListener('change', ev => {
+       estado.leerErrores = ev.target.checked;
+       try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
++      Puente.control('leer_en_voz', estado.leerErrores);
+       clearTimeout(estado.relojVoz);
+       if (!estado.leerErrores) { Voz.parar(); return; }
+       // Al encenderla con el globo delante, lo lee ya, sin esperar a la próxima corrección
+@@ -2286,8 +2349,8 @@
+ 
+   /* ¿SE PIERDE ALGO SI LA PÁGINA SE RECARGA AHORA? (20/12/2026). Lo pregunta `version.js`
+      antes de pasar a una versión nueva. Solo se deja con el ejercicio sin contestar ni
+-     corregir, y nunca en la pantalla final: allí la práctica ya está terminada, una recarga
+-     empezaría otra ficha y el envío al profesor se quedaría sin hacer. */
++     corregir, y nunca en la pantalla final: allí una recarga empezaría otra ficha y el alumno
++     se quedaría sin ver su resultado. */
+   function nadaQuePerder() {
+     if (estado.enResumen || estado.corregido || estado.intento > 0) return false;
+     const vacia = a => !a || a.every(x => x === null || x === undefined);
+@@ -2314,6 +2377,7 @@
+        la lista y de las f\u00f3rmulas, y hab\u00eda que bajar a buscarlo. El r\u00f3tulo de la lecci\u00f3n
+        sirve para el titulillo de la lista Y para la banda de arriba, que dec\u00eda \u00abFicha\u00bb. */
+     const dat = datosInforme();
++    if (dat) Puente.terminar(dat.r);
+     const rot = (prim.leccion ? prim.leccion : 'Ficha')
+       + (prim.leccionNombre ? ' \u00b7 ' + prim.leccionNombre : '');
+     /* La cabecera entera —leyenda del dragón, lección y tonalidades— va a la derecha del
+@@ -2331,11 +2395,8 @@
+     // Sin listón configurado no hay dragón, y la cabecera va sola
+     let html = (dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta, cabeza) : '') || cabeza;
+     html += bloqueInforme(dat);
+-    /* Un solo botón de color por pantalla: si se ha superado, el que manda es «Enviar al
+-       profesor», y «Otra ficha» queda en segundo plano. Si no, al revés. */
+-    const otraDestacada = !(dat && dat.superada && Envio.disponible());
+-    html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="'
+-      + (otraDestacada ? 'primario' : 'secundario') + '">Otra ficha como esta</button></div>';
++    html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="primario">'
++      + 'Otra ficha como esta</button></div>';
+     const caja = $('#resultado');
+     caja.classList.add('resumen');      // sin la barra lateral: ver estilo.css
+     caja.innerHTML = html;
+@@ -2357,10 +2418,8 @@
+   }
+ 
+   /* ---------- Informe de la práctica (etapa 8b) ----------
+-     Al terminar, el alumno ve su resultado y puede llevárselo: copiarlo para pegarlo en
+-     la tarea de Classroom —donde Classroom ya sabe quién es— o descargar el detalle nota
+-     a nota. El envío automático al formulario del profesor llegará después; el módulo de
+-     registro ya guarda todo lo que hará falta. */
++     Al terminar, el alumno ve su resultado y en qué ha fallado. No tiene que llevárselo ni
++     enviarlo: si ha entrado con su cuenta, ya está guardado (`puente.js`). */
+   /* EL CIFRADO, COMO EN LA PARTITURA (Diego, 12/12/2026): «I – V+6 – I6» cuesta de leer;
+      el romano en mayúscula con la cifra en alto se lee de un vistazo. Las cifras de dos
+      pisos —6/4, 7/+— se apilan, como en el bajo cifrado de verdad. */
+@@ -2716,7 +2775,7 @@
+   function bloqueDragon(nota, liston, superada, falta, dentro) {
+     if (liston === null || nota === null) return '';
+     let img, dice;
+-    if (superada) { img = 4; dice = '<b>\u00a1Ficha superada!</b> Ya puedes enviarla al profesor.'; }
++    if (superada) { img = 4; dice = '<b>\u00a1Ficha superada!</b>'; }
+     else {
+       const p = Math.max(0, Math.min(1, nota / liston));
+       img = p < 0.55 ? 1 : (p < 0.85 ? 2 : 3);
+@@ -2737,8 +2796,7 @@
+     Registro.cerrarEjercicio();
+     const r = Registro.resumen();
+     if (!r) return null;
+-    const ctx = Registro.contexto();
+-    const liston = Envio.liston(ctx.modo, ctx.leccion);
++    const liston = Puente.liston();       // null: sin mínimo, sin cuenta o sin haberlo podido saber
+     const nota = typeof r.nota10 === 'number' ? r.nota10 : null;
+     const superada = liston === null ? true : (nota !== null && nota >= liston);
+     const falta = (liston !== null && nota !== null && !superada)
+@@ -2783,59 +2841,32 @@
+           + '><span>Leer la explicación en voz alta</span></label>';
+       }
+     }
+-    /* Enviar exige haber terminado la práctica entera (decisión 64): así todas las
+-       filas que le llegan al profesor miden lo mismo. Sin formulario configurado, o
+-       con la práctica a medias, queda la vía de copiar el informe. */
+-    const hayForm = Envio.disponible();
+-    /* LA PUERTA (Diego, 12/12/2026): con listón configurado, solo se envía al superarlo.
+-       Es su norma de clase —«practica hasta el 9 y entonces me la mandas»— que hasta hoy
+-       era verbal y la aplicación no hacía cumplir. Sin listón, se envía como siempre. */
+-    const puedeEnviar = hayForm && r.completa && superada;
+-    if (hayForm && !r.completa) {
+-      h += '<p class="ayuda-informe">Has hecho <b>' + r.hechos + ' de ' + r.previstos + '</b> ejercicios. '
+-        + 'Para enviar el resultado a tu profesor hay que terminar la ficha entera: así todos los resultados miden lo mismo. '
+-        + 'Vuelve a abrir el enlace y continuarás donde lo dejaste.</p>';
+-    }
+     /* Siempre con un decimal: «3,0 sobre 10», no «3 sobre 10», que al lado del listón
+        —«hay que llegar al 9»— se leía como si fueran dos medidas distintas. */
+     const nota1 = typeof r.nota10 === 'number' ? r.nota10.toFixed(1).replace('.', ',') : String(r.nota10).replace('.', ',');
+     /* La nota y el listón, en UN SOLO RENGLÓN (Diego, 12/12/2026): son la misma idea —cuánto
+        has sacado y cuánto hace falta—, y en dos párrafos parecían dos avisos distintos. */
+     let linea = 'Nota: <b>' + nota1 + '</b> <span>sobre 10</span>.';
+-    if (hayForm && r.completa && !superada) {
+-      linea += ' <span class="hace-falta">Para enviarla al profesor hay que llegar al <b>'
++    /* YA NO HAY PUERTA (Diego, 21/12/2026): se guarda toda ficha terminada, llegue o no. El
++       mínimo solo informa de cuánto falta para que cuente. */
++    if (!superada) {
++      linea += ' <span class="hace-falta">Para que cuente hay que llegar al <b>'
+         + String(liston).replace('.', ',') + '</b>. Al repetirla salen fragmentos nuevos y '
+         + 'cuenta tu mejor intento.</span>';
+     }
+-    /* El campo del nombre se quitó el 12/12/2026: los dos guiones de calificaciones
+-       identifican al alumno POR EL CORREO, y la pregunta del formulario no es obligatoria.
+-       El nombre que ya estuviera guardado en este navegador sigue viajando. */
+     h += '<p class="nota-informe menor">' + linea + '</p>';
+-    h += '<div class="botonera botonera-resultado">'
+-      + (puedeEnviar ? '<button type="button" id="btn-informe-enviar" class="primario">Enviar al profesor</button>' : '')
+-      + '</div>';
+-    if (puedeEnviar) {
+-      h += '<p class="ayuda-informe">Al enviar se abre un formulario con informaci\u00f3n para el '
+-        + 'profesor con tus datos. Pulsa enviar. Tendr\u00e1s que iniciar sesi\u00f3n con tu correo '
+-        + 'de murciaeduca.es.</p>';
+-    }
+-    h += '</div>';
++    h += '<p class="ayuda-informe">' + Puente.comoQueda() + '</p></div>';
+     return h;
+   }
+ 
+   function conectarInforme() {
+-    const campo = $('#informe-alumno');
+-    /* Sin campo a la vista (desde el 12/12/2026), el nombre guardado en este navegador se
+-       sigue usando: así quien ya lo escribió alguna vez no pierde nada. */
+-    if (!campo) {
+-      try { Registro.fijarAlumno(localStorage.getItem('armonizar.alumno') || ''); } catch (e) { /* nada */ }
+-    }
+     document.querySelectorAll('[data-porque]').forEach(b => b.addEventListener('click', () => {
+       const k = b.getAttribute('data-porque');
+       const caja = $('#porque-' + k);
+       if (!caja) return;
+       caja.hidden = !caja.hidden;
+       b.textContent = caja.hidden ? 'Ver por qu\u00e9' : 'Ocultar';
++      if (!caja.hidden) Puente.ayuda('por_que');
+       // Se pinta la primera vez que se abre; al cerrarla se calla todo
+       if (caja.hidden) {
+         clearTimeout(caja.relojVoz);
+@@ -2848,60 +2879,12 @@
+     if (cv) cv.addEventListener('change', ev => {
+       estado.leerErrores = ev.target.checked;
+       try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
++      Puente.control('leer_en_voz', estado.leerErrores);
+       if (!estado.leerErrores) { Voz.parar(); return; }
+       // Al encenderla con una explicación abierta, se lee esa misma, sin esperar a la próxima
+       const abierta = [...document.querySelectorAll('.porque')].find(c => !c.hidden && c.vozTexto);
+       if (abierta) Voz.decir(abierta.vozTexto);
+     });
+-    if (campo) {
+-      try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }
+-      Registro.fijarAlumno(campo.value);
+-      campo.addEventListener('input', () => {
+-        Registro.fijarAlumno(campo.value);
+-        try { localStorage.setItem('armonizar.alumno', campo.value.trim()); } catch (e) { /* nada */ }
+-      });
+-    }
+-    const bc = $('#btn-informe-copiar');
+-    if (bc) bc.addEventListener('click', () => {
+-      const t = Registro.informeTexto();
+-      const ok = () => aviso('Informe copiado. Pégalo en la tarea de Classroom.', 6000);
+-      if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => volcar(t));
+-      else volcar(t);
+-    });
+-    /* Enviar = abrir el formulario relleno en otra pestaña. La aplicación no manda nada
+-       por su cuenta: el envío lo hace el alumno, y la identidad la pone Google. */
+-    const be2 = $('#btn-informe-enviar');
+-    if (be2) be2.addEventListener('click', () => {
+-      const r = Registro.resumen();
+-      if (!r) return;
+-      if (typeof Escucha !== 'undefined') Escucha.parar();    // nada suena mientras se envía (9/10/2026)
+-      const url = Envio.direccion(r);
+-      if (!url) { aviso('No se ha podido preparar el envío. Copia el informe y pégalo en Classroom.', 8000); return; }
+-      window.open(url, '_blank', 'noopener');
+-      aviso('Se ha abierto el formulario con tus datos. Revísalos y pulsa Enviar allí.', 9000);
+-    });
+-    const bd = $('#btn-informe-csv');
+-    if (bd) bd.addEventListener('click', () => {
+-      const r = Registro.resumen();
+-      const nombre = 'practica-' + (r && r.alumno ? r.alumno.replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g, '-').toLowerCase() + '-' : '') + new Date().toISOString().slice(0, 10) + '.csv';
+-      descargar(nombre, Registro.informeTexto() + '\n\n' + Registro.detalleCSV());
+-    });
+-  }
+-
+-  // Si el portapapeles no está disponible (http sin cifrar, navegador antiguo), se enseña el texto
+-  function volcar(t) {
+-    const caja = $('#resultado');
+-    const ta = document.createElement('textarea');
+-    ta.className = 'informe-texto'; ta.readOnly = true; ta.rows = 10; ta.value = t;
+-    caja.appendChild(ta); ta.select();
+-    aviso('Copia este texto y pégalo en la tarea de Classroom.', 8000);
+-  }
+-  function descargar(nombre, texto) {
+-    const a = document.createElement('a');
+-    a.href = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: 'text/csv;charset=utf-8' }));
+-    a.download = nombre;
+-    document.body.appendChild(a); a.click();
+-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+   }
+ 
+   /* Cómo se llama esta ficha en el informe y en la hoja del profesor. Si le pusiste
+@@ -2915,19 +2898,23 @@
+      a otro «3 lecciones · …» y sus filas no se agrupaban. Lleva además un código corto
+      del filtro, para que dos fichas de la misma lección, tipo y tamaño —la de esta semana
+      y la de la que viene— no se confundan entre sí. */
+-  function codigoDeFicha(filtro) {
+-    const txt = JSON.stringify(filtro);
+-    let h = 2166136261;
+-    for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+-    return ((h >>> 0).toString(36) + '0000').slice(0, 4);
+-  }
+   function nombreDeFicha(filtro, lista) {
+     if (filtro.titulo) return filtro.titulo;
+     const n = (lista ? lista.length : 0) || filtro.n || 0;
+     return [filtro.leccion || 'Varias lecciones',
+       Ejercicios.MODOS[filtro.modo] || 'Ejercicios',
+       n + (n === 1 ? ' ejercicio' : ' ejercicios'),
+-      codigoDeFicha(filtro)].join(' · ');
++      Banco.codigoDeFicha(filtro)].join(' · ');
++  }
++
++  /* Lo que el registro guarda de la ficha al abrirla. El tema va como dato —el código, A-7—,
++     para que nadie tenga que sacarlo del título: el de la ficha o, si mezcla varios, los de
++     los fragmentos que han tocado. */
++  function datosDeFicha(texto, lista) {
++    const filtro = Banco.decodificar(texto);            // limpio, tal como venía en el enlace
++    return { tipo: 'ficha', repartida: true, modo: Ejercicios.modo(filtro), titulo: nombreDeFicha(filtro, lista),
++      lecciones: filtro.leccion ? [filtro.leccion] : [...new Set(lista.map(e => e.leccion).filter(Boolean))],
++      filtro, fragmentos: lista.map(e => e.id) };
+   }
+ 
+   async function iniciarFicha(texto) {
+@@ -2953,6 +2940,8 @@
+       aviso('Continúas la ficha que dejaste a medias: vas por el ejercicio '
+         + (vuelta.k + 1) + ' de ' + vuelta.lista.length + '.', 9000);
+       cargar(Banco.ejercicio(vuelta.lista[vuelta.k], vuelta.filtro, vuelta.k));
++      if (estado.intento) aviso('Continúas la ficha que dejaste a medias. El ejercicio ' + (vuelta.k + 1)
++        + ' ya lo habías comprobado: tu primer intento se conserva.', 9000);
+       return;
+     }
+     const lista = Banco.elegir(entradas, filtro);
+@@ -2971,7 +2960,9 @@
+        escribe f.html en palabras —«Tema 7 · V7 en inversión»—, y de ahí no se puede sacar
+        el código «A-7» que usan el listón y el cuaderno de calificaciones. El filtro sí lo
+        trae, así que se guarda tal cual en la práctica. */
+-    Registro.iniciarPractica({ tipo: 'ficha', titulo: nombreDeFicha(filtro, lista), modo: filtro.modo, leccion: filtro.leccion || '', n: lista.length });
++    const datos = datosDeFicha(texto, lista);
++    Registro.iniciarPractica({ tipo: 'ficha', titulo: datos.titulo, modo: datos.modo, leccion: filtro.leccion || '', n: lista.length });
++    Puente.abrir(datos);
+     guardarFicha();
+     cargar(Banco.ejercicio(lista[0], filtro, 0));
+   }
+@@ -3012,7 +3003,7 @@
+     try {
+       localStorage.setItem(CLAVE_FICHA, JSON.stringify({
+         hash: f.hash, ids: f.lista.map(e => e.id), k: f.k, marcador: f.marcador,
+-        practica: marcaDePractica()
++        practica: marcaDePractica(), pasada: Puente.id()
+       }));
+     } catch (e) { /* sin almacenamiento: no se podrá reanudar, y no pasa nada */ }
+   }
+@@ -3032,7 +3023,11 @@
+     // La práctica guardada puede ser de otra ficha, o de otra vuelta de esta: entonces no se retoma
+     if (!esLaPracticaDe(g, p, lista)) return null;
+     const k = p.ejercicios.length;
+-    if (k <= 0 || k >= lista.length) return null;        // ni empezada ni terminada: nada que reanudar
++    const comprobado = !!p.aMedias && p.aMedias.k === k + 1;
++    if (k >= lista.length || (k <= 0 && !comprobado)) return null;   // terminada, o sin nada hecho
++    // Y tiene que ser de quien está dentro: en un ordenador compartido puede ser de otro alumno
++    if (!Puente.retomar(g.pasada, datosDeFicha(texto, lista),
++      { ejercicio: k + 1, segundos: ((p.reloj && p.reloj.ms) || 0) / 1000 })) return null;
+     Registro.restaurar(p);
+     const filtro = Banco.decodificar(texto);
+     filtro.nFicha = lista.length;                      // el cupo de la armadura ajena (190)
+@@ -3103,16 +3098,18 @@
+     sel.addEventListener('change', () => { location.hash = 'ej=' + sel.value; });
+   }
+ 
+-  document.addEventListener('DOMContentLoaded', () => {
+-    if (typeof Version !== 'undefined') Version.cuando(nadaQuePerder);
+-    Envio.preparar();            // lee envio.json en segundo plano; si no está, no pasa nada
++  document.addEventListener('DOMContentLoaded', async () => {
++    /* Lo primero, la cuenta: al volver de entrar con Google, la ficha no está en la dirección
++       hasta que esto termina. */
++    await Puente.preparar({ repartida: trabajoEnLaDireccion });
++    if (typeof Version !== 'undefined') { Version.cuando(nadaQuePerder); if (Version.revisar()) return; }
+     rellenarSelector();
+     if ($('#btn-estructuras')) $('#btn-estructuras').addEventListener('click', abrirEstructuras);
+     if ($('#btn-cifrados')) $('#btn-cifrados').addEventListener('click', abrirCifrados);
+     $('#btn-corregir').addEventListener('click', corregir);
+     $('#btn-siguiente').addEventListener('click', siguiente);
+     $('#ver-grados').addEventListener('change', ev => { estado.verGrados = ev.target.checked; pintar(); });
+-    $('#sonar').addEventListener('change', ev => { estado.sonar = ev.target.checked; });
++    $('#sonar').addEventListener('change', ev => { estado.sonar = ev.target.checked; Puente.control('sonar_al_elegir', estado.sonar); });
+     /* La voz: la casilla solo aparece si el navegador tiene sintetizador, y se recuerda.
+        No se enciende sola: en el iPhone y en el iPad la voz solo arranca después de que el
+        alumno toque algo, y de todos modos empezar a hablar sin que nadie lo haya pedido
+@@ -3120,7 +3117,7 @@
+     if (Voz.hay()) {
+       try { estado.leerErrores = localStorage.getItem('armonizar.voz') === '1'; } catch (e) { /* sin almacenamiento */ }
+     }
+-    document.querySelectorAll('#posicion-control .segmentos button').forEach(b => b.addEventListener('click', () => { estado.rotacion = Number(b.dataset.pos); pintar(); }));
++    document.querySelectorAll('#posicion-control .segmentos button').forEach(b => b.addEventListener('click', () => { estado.rotacion = Number(b.dataset.pos); Puente.control('posicion', estado.rotacion); pintar(); }));
+     // Instrumento: lista, elección guardada y aviso de carga
+     const selInst = $('#instrumento');
+     /* EL MENÚ, AGRUPADO (Diego, 15/10/2026). Con trece instrumentaciones, la lista plana no
+@@ -3144,6 +3141,7 @@
+       Sonido.parar(); marcarSonando(null); $('#btn-parar').hidden = true;
+       Sonido.elegirInstrumento(selInst.value);
+       try { localStorage.setItem('armonizar.instrumento', selInst.value); } catch (e) { /* nada */ }
++      Puente.control('instrumento', selInst.value);
+     });
+     /* EL ⓘ: QUÉ INSTRUMENTOS SUENAN (decisión 253, Diego 15/10/2026: «¿cómo se podría hacer
+        explícito al estudiante qué instrumentos están sonando?»). El texto lo escribe
+@@ -3230,7 +3228,7 @@
+     const bOrig = $('#btn-original');
+     if (bOrig) bOrig.addEventListener('click', () => { if (typeof Escucha !== 'undefined') Escucha.sonarFragmento(); });
+     if (typeof Escucha !== 'undefined' && Escucha.anotarEstado) {
+-      Escucha.anotarEstado(suena => { if (suena) $('#btn-parar').hidden = false; else if (!Sonido.enCurso()) $('#btn-parar').hidden = true; });
++      Escucha.anotarEstado(suena => { if (suena) { Puente.escucha('grabacion'); $('#btn-parar').hidden = false; } else if (!Sonido.enCurso()) $('#btn-parar').hidden = true; });
+     }
+     $('#btn-mio').addEventListener('click', escucharMio);
+     $('#btn-parar').addEventListener('click', parar);
+diff --git a/js/banco.js b/js/banco.js
+index 129c3b0..b9534dc 100644
+--- a/js/banco.js
++++ b/js/banco.js
+@@ -1368,9 +1368,22 @@ const Banco = (() => {
+        (`A3-1`). Se traduce aquí, que es por donde entra TODA ficha, venga del enlace, del
+        QR o del historial: así ninguna hoja entregada deja de funcionar. */
+     if (f && f.leccion) f.leccion = leccionCanonica(f.leccion);
++    /* Y las de contrapunto repartidas antes de que Diego numerara sus lecciones (23/12/2026)
++       dicen `Co-1`, que era RETARDOS y ahora es «Terceras y sextas». Se reconocen por el
++       ejercicio: la célula y la cadena son de retardos, o sea de la `Co-2`. */
++    if (f && f.modo === 'contrapunto' && f.leccion === 'Co-1'
++      && ['celula', 'cadena', undefined].includes(f.ejercicio)) f.leccion = 'Co-2';
+     return f;
+   }
+ 
++  /* Un código corto del filtro, para que dos fichas sin título no se confundan (decisión 109) */
++  function codigoDeFicha(filtro) {
++    const txt = JSON.stringify(filtro);
++    let h = 2166136261;
++    for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
++    return ((h >>> 0).toString(36) + '0000').slice(0, 4);
++  }
++
+   /* ---------- El archivo del banco ---------- */
+ 
+   const archivo = entradas => ({ version: VERSION, creado: new Date().toISOString().slice(0, 10), fragmentos: entradas });
+@@ -1452,14 +1465,16 @@ const Banco = (() => {
+     'A-23': 'Marchas progresivas (II)',
+     /* La primera `Co-` (Diego, 15/10/2026: «el piloto va dentro de armonizar, como modo
+        nuevo, con `Co-1` y su pestaña en el mismo cuaderno»). El TÍTULO lo propongo yo y
+-       está a falta de su visto bueno: es lo que verán los alumnos. */
+-    'Co-1': 'Retardos (a 2 voces)'
++       está a falta de su visto bueno: es lo que verán los alumnos.
++       Desde el 23/12/2026 los retardos son la `Co-2`; la `Co-1` queda para «Terceras y
++       sextas», que todavía no tiene ejercicios (Diego). */
++    'Co-2': 'Retardos (a 2 voces)'
+   };
+ 
+   /* ---------- DE QUÉ CUADERNO SALE UNA LECCIÓN (decisión 266, Diego 16/10/2026) ----------
+ 
+      Las lecciones `A-` son los temas de su libro de Armonía, y por eso `rotuloLeccion` las
+-     escribe «Tema 5 · …». La `Co-1` no: sale de otro cuaderno suyo, «Esquemas a dos y tres
++     escribe «Tema 5 · …». La `Co-2` no: sale de otro cuaderno suyo, «Esquemas a dos y tres
+      voces para elaborar un preludio barroco», donde los retardos son la **Unidad 2**.
+      Llamarla «Tema 1» sería mentirle al alumno, que tiene el cuaderno delante.
+ 
+@@ -1468,7 +1483,7 @@ const Banco = (() => {
+      indica en las tareas de práctica armónica el tema del libro, que se está trabajando la
+      Unidad 2. Retardos, y entre paréntesis el nombre del cuadernillo». */
+   const CUADERNOS = {
+-    'Co-1': { rotulo: 'Unidad 2', obra: 'Esquemas a dos y tres voces para elaborar un preludio barroco' }
++    'Co-2': { rotulo: 'Unidad 2', obra: 'Esquemas a dos y tres voces para elaborar un preludio barroco' }
+   };
+   const cuadernoDe = lec => (lec ? (CUADERNOS[leccionCanonica(lec)] || null) : null);
+ 
+@@ -1665,7 +1680,7 @@ const Banco = (() => {
+   }
+ 
+   return { VERSION, MODOS, modoDe, vozDeModo, paginaDeModo, entrada, nivel, nivelBase, cumple, filtrar, elegir, compasesDe,
+-    ejercicio, repertorioDe, codificar, decodificar, archivo, leerArchivo, lecciones, comparaLecciones, etiquetar,
++    ejercicio, repertorioDe, codificar, decodificar, codigoDeFicha, archivo, leerArchivo, lecciones, comparaLecciones, etiquetar,
+     transportarEntrada, transportada, tonicasDeFicha, tonicaEn,
+     analizarVoz: analizar, companeraDe: companera,
+     candidatas, rejillaAutomatica, enRejilla, conNotasReales, conTiempo, pulso, posicionDe, rehacerConRejilla,
+diff --git a/js/cifrados.js b/js/cifrados.js
+index 4d967fd..a383a0a 100644
+--- a/js/cifrados.js
++++ b/js/cifrados.js
+@@ -148,9 +148,16 @@
+     if (sonando) { sonando.classList.remove('sonando'); sonando = null; }
+   }
+ 
++  /* Se apunta en la práctica que abrió esta ventana, que es la que sabe de qué ejercicio se trata.
++     Si se ha llegado aquí por la dirección, no hay a quién decírselo. */
++  function apuntarEscucha() {
++    try { (window.Puente || window.opener.Puente).ayuda('cifrados_oir'); } catch (e) { /* sin práctica detrás */ }
++  }
++
+   function tocar(bajo, voces, boton) {
+     if (sonando === boton) { parar(); return; }
+     parar();
++    apuntarEscucha();
+     if (!voces) return;
+     const nb = Teoria.nota(bajo);
+     try {
+diff --git a/js/configurador.js b/js/configurador.js
+index fae690e..a9936d5 100644
+--- a/js/configurador.js
++++ b/js/configurador.js
+@@ -2173,7 +2173,7 @@
+       if ($('#cp-dada').value !== 'ambas') op.dada = $('#cp-dada').value;
+       if ($('#cp-nivel').value === 'dificil') op.nivel = 'dificil';
+     }
+-    const f = { modo: 'contrapunto', leccion: 'Co-1', ejercicio: ej, n };
++    const f = { modo: 'contrapunto', leccion: 'Co-2', ejercicio: ej, n };
+     if (Object.keys(op).length) f.celulas = op;
+     if ($('#ficha-titulo').value.trim()) f.titulo = $('#ficha-titulo').value.trim();
+     return f;
+@@ -3447,14 +3447,10 @@
+     if (location.protocol === 'file:') aviso('Ojo: esta dirección es de tu disco. Las fichas hay que generarlas desde el configurador publicado en GitHub, porque necesitan leer banco.json del servidor.', 10000);
+   }
+ 
+-  /* ---------- Recogida de resultados (envio.json) ----------
+-     Solo hay un dato que configurar: la dirección plantilla del formulario, la que
+-     imprime CrearFormularioPractica.gs con sus marcas ZZ…ZZ. Se guarda en el navegador
+-     para no tener que pegarla otra vez, y se descarga como envio.json. */
+-  const CLAVE_ENVIO = 'armonizar.envio';
+-  /* La hoja de respuestas se guarda SOLO en este navegador (Diego, 28/9/2026). No entra en
+-     `envio.json` a propósito: ese archivo se sube a GitHub, y la dirección de la hoja es
+-     suya. Aquí basta con tenerla a mano para el botón de la cabecera. */
++  /* ---------- Resultados ---------- */
++  /* La hoja de respuestas se guarda SOLO en este navegador (Diego, 28/9/2026). No se publica
++     en ningún archivo a propósito: el repositorio es público y la dirección es suya. Aquí
++     basta con tenerla a mano para el botón de la cabecera. */
+   const CLAVE_RESPUESTAS = 'armonizar.respuestas';
+   /* El cuaderno, lo mismo y por lo mismo (Diego, 7/10/2026): es una aplicación web privada,
+      publicada con acceso «Solo yo», y su dirección no tiene por qué viajar a GitHub. */
+@@ -3490,7 +3486,7 @@
+          llegaba al cuaderno: al limpiar la caché del navegador, o al abrir el configurador
+          en otro ordenador, el camino desaparecía. Ahora el botón está siempre; lo que cambia
+          es a dónde lleva: con la dirección puesta, al cuaderno, en otra pestaña; sin ella, a
+-         la casilla donde se pega. La dirección sigue sin viajar en `envio.json` (234, 245):
++         la casilla donde se pega. La dirección sigue sin publicarse (234, 245):
+          es suya y no se publica en GitHub. */
+       boton.href = ok ? t : '#paso-envio';
+       boton.title = ok ? cfg.bien : cfg.faltaCabecera;
+@@ -3516,7 +3512,7 @@
+       bien: 'Abre la hoja de respuestas en otra pestaña',
+       mal: 'Esa dirección no parece una hoja de cálculo de Google',
+       falta: 'Pega aquí arriba la dirección de la hoja de respuestas',
+-      faltaCabecera: 'Todavía no has puesto la dirección de la hoja de respuestas: pulsa para ir a la casilla, en «Recogida de resultados»'
++      faltaCabecera: 'Todavía no has puesto la dirección de la hoja de respuestas: pulsa para ir a la casilla, en «Resultados»'
+     });
+     conectarEnlaceGuardado({
+       campo: '#envio-cuaderno', boton: '#btn-cuaderno', botonC: '#btn-cuaderno-c',
+@@ -3524,39 +3520,7 @@
+       bien: 'Abre el cuaderno en otra pestaña',
+       mal: 'Esa dirección no parece la de una aplicación web de Apps Script (ha de acabar en /exec)',
+       falta: 'Pega aquí arriba la dirección del cuaderno',
+-      faltaCabecera: 'Todavía no has puesto la dirección del cuaderno: pulsa para ir a la casilla, en «Recogida de resultados»'
+-    });
+-  }
+-
+-  function plantillaValida(t) {
+-    t = (t || '').trim();
+-    return t.indexOf('docs.google.com/forms/') > 0 && /ZZ[A-Z]+ZZ/.test(t) && t.indexOf('ZZCODIGOZZ') > 0;
+-  }
+-
+-  function conectarEnvio() {
+-    const campo = $('#envio-plantilla'), btn = $('#btn-envio-descargar'), est = $('#envio-estado');
+-    if (!campo) return;
+-    try { campo.value = localStorage.getItem(CLAVE_ENVIO) || ''; } catch (e) { /* sin almacenamiento */ }
+-    const revisar = () => {
+-      const t = campo.value.trim();
+-      const ok = plantillaValida(t);
+-      btn.disabled = !ok;
+-      est.textContent = !t ? 'Pega aquí la dirección que imprime el script.'
+-        : ok ? 'Dirección correcta: ' + (t.match(/ZZ[A-Z]+ZZ/g) || []).length + ' campos reconocidos.'
+-          : 'Esto no parece la dirección plantilla: tiene que ser la del formulario y llevar las marcas ZZ…ZZ sin tocar.';
+-      if (ok) { try { localStorage.setItem(CLAVE_ENVIO, t); } catch (e) { /* nada */ } }
+-    };
+-    campo.addEventListener('input', revisar);
+-    revisar();
+-    conectarResultados();
+-    btn.addEventListener('click', () => {
+-      const blob = new Blob([JSON.stringify({ plantilla: campo.value.trim() }, null, 2) + '\n'], { type: 'application/json' });
+-      const a = document.createElement('a');
+-      a.href = URL.createObjectURL(blob);
+-      a.download = 'envio.json';
+-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+-      aviso('envio.json descargado. Súbelo a GitHub junto a banco.json.', 8000);
++      faltaCabecera: 'Todavía no has puesto la dirección del cuaderno: pulsa para ir a la casilla, en «Resultados»'
+     });
+   }
+ 
+@@ -3677,7 +3641,7 @@
+       if (!confirm('¿Vaciar el banco? Se borran los ' + banco.length + ' fragmentos guardados en este navegador. Descárgalo antes si quieres conservarlo.')) return;
+       banco = []; guardarBanco(); pintarBanco();
+     });
+-    conectarEnvio();
++    conectarResultados();
+     $('#btn-leccion-repertorio').addEventListener('click', () => {
+       const lec = $('#ficha-leccion').value;
+       if (!lec) return;
+diff --git a/js/contrapunto.js b/js/contrapunto.js
+index dff866a..1922d26 100644
+--- a/js/contrapunto.js
++++ b/js/contrapunto.js
+@@ -1,6 +1,6 @@
+ /* =====================================================================
+    contrapunto.js — La pantalla del tipo de ejercicio «Contrapunto»:
+-   el retardo a dos voces (lección Co-1).
++   el retardo a dos voces (lección Co-2).
+ 
+    Dos ejercicios, los dos con la misma reja de escritura:
+ 
+@@ -44,7 +44,7 @@
+            n      : cuántas
+      · sin ficha: práctica libre, con los mandos a la vista.
+ 
+-   El envío al cuaderno de resultados todavía no está puesto.
++   Las dos se guardan solas si el alumno ha entrado con su cuenta (`puente.js`).
+    ===================================================================== */
+ 
+ (() => {
+@@ -141,7 +141,7 @@
+ 
+   /* LA FRANJA DE ARRIBA (decisión 266, Diego 16/10/2026): «indicar que se está trabajando
+      la Unidad 2. Retardos, y entre paréntesis el nombre del cuadernillo». El rótulo lo da
+-     `Banco.rotuloLeccion`, que para `Co-1` escribe «Unidad 2» y no «Tema 1» porque esta
++     `Banco.rotuloLeccion`, que para `Co-2` escribe «Unidad 2» y no «Tema 1» porque esta
+      lección sale de otro cuaderno; el nombre del cuaderno va detrás, entre paréntesis, y
+      entero en el título emergente por si la pantalla lo recorta. */
+   function ponLeccion(lec, titulo, cola) {
+@@ -160,6 +160,30 @@
+     aviso.t = setTimeout(() => { a.hidden = true; }, ms);
+   }
+ 
++  /* ---------- Lo que se cuenta al registro ---------- */
++  let instrumentoElegido = false;        // aquí no se recuerda de una vez para otra
++  const escuchado = cual => Puente.escucha(cual, Sonido.instrumentoActual());
++
++  /* La foto de un «Comprobar»: lo escrito en las dos voces y qué reglas fallan. El formato está
++     declarado en el registro (armonizar, foto, versión 1): un campo de más y la rechaza. */
++  function fotoDelComprobar(reglas) {
++    const e = estado.escrito, nota = n => (n ? Teoria.texto(n) : null);
++    const foto = { bien: estado.acertada,
++      momentos: e.momentos.map(m => ({ alta: nota(m.alta), baja: nota(m.baja) })),
++      ligaduras: e.ligaduras.map(l => ({ voz: l.voz, desde: l.desde })), barras: e.barras.slice() };
++    if (reglas.length) foto.falla = reglas.slice(0, 20);
++    return foto;
++  }
++
++  /* EL TÍTULO EMPIEZA SIEMPRE POR EL CÓDIGO, `Co-2` (Diego, 22/12/2026): a la hoja del profesor
++     llega el título, y es de ahí de donde se lee el tema. */
++  function tituloDeFicha(filtro, lec, n) {
++    const t = String(filtro.titulo || '').trim();
++    if (t.startsWith(lec)) return t;
++    return lec + ' · ' + (t || ['Contrapunto', n + (n === 1 ? ' ejercicio' : ' ejercicios'),
++      Banco.codigoDeFicha(filtro)].join(' · '));
++  }
++
+   /* ---------- Los mandos de la práctica libre ---------- */
+   function montarMandos() {
+     const selTipo = $('#tipo');
+@@ -184,7 +208,11 @@
+     });
+     selInst.value = Sonido.INSTRUMENTOS.some(x => x.id === 'cuerda') ? 'cuerda' : Sonido.instrumentoActual();
+     Sonido.elegirInstrumento(selInst.value);
+-    selInst.addEventListener('change', () => { Sonido.parar(); Sonido.elegirInstrumento(selInst.value); });
++    selInst.addEventListener('change', () => {
++      Sonido.parar(); Sonido.elegirInstrumento(selInst.value);
++      instrumentoElegido = true;
++      Puente.control('instrumento', selInst.value);
++    });
+ 
+     [selTipo, selTon, $('#dada'), $('#nivel')].forEach(s => s.addEventListener('change', otra));
+     $('#ejercicio').addEventListener('change', () => { estado.tipo = $('#ejercicio').value; mandosDelTipo(); otra(); });
+@@ -418,14 +446,17 @@
+     /* Lo que va al informe y al cuaderno: el ejercicio entero, bien o mal, y en qué intento
+        (decisión 264). El «contenido» es el tipo de retardo, de modo que el profesor recibe
+        los fallos repartidos por tipo sin tener que contarlos a mano. */
+-    if (estado.lista) Registro.anotarUnidad({
++    const reglas = [...new Set((r.fallos || []).map(f => f.regla))];
++    Registro.anotarUnidad({
+       intento: estado.intentos,
+       bien: estado.acertada,
+       contenido: estado.tipo === 'cadena'
+         ? 'Cadena de ' + c.n + ' retardos'
+         : 'Retardo ' + (Celulas.CIFRA_TIPO[(mejor.m && mejor.m.tipo) || c.tipo] || c.tipo),
+-      falla: [...new Set((r.fallos || []).map(f => f.regla))]
++      falla: reglas
+     });
++    Puente.foto(estado.acertada ? 1 : 0, 1, fotoDelComprobar(reglas));
++    if (!estado.lista && estado.acertada) Puente.terminar(Registro.resumen());
+     pintar();
+     if (estado.acertada) oir();
+   }
+@@ -556,6 +587,8 @@
+     m.hidden = !explicado;
+     if (explicado) m.textContent = M().explica(explicado);
+     $('#ver').textContent = estado.visto ? 'Volver a mi realización' : 'Ver la solución';
++    // Antes del primer «Comprobar» no se ofrece, como en los demás modos (Diego, 21/12/2026)
++    $('#ver').hidden = !estado.intentos;
+     $('#comprobar').disabled = estado.visto;
+     /* EL BOTÓN DICE LO QUE HACE (Diego, 16/10): en una ficha pasa al SIGUIENTE ejercicio de
+        la ficha; en la práctica libre saca OTRO al azar. Y la leyenda lo nombra igual, que
+@@ -696,6 +729,7 @@
+     const m = (estado.visto ? estado.celula.momentos : estado.escrito.momentos)[k];
+     const notas = [m.baja, m.alta].filter(Boolean);
+     if (!notas.length) { aviso('En ese momento todavía no hay ninguna nota.'); return; }
++    escuchado('acorde');
+     Sonido.parar();
+     sonando(true);
+     Sonido.secuencia([{ notas, segundos: 1.4 }], () => sonando(false));
+@@ -709,12 +743,18 @@
+     estado.mal = []; estado.fallos = []; estado.intentos = 0;
+     estado.modelo = null;
+     estado.acertada = false; estado.visto = false;
+-    if (estado.lista) Registro.iniciarUnidad({
++    if (!estado.lista) {
++      const suelto = { tipo: 'ejercicio', titulo: 'Co-2 · Práctica libre', modo: 'contrapunto', n: 1 };
++      Registro.iniciarPractica(Object.assign({ leccion: 'Co-2' }, suelto));
++      Puente.abrir(Object.assign({ repartida: false, lecciones: ['Co-2'], fragmentos: [c.id] }, suelto));
++    }
++    Registro.iniciarUnidad({
+       k: estado.k, id: c.id,
+-      leccion: (estado.filtro && estado.filtro.leccion) || 'Co-1',
++      leccion: (estado.filtro && estado.filtro.leccion) || 'Co-2',
+       modo: 'contrapunto',
+       tonalidad: (() => { try { return Teoria.nombreCorto(c.tonalidad); } catch (e) { return ''; } })()
+     });
++    Puente.presentar(estado.k + 1, { instrumento: Sonido.instrumentoActual(), instrumento_de_entrada: !instrumentoElegido });
+     pintar();
+   }
+   function otra() {
+@@ -726,6 +766,8 @@
+       window.scrollTo({ top: 0, behavior: 'smooth' });
+       return;
+     }
++    // Lo comprobado y dejado sin acertar también es un ejercicio terminado
++    if (estado.intentos) Puente.terminar(Registro.resumen());
+     const c = sorteaUno();
+     if (!c) { aviso('Con lo que has pedido no sale nada. Prueba con otro tipo o con otra tonalidad.'); return; }
+     empezar(c);
+@@ -770,8 +812,7 @@
+ 
+      La puntuación es **sobre 10** y cuenta POR EJERCICIO: cada retardo vale lo mismo y la
+      nota sale de los que salieron bien al primer intento (Diego: «si son 8, todo bien sería
+-     10»). El envío es el de siempre: se abre el formulario del centro ya relleno y lo manda
+-     el alumno, que es quien se identifica con su correo.
++     10»). Desde enero de 2027 no se envía: se guarda sola, y aquí se dice si llega al mínimo.
+      ================================================================= */
+   const coma = x => String(x).replace('.', ',');
+ 
+@@ -789,6 +830,7 @@
+     const r = Registro.resumen();
+     const caja = $('#resultado');
+     if (!r || !caja) return;
++    Puente.terminar(r);
+     const hechos = (r.ejercicios || []).filter(x => x.aciertos !== null).length;
+     let h = '<h2>Ficha terminada <span class="pct">(' + hechos + ' de ' + r.previstos + ')</span></h2>';
+     h += '<p class="nota-informe">Puntuación: <b>' + coma(r.nota10) + '</b> <span>sobre 10</span></p>';
+@@ -804,73 +846,32 @@
+       h += '<li>' + nombreDeEjercicio(c) + ' — ' + dice + '</li>';
+     });
+     h += '</ol>';
+-    /* Enviar exige la ficha ENTERA (decisión 64): así todas las filas que le llegan al
+-       profesor miden lo mismo. */
+-    const puedeEnviar = Envio.disponible() && r.completa;
++    /* Cuenta la ficha ENTERA (decisión 64): así todas las filas que le llegan al profesor
++       miden lo mismo. */
++    const liston = Puente.liston();
+     h += '<div class="informe">';
+     if (!r.completa) {
+-      h += '<p class="ayuda-informe">Has hecho <b>' + hechos + ' de ' + r.previstos + '</b>: '
+-        + 'para enviar el resultado hay que comprobar todos, así todos los resultados miden lo mismo.</p>';
++      h += '<p class="ayuda-informe">Has comprobado <b>' + hechos + ' de ' + r.previstos + '</b>: '
++        + 'para que cuente como terminada hay que comprobarlos todos.</p>';
++    } else {
++      if (liston !== null && r.nota10 < liston) {
++        h += '<p class="ayuda-informe">Para que cuente hay que llegar al <b>' + coma(liston)
++          + '</b>. Al repetirla salen ejercicios nuevos y cuenta tu mejor intento.</p>';
++      }
++      h += '<p class="ayuda-informe">' + Puente.comoQueda() + '</p>';
+     }
+-    h += '<label class="campo-informe"><span>Escribe tu nombre y apellidos para el informe</span>'
+-      + '<input id="cp-alumno" type="text" autocomplete="name" placeholder="Nombre y apellidos"></label>';
+     h += '<div class="botonera botonera-resultado">'
+-      + (puedeEnviar ? '<button type="button" id="cp-enviar" class="primario">Enviar al profesor</button>' : '')
+-      + '<button type="button" id="cp-repetir"' + (puedeEnviar ? '' : ' class="primario"') + '>Repetir la ficha</button>'
+-      + (puedeEnviar ? '' : '<button type="button" id="cp-copiar">Copiar el informe</button>')
+-      + '</div>';
+-    h += '<p class="ayuda-informe">' + (puedeEnviar
+-      ? 'Al enviar se abre el formulario del centro con tus datos ya puestos: compruébalos y pulsa Enviar. Tendrás que iniciar sesión con tu correo de murciaeduca.es. <b>Repetir la ficha</b> te da otros ejercicios del mismo tipo para mejorar la puntuación.'
+-      : 'Copia el informe y pégalo en la tarea de Classroom, o repite la ficha para mejorar la puntuación.') + '</p>';
+-    h += '</div>';
++      + '<button type="button" id="cp-repetir" class="primario">Repetir la ficha</button></div></div>';
+     caja.innerHTML = h;
+     caja.hidden = false;
+     // De la pantalla del ejercicio no queda nada: lo que toca ahora es el resultado
+     ['#enunciado', '#tipo-pedido', '#reja', '#mandos-nota', '#pista-barra', '#papeles',
+       '#mensajes', '#momentos', '#paso'].forEach(sel => { const e = $(sel); if (e) e.hidden = true; });
+     const bot = document.querySelector('.botonera.obra'); if (bot) bot.hidden = true;
+-    conectarInforme();
++    $('#cp-repetir').addEventListener('click', () => location.reload());
+     caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
+   }
+ 
+-  function conectarInforme() {
+-    const campo = $('#cp-alumno');
+-    if (campo) {
+-      try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }
+-      Registro.fijarAlumno(campo.value);
+-      campo.addEventListener('input', () => {
+-        Registro.fijarAlumno(campo.value);
+-        try { localStorage.setItem('armonizar.alumno', campo.value.trim()); } catch (e) { /* nada */ }
+-      });
+-    }
+-    const rep = $('#cp-repetir');
+-    if (rep) rep.addEventListener('click', () => location.reload());
+-    const env = $('#cp-enviar');
+-    if (env) env.addEventListener('click', () => {
+-      const r = Registro.resumen();
+-      if (!r) return;
+-      const url = Envio.direccion(r);
+-      if (!url) { aviso('No se ha podido preparar el envío. Copia el informe y pégalo en Classroom.', 8000); return; }
+-      window.open(url, '_blank', 'noopener');
+-      aviso('Se ha abierto el formulario con tus datos. Revísalos y pulsa Enviar allí.', 9000);
+-    });
+-    const cop = $('#cp-copiar');
+-    if (cop) cop.addEventListener('click', () => {
+-      const t = Registro.informeTexto();
+-      const ok = () => aviso('Informe copiado. Pégalo en la tarea de Classroom.', 6000);
+-      if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => volcar(t));
+-      else volcar(t);
+-    });
+-  }
+-
+-  // Si el portapapeles no está disponible, se enseña el texto para copiarlo a mano
+-  function volcar(t) {
+-    const ta = document.createElement('textarea');
+-    ta.className = 'informe-texto'; ta.readOnly = true; ta.rows = 10; ta.value = t;
+-    $('#resultado').appendChild(ta); ta.select();
+-    aviso('Copia este texto y pégalo en la tarea de Classroom.', 8000);
+-  }
+-
+   /* ---------- El teclado ---------- */
+   function teclado(e) {
+     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+@@ -888,7 +889,10 @@
+   }
+ 
+   /* ---------- Arranque ---------- */
+-  function arrancar() {
++  async function arrancar() {
++    /* Lo primero, la cuenta: al volver de entrar con Google, la ficha no está en la dirección
++       hasta que esto termina. */
++    await Puente.preparar({ repartida: () => new URLSearchParams(location.hash.replace(/^#/, '')).has('f') });
+     montarMandos();
+     const f = ficha();
+     let primera;
+@@ -901,19 +905,15 @@
+       $('#mandos').hidden = true;                 // en una ficha no se elige: lo elige la ficha
+       $('#ejercicio').value = estado.tipo;
+       mandosDelTipo();
+-      const lec = f.filtro.leccion || 'Co-1';
++      const lec = f.filtro.leccion || 'Co-2';
+       ponLeccion(lec, f.filtro.titulo || '');
+-      /* LA FICHA SE REGISTRA Y SE PUEDE ENVIAR (decisión 264). Es el mismo registro y el
+-         mismo formulario que la práctica armónica, de modo que la fila llega al cuaderno de
+-         siempre con su columna de modo, «Contrapunto». La práctica libre no se registra: no
+-         tiene final ni nota que mandar. */
+-      Registro.iniciarPractica({
+-        tipo: 'ficha', titulo: f.filtro.titulo || '', leccion: lec,
+-        modo: 'contrapunto', n: f.lista.length
+-      });
+-      Envio.preparar();            // lee envio.json en segundo plano; si no está, no pasa nada
++      /* LA FICHA SE REGISTRA (decisión 264), como la de la práctica armónica, de modo que la
++         fila llega al cuaderno de siempre con su columna de modo, «Contrapunto». */
++      const datos = { tipo: 'ficha', titulo: tituloDeFicha(f.filtro, lec, f.lista.length), modo: 'contrapunto', n: f.lista.length };
++      Registro.iniciarPractica(Object.assign({ leccion: lec }, datos));
++      Puente.abrir(Object.assign({ repartida: true, lecciones: [lec], filtro: f.filtro, fragmentos: f.lista.map(c => c.id) }, datos));
+     } else {
+-      ponLeccion('Co-1', '', ' · práctica libre');
++      ponLeccion('Co-2', '', ' · práctica libre');
+       primera = sorteaUno();
+     }
+     $('#subir').addEventListener('click', () => mover(+1));
+@@ -922,9 +922,9 @@
+     $('#ligar').addEventListener('click', ligar);
+     $('#borrar').addEventListener('click', borrar);
+     $('#comprobar').addEventListener('click', comprobar);
+-    $('#oir').addEventListener('click', oir);
++    $('#oir').addEventListener('click', () => { escuchado(estado.visto ? 'propuesta' : 'propio'); oir(); });
+     $('#parar').addEventListener('click', () => { Sonido.parar(); sonando(false); });
+-    $('#ver').addEventListener('click', () => { estado.visto = !estado.visto; Sonido.parar(); sonando(false); pintar(); });
++    $('#ver').addEventListener('click', () => { estado.visto = !estado.visto; if (estado.visto) Puente.solucion(); Sonido.parar(); sonando(false); pintar(); });
+     $('#otra').addEventListener('click', otra);
+     document.addEventListener('keydown', teclado);
+     /* Si cambia la ficha de la dirección sin salir de la página —el alumno pulsa otro
+diff --git a/js/envio.js b/js/envio.js
+index ebf1465..e5cfa21 100644
+--- a/js/envio.js
++++ b/js/envio.js
+@@ -1,52 +1,15 @@
+ /* =====================================================================
+-   envio.js — Llevar el informe al formulario del profesor.
++   envio.js — Los valores con los que una ficha llega a la hoja del profesor.
+ 
+-   La aplicación es un sitio estático: no puede guardar nada en ningún sitio
+-   por su cuenta ni enviar nada a escondidas. Lo que hace es preparar la
+-   dirección de un formulario de Google **ya relleno** con el resultado y
+-   abrirla: el alumno ve sus datos, comprueba su nombre y pulsa «Enviar». La
+-   identidad no la pone la aplicación, la pone Google con el correo del centro.
+-
+-   La dirección plantilla sale de `CrearFormularioPractica.gs` y vive en
+-   `envio.json`, junto a `banco.json`:
+-
+-       { "plantilla": "https://docs.google.com/forms/d/e/…/viewform?usp=pp_url
+-                       &entry.111=ZZALUMNOZZ&entry.222=ZZPRACTICAZZ&…" }
+-
+-   Si la plantilla es de antes de que el formulario tuviera un campo, la marca
+-   simplemente no está y ese valor no se manda: nada se rompe. Al revés también
+-   —una marca sin valor se queda en blanco—, así que el formulario y la aplicación
+-   pueden actualizarse por separado, sin coordinar el momento.
+-
+-   Cada ZZ…ZZ es una marca que este módulo sustituye por el valor de verdad.
+-   Si el archivo no está (o no se puede leer), no pasa nada: el botón de enviar
+-   sencillamente no aparece y quedan el de copiar y el de descargar.
++   Hasta enero de 2027 rellenaban un formulario de Google que enviaba el alumno. Ahora se
++   guardan solos con la pasada (`puente.js`) y de ahí pasan a la misma hoja, con las mismas
++   columnas: por eso los nombres y los formatos son los de siempre, y NO SE CAMBIAN sin
++   cambiar también la declaración de formatos del registro (`puente-de-mando`,
++   `base-de-datos/002-armonizar.sql`), que rechaza lo que no la cumpla.
+    ===================================================================== */
+ 
+ const Envio = (() => {
+ 
+-  let cfg = null;          // { plantilla } o null
+-  let intentado = false;
+-
+-  /* Lee envio.json una sola vez. Nunca lanza: la ausencia del archivo es un
+-     estado normal, no un error. */
+-  async function preparar() {
+-    if (intentado) return cfg;
+-    intentado = true;
+-    try {
+-      const base = location.href.split('#')[0].replace(/[^/]*$/, '');
+-      const r = await fetch(base + 'envio.json', { cache: 'no-cache' });
+-      if (!r.ok) return (cfg = null);
+-      const d = await r.json();
+-      cfg = (d && typeof d.plantilla === 'string' && d.plantilla.indexOf('ZZ') >= 0) ? d : null;
+-    } catch (e) { cfg = null; }
+-    return cfg;
+-  }
+-
+-  const disponible = () => !!cfg;
+-
+-  /* Los valores que van a cada marca. El orden no importa: se sustituye por
+-     nombre. Lo que no exista se queda en blanco, nunca con la marca a la vista. */
+   /* El modo con el nombre que entiende un humano, porque acaba en una columna que el
+      profesor lee: 'cifrar' → «Análisis». Los rótulos son los de `Ejercicios.MODOS`, que
+      siempre está cargado antes que este módulo; si algún día no lo estuviera, va el
+@@ -59,7 +22,7 @@ const Envio = (() => {
+   function valores(r) {
+     const coma = x => String(x).replace('.', ',');
+     return {
+-      ALUMNO: r.alumno || '',
++      ALUMNO: '',                    // el nombre no viaja nunca: lo pone el puente a la hoja
+       PRACTICA: r.titulo || '',
+       MODO: nombreDeModo(r.modo),
+       FECHA: Registro.fechaLocal(r.fecha),
+@@ -75,76 +38,9 @@ const Envio = (() => {
+       SEGUNDOS: r.segundos,
+       CONTENIDOS: Registro.contenidosCompactos(),
+       CURSO: Registro.contenidosCurso(),
+-      CODIGO: Registro.codigo(r)
++      CODIGO: Registro.codigo(Object.assign({}, r, { alumno: '' }))
+     };
+   }
+ 
+-  /* EL LISTÓN (Diego, 12/12/2026). La nota mínima con la que una lección cuenta, que
+-     Diego tiene en la pestaña `Ponderación` de su hoja. Viaja en `envio.json`:
+-
+-       "listones": { "*|Análisis": 9, "A-5|Análisis": 6, "*|Audición": 8 }
+-
+-     Se busca primero la pareja exacta lección|modo y luego el comodín `*|modo`. Si no hay
+-     ninguno, devuelve null y la aplicación se comporta como antes: sin dragón y con el
+-     envío abierto. Nunca al revés: una configuración ausente no puede cerrarle la puerta
+-     a nadie. */
+-  /* LOS TRES NOMBRES DE UN MISMO MODO (visto al ejecutarlo, 12/12/2026). Por dentro la
+-     aplicación llama a los tipos `cifrar`, `armonizar`, `audicion` y `soprano`; Diego los
+-     llama en su hoja «Análisis», «Armonización de bajo»…, y en `envio.json` están escritos
+-     en corto —«analisis», «bajo»—. Si el listón se buscara solo por el nombre interno, un
+-     enlace de ficha real (que trae `modo: "armonizar"`) no encontraría nunca la clave
+-     «*|bajo» y la puerta se quedaría abierta sin que se notara. Se prueban los tres
+-     nombres, sin tildes ni mayúsculas. */
+-  const FAMILIAS = {
+-    cifrar: ['cifrar', 'analisis', 'analisis armonico'],
+-    armonizar: ['armonizar', 'bajo', 'armonizacion de bajo'],
+-    soprano: ['soprano', 'armonizacion de soprano', 'melodia de soprano'],
+-    audicion: ['audicion', 'reconocimiento auditivo'],
+-    contrapunto: ['contrapunto']
+-  };
+-  const pelado = s => String(s === null || s === undefined ? '' : s).trim().toLowerCase()
+-    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+-  function nombresDeModo(modo) {
+-    const m = pelado(modo);
+-    let fam = null;
+-    Object.keys(FAMILIAS).forEach(k => { if (FAMILIAS[k].indexOf(m) >= 0) fam = k; });
+-    const lista = fam ? FAMILIAS[fam].slice() : [m];
+-    if (lista.indexOf(m) < 0) lista.unshift(m);
+-    try {
+-      const r = pelado(Ejercicios.MODOS[fam || modo]);
+-      if (r && lista.indexOf(r) < 0) lista.push(r);
+-    } catch (e) { /* sin Ejercicios cargado, con los nombres de arriba basta */ }
+-    return lista;
+-  }
+-  function liston(modo, leccion) {
+-    const L = cfg && cfg.listones;
+-    if (!L || !modo) return null;
+-    /* El índice se pela una sola vez: así «A-5|Análisis» —como lo escriba su hoja— encuentra
+-       a `cifrar` igual que «*|analisis». */
+-    const idx = {};
+-    Object.keys(L).forEach(k => {
+-      const i = String(k).indexOf('|');
+-      if (i < 0) return;
+-      idx[pelado(String(k).slice(0, i)) + '|' + pelado(String(k).slice(i + 1))] = L[k];
+-    });
+-    const nombres = nombresDeModo(modo), lec = pelado(leccion);
+-    const buscar = pre => {
+-      for (let i = 0; i < nombres.length; i++) {
+-        const v = idx[pre + '|' + nombres[i]];
+-        if (typeof v === 'number' && !isNaN(v)) return v;
+-      }
+-      return null;
+-    };
+-    const exacta = lec ? buscar(lec) : null;      // la lección manda sobre el comodín
+-    return exacta !== null ? exacta : buscar('*');
+-  }
+-
+-  function direccion(r) {
+-    if (!cfg) return '';
+-    const v = valores(r);
+-    return cfg.plantilla.replace(/ZZ([A-Z]+)ZZ/g, (m, clave) =>
+-      Object.prototype.hasOwnProperty.call(v, clave) ? encodeURIComponent(v[clave]) : '');
+-  }
+-
+-  return { preparar, disponible, direccion, liston };
++  return { nombreDeModo, valores };
+ })();
+diff --git a/js/estructuras.js b/js/estructuras.js
+index 1b63fd6..5184d5c 100644
+--- a/js/estructuras.js
++++ b/js/estructuras.js
+@@ -296,9 +296,16 @@
+     if (sonando) { sonando.classList.remove('sonando'); sonando = null; }
+   }
+ 
++  /* Se apunta en la práctica que abrió esta ventana, que es la que sabe de qué ejercicio se trata.
++     Si se ha llegado aquí por la dirección, no hay a quién decírselo. */
++  function apuntarEscucha() {
++    try { (window.Puente || window.opener.Puente).ayuda('estructuras_oir'); } catch (e) { /* sin práctica detrás */ }
++  }
++
+   function tocar(p, boton) {
+     if (sonando === boton) { parar(); return; }
+     parar();
++    apuntarEscucha();
+     const items = p.bajos.map((b, i) => ({
+       notas: conBajoDoblado(Teoria.nota(b), p.voces[i].map(x => Teoria.nota(x))),
+       segundos: SEG_POR_NEGRA * p.dur[i]
+diff --git a/js/puente.js b/js/puente.js
+new file mode 100644
+index 0000000..217ec89
+--- /dev/null
++++ b/js/puente.js
+@@ -0,0 +1,182 @@
++/* =====================================================================
++   puente.js — Entrar con la cuenta del centro y que lo hecho se guarde solo.
++
++   Es lo único de Armonizar que habla con la pieza común del registro, que vive en otro
++   repositorio (`djvgon/puente-de-mando`, carpeta `pieza/`, con su LEEME.md). La pieza no
++   sabe nada de armonía; este archivo sabe qué hay que contarle de una ficha.
++
++   Tres reglas:
++     · LA PRÁCTICA NO SE ESTROPEA NUNCA. Si la pieza no carga o falla, se practica igual,
++       sin guardar y diciéndolo. Ninguna función de aquí lanza un error ni hace esperar,
++       salvo `preparar`, que tiene un tope.
++     · NUNCA UN NOMBRE NI UN CORREO. La actividad viaja con el código de cada alumno, y
++       quién es lo sabe solo la base de datos.
++     · POR DÓNDE VA LA FICHA LO GUARDA ARMONIZAR (`armonizar.ficha`), no la pieza. Aquí solo
++       se sabe cuál es la pasada: su identificador, que se guarda junto a la ficha.
++
++   Uso:
++     await Puente.preparar({ repartida })   · antes de leer la dirección de la página
++     Puente.abrir({ … })                    · empieza una pasada
++     Puente.retomar(id, { … })              · tras recargar; false si no se puede seguir
++     Puente.foto / suceso / terminar        · cada Comprobar, cada ayuda o escucha, el final
++     Puente.liston()                        · el mínimo del alumno; null si no tiene o no se sabe
++   ===================================================================== */
++
++window.Puente = (() => {
++
++  // La misma web que Armonizar: djvgon.github.io/puente-de-mando. El número es la versión.
++  const PIEZA = new URL('../puente-de-mando/pieza/1.0.0/puente.js', location.href).href;
++  const ESPERA_MS = 8000;
++
++  let puente = null;       // la pieza, o null si no ha cargado
++  let abrirla = null;      // cómo se abre la pasada de ahora: en la práctica libre, al primer uso
++  let pasada = null;       // la pasada en curso
++  let ficha = null;        // de qué ficha es, para pedir su listón
++  let minimo;              // el listón: sin definir mientras no se sabe; null si no tiene
++  let ejercicio = null;    // el ejercicio que hay delante, contando desde 1
++  let controles = null;    // los que tenía puestos al empezar, mientras no se hayan apuntado
++
++  // Una ficha que se sigue sin cuenta: hay pasada, pero no lleva a ninguna parte
++  const SIN_CUENTA = { id: null, foto() {}, suceso() {}, terminar: () => ({ guardada: false }) };
++
++  const caja = id => document.getElementById(id);
++  const segundos = () => { try { return Registro.resumen().segundos; } catch (e) { return 0; } };
++
++  function recuadro(texto, boton, alPulsar) {
++    const c = caja('puente-aviso');
++    if (!c) return;
++    c.textContent = '';
++    c.hidden = !texto;
++    if (!texto) return;
++    const p = document.createElement('p'); p.textContent = texto; c.appendChild(p);
++    if (!boton) return;
++    const b = document.createElement('button');
++    b.type = 'button'; b.textContent = boton; b.addEventListener('click', alPulsar);
++    c.appendChild(b);
++  }
++
++  /* Carga la pieza y, si la ficha es repartida, espera a que el alumno entre. Hasta que
++     vuelve no se puede leer la dirección de la página: al venir de Google, la ficha que
++     llevaba la repone la pieza. */
++  async function preparar({ repartida }) {
++    // El nombre que guardaba el informe de antes: ya no hace falta, y el ordenador puede ser compartido
++    try { localStorage.removeItem('armonizar.alumno'); } catch (e) { /* sin almacenamiento */ }
++    document.body.classList.add('sin-entrar');
++    recuadro('Un momento…');
++    try {
++      const { crearPuente } = await Promise.race([import(PIEZA),
++        new Promise((_, mal) => setTimeout(() => mal(new Error('tarda demasiado')), ESPERA_MS))]);
++      puente = await crearPuente({ aplicacion: 'armonizar', version: Version.propia || 'sin-version', formatos: { foto: 1 } });
++    } catch (e) { console.error('Puente:', e); puente = null; }
++    recuadro('');
++    if (!puente) {
++      recuadro('Ahora mismo no se puede entrar con tu cuenta: lo que practiques no se guarda.',
++        'Volver a intentarlo', () => location.reload());
++    } else {
++      puente.ponerBarra(caja('puente-barra'));
++      if (repartida()) await puente.ponerPuerta(caja('puente-puerta'));
++      puente.alCambiar(haCambiado);
++    }
++    document.body.classList.remove('sin-entrar');
++  }
++
++  /* Ha entrado o ha salido alguien con la página abierta. Lo de una persona no se queda
++     delante de otra: se recarga, y la recarga ya decide (la puerta, o una ficha nueva). */
++  function haCambiado(e) {
++    const por = pasada && pasada.id ? pasada.impedimento : null;
++    if (por === 'nadie_dentro' || por === 'otra_persona') { location.reload(); return; }
++    /* Al revés no se recarga: la entrada puede volver sola a mitad de una ficha empezada sin
++       cuenta, y se llevaría por delante lo hecho. Se dice, y decide el alumno. */
++    if (pasada && !pasada.id && e.alumno) {
++      recuadro('Ya has entrado, pero esto lo empezaste sin tu cuenta y no se guarda.',
++        'Empezar de nuevo y guardarlo', () => location.reload());
++    }
++  }
++
++  const deAhora = () => {
++    if (!pasada && abrirla) { pasada = abrirla(); abrirla = null; anunciar(); }
++    return pasada;
++  };
++
++  // Con qué controles de escucha empieza el ejercicio que hay delante
++  function anunciar() {
++    if (!pasada || !controles) return;
++    const c = controles;
++    controles = null;
++    suceso('ejercicio', { controles: c });
++  }
++
++  /* datos: { tipo:'ficha'|'ejercicio', repartida, modo, titulo, lecciones, filtro, fragmentos }
++     `modo` es el de dentro ('cifrar'); el nombre que lee el profesor lo pone Envio. */
++  function abrir(datos) {
++    pasada = null; abrirla = null; ejercicio = null; controles = null; ficha = null;
++    if (!puente) return;
++    const d = Object.assign({}, datos, { modo: Envio.nombreDeModo(datos.modo) });
++    abrirla = () => puente.abrirFicha(d);
++    /* Un ejercicio suelto se abre al primer uso: en la práctica libre se pasa por muchos sin
++       hacerlos, y cada uno dejaría una pasada vacía en la vista del profesor. */
++    if (d.tipo === 'ficha') { ficha = d; deAhora(); pedirListon(); }
++  }
++
++  /* Lo tiene el profesor en su hoja, por curso, modo y tema; aquí no hay ninguna copia. Con
++     varios temas mezclados vale el general. Si no hay conexión, se vuelve a pedir en el
++     ejercicio siguiente. */
++  function pedirListon() {
++    if (!puente || !ficha || minimo !== undefined) return;
++    puente.liston(ficha.modo, ficha.lecciones.length === 1 ? ficha.lecciones[0] : null)
++      .then(x => { minimo = x; }, () => {});
++  }
++
++  /* ¿Se puede seguir con la ficha guardada en este aparato? No, si es de otra persona o si se
++     empezó sin cuenta y ahora hay un alumno dentro: entonces se empieza otra. */
++  function retomar(id, datos, donde) {
++    if (!id) {
++      if (puente && puente.estado.alumno) return false;
++      pasada = SIN_CUENTA; abrirla = null;
++      return true;
++    }
++    const vuelta = puente ? puente.retomarFicha(id, donde) : null;
++    if (!vuelta) return false;
++    pasada = vuelta; abrirla = null;
++    ficha = Object.assign({}, datos, { modo: Envio.nombreDeModo(datos.modo) });
++    pedirListon();
++    return true;
++  }
++
++  function suceso(tipo, datos) {
++    if (!deAhora()) return;
++    pasada.suceso(tipo, { ejercicio, segundos: segundos(), datos: datos || {} });
++  }
++
++  return {
++    preparar, abrir, retomar, suceso,
++    id: () => (pasada && pasada.id) || null,
++    guardada: () => !!(pasada && pasada.id),
++
++    // Qué pasa con lo que se acaba de terminar, para la pantalla final
++    comoQueda() {
++      if (pasada && pasada.id) return 'Se guarda sola: no tienes que enviar nada.';
++      if (puente && puente.estado.profesor) return 'Has entrado como profesor: esta práctica no se guarda.';
++      return 'Esta práctica no se guarda, porque la empezaste sin entrar con tu cuenta.';
++    },
++    liston: () => (typeof minimo === 'number' ? minimo : null),
++
++    // Un ejercicio delante, con los controles de escucha que tiene puestos al empezar
++    presentar(k, puestos) { ejercicio = k; controles = puestos; anunciar(); pedirListon(); },
++    foto(aciertos, total, datos) {
++      if (deAhora()) pasada.foto({ ejercicio, segundos: segundos(), aciertos, total, datos });
++    },
++    ayuda: cual => suceso('ayuda', { cual }),
++    escucha: (cual, instrumento) => suceso('escucha', instrumento ? { cual, instrumento } : { cual }),
++    control: (cual, valor) => suceso('control', { cual, valor }),
++    solucion: () => suceso('solucion'),
++
++    // Los valores de la fila, los mismos que rellenaban el formulario. `r` es Registro.resumen()
++    terminar(r) {
++      if (!r || !r.completa || !deAhora()) return;
++      const x = pasada.terminar({ valores: Envio.valores(r) });
++      ejercicio = null;
++      if (!x.guardada && pasada.id && x.por !== 'ficha_terminada') puente.apuntarError('terminar: ' + x.por);
++    }
++  };
++})();
+diff --git a/js/registro.js b/js/registro.js
+index 7e7e030..ce5316f 100644
+--- a/js/registro.js
++++ b/js/registro.js
+@@ -7,8 +7,8 @@
+    NOTA, que es lo que permite después saber en qué contenidos falla: no basta
+    con contar los fallos, hace falta saber cuántas veces apareció cada cosa.
+ 
+-   Nada de esto sale del navegador por su cuenta. El módulo solo mide y arma el
+-   informe; enviarlo es decisión del alumno, al terminar.
++   El módulo solo mide y arma el resumen. De guardarlo en la cuenta del alumno, si ha
++   entrado, se ocupa `puente.js`.
+ 
+    El reloj cuenta TIEMPO DE TRABAJO: se para cuando la pestaña queda en segundo
+    plano, para no medir el rato que el móvil estuvo en el bolsillo.
+@@ -19,7 +19,7 @@
+      Registro.anotarCorreccion(ej, estado)      · en cada corrección
+      Registro.cerrarEjercicio()
+      Registro.resumen()                         · {…} con todo
+-     Registro.informeTexto() / Registro.detalleCSV()
++     Registro.contenidosCompactos() / Registro.codigo()
+    ===================================================================== */
+ 
+ const Registro = (() => {
+@@ -27,6 +27,7 @@ const Registro = (() => {
+   const CLAVE = 'armonizar.practica';
+   let p = null;            // práctica en curso
+   let ej = null;           // ejercicio en curso
++  let aMedias = null;      // el que estaba a medias al recargar, con su primer intento
+   let reloj = null;
+ 
+   /* ---------- Reloj de trabajo ---------- */
+@@ -154,6 +155,14 @@ const Registro = (() => {
+   function iniciarEjercicio(e, k) {
+     cerrarEjercicio();
+     reloj = nuevoReloj();
++    const m = aMedias;
++    aMedias = null;
++    if (m && m.k === (k || 0) + 1 && m.id === (e.id || '')) {
++      reloj.ms = m.ms || 0;
++      delete m.ms;
++      ej = m;
++      return;
++    }
+     ej = {
+       k: (k || 0) + 1,
+       id: e.id || '',
+@@ -177,6 +186,9 @@ const Registro = (() => {
+     guardar();
+   }
+ 
++  // Cuántas veces se ha comprobado ya el ejercicio en curso, y cómo salió la primera
++  const enCurso = () => ({ intentos: ej ? ej.intentos : 0, primero: ej ? ej.primero : null });
++
+   /* Se llama en CADA corrección. La primera es la que cuenta para la nota; las
+      siguientes solo dicen si el alumno arregló sus errores. */
+   function anotarCorreccion(e, estado) {
+@@ -276,8 +288,6 @@ const Registro = (() => {
+     guardar();
+   }
+ 
+-  const fijarAlumno = nombre => { if (p) { p.alumno = String(nombre || '').trim().slice(0, 80); guardar(); } };
+-
+   /* ---------- Resumen ---------- */
+   function resumen() {
+     if (!p) return null;
+@@ -331,7 +341,7 @@ const Registro = (() => {
+     return [...m.values()].sort((a, b) => (b.fallos - a.fallos) || (b.veces - a.veces));
+   }
+ 
+-  /* Los contenidos de la práctica en una línea, para el formulario del profesor:
++  /* Los contenidos de la práctica en una línea, para la hoja del profesor:
+      TODOS los acordes que salieron, con fallos y apariciones, no solo los fallados.
+      Sin el denominador no se pueden sumar prácticas: «el V/V se falló 12 veces» no
+      dice nada si no se sabe si salió 15 veces o 200. Formato «acorde=fallos/veces»,
+@@ -342,29 +352,6 @@ const Registro = (() => {
+ 
+   const mmss = s => (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s');
+ 
+-  /* Informe en texto: lo que el alumno copia y pega en la tarea de Classroom,
+-     donde ya está identificado. Compacto, legible y con un código al final que
+-     permite volcarlo a una hoja de cálculo sin transcribirlo a mano. */
+-  function informeTexto() {
+-    const r = resumen();
+-    if (!r) return '';
+-    const l = [];
+-    l.push('PRÁCTICA ARMÓNICA — informe');
+-    if (r.alumno) l.push('Alumno: ' + r.alumno);
+-    l.push('Práctica: ' + (r.titulo || '(sin título)'));
+-    l.push('Fecha: ' + new Date(r.fecha).toLocaleString('es-ES'));
+-    l.push('Ejercicios: ' + r.hechos + ' de ' + r.previstos + (r.completa ? '' : ' (INCOMPLETA)'));
+-    l.push('NOTA (primer intento): ' + r.nota10.toString().replace('.', ',') + ' sobre 10');
+-    l.push('Aciertos al primer intento: ' + r.aciertosPrimero + ' de ' + r.notas + ' (' + r.pctPrimero + ' %)');
+-    l.push('Aciertos tras corregir: ' + r.aciertosFinal + ' de ' + r.notas + ' (' + r.pctFinal + ' %)');
+-    l.push('Tiempo de trabajo: ' + mmss(r.segundos));
+-    const cont = porContenido().filter(x => x.fallos);
+-    if (cont.length) l.push('Más fallado: ' + cont.slice(0, 5).map(x => x.acorde + ' (' + x.fallos + '/' + x.veces + ')').join(', '));
+-    l.push('');
+-    l.push('CÓDIGO: ' + codigo(r));
+-    return l.join('\n');
+-  }
+-
+   // Fecha y hora LOCALES en formato fijo: la hora que el alumno vio en su reloj
+   function fechaLocal(iso) {
+     const d = new Date(iso), z = n => String(n).padStart(2, '0');
+@@ -386,16 +373,8 @@ const Registro = (() => {
+     ].join(';');
+   }
+ 
+-  // Detalle nota a nota, para el análisis fino
+-  function detalleCSV() {
+-    if (!p) return '';
+-    const cab = 'ejercicio;leccion;modo;tonalidad;nota;gradoBajo;acorde;funcion;papel;contenido;bien;falla';
+-    return [cab].concat(p.notas.map(x => [x.ej, x.leccion, x.modo, x.tonalidad, x.nota, x.gradoBajo, x.acorde, x.funcion, x.papel, x.contenido, x.bien, x.falla].join(';'))).join('\n');
+-  }
+-
+   /* ---------- Copia de seguridad en el navegador ----------
+-     Si el alumno cierra la pestaña antes de enviar, la práctica no se pierde: al
+-     volver, la aplicación puede ofrecerle enviarla. */
++     Si el alumno cierra la pestaña a media ficha, no la pierde: al volver, la retoma. */
+   /* Al guardar hay que consolidar el reloj: mientras corre, el tiempo vivido está en
+      `desde` (una marca de hora de ESTA sesión), no en `ms`. Si se guardara tal cual, al
+      reanudar en otra sesión esa marca no valdría nada y el tiempo trabajado se perdería. */
+@@ -403,9 +382,15 @@ const Registro = (() => {
+     if (!p) return null;
+     const r = p.reloj;
+     const ms = r ? r.ms + (r.desde !== null ? Date.now() - r.desde : 0) : 0;
+-    return Object.assign({}, p, { reloj: { ms, desde: null } });
++    /* El ejercicio a medias viaja también, si ya se comprobó alguna vez: su primer intento es
++       el que cuenta, y una recarga no puede borrarlo (Diego, 21/12/2026). */
++    const a = ej && ej.intentos ? Object.assign({}, ej, { ms: reloj.ms + (reloj.desde !== null ? Date.now() - reloj.desde : 0) }) : null;
++    return Object.assign({}, p, { reloj: { ms, desde: null }, aMedias: a || aMedias });
+   }
++  /* Solo se guarda lo que luego se puede retomar: las fichas de la pantalla principal. Un
++     ejercicio suelto o una ficha de contrapunto pisarían la que hubiera a medias. */
+   function guardar() {
++    if (!p || p.tipo !== 'ficha' || p.modo === 'contrapunto') return;
+     try { const s = instantanea(); if (s) localStorage.setItem(CLAVE, JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ }
+   }
+   function recuperar() {
+@@ -414,15 +399,17 @@ const Registro = (() => {
+ 
+   /* Retoma una práctica guardada (el alumno cerró la pestaña a media ficha).
+      Dos cuidados: el reloj guardado trae un «desde» de otra sesión, que hay que
+-     descartar para no contar como trabajo el rato que estuvo cerrada; y el detalle
+-     del ejercicio que quedó a medias se tira, porque ese ejercicio se repite entero
+-     y si no se contaría dos veces. */
++     descartar para no contar como trabajo el rato que estuvo cerrada; y del ejercicio que
++     quedó a medias se conserva el primer intento, con su detalle, si llegó a comprobarlo:
++     se sigue contando desde ahí, y lo que haga ahora ya es el segundo. */
+   function restaurar(guardada) {
+     if (!guardada || !guardada.ejercicios) return null;
+     p = guardada;
+     p.reloj = { ms: (p.reloj && p.reloj.ms) || 0, desde: document.hidden ? null : Date.now() };
+     const hechos = p.ejercicios.length;
+-    p.notas = (p.notas || []).filter(x => x.ej <= hechos);
++    aMedias = p.aMedias || null;
++    delete p.aMedias;
++    p.notas = (p.notas || []).filter(x => x.ej <= hechos || (aMedias && x.ej === aMedias.k));
+     ej = null; reloj = null;
+     guardar();
+     return p;
+@@ -573,6 +560,6 @@ const Registro = (() => {
+ 
+   return { formulasDe, formulasFalladas, contexto,
+     iniciarPractica, iniciarEjercicio, cerrarEjercicio, anotarCorreccion,
+-    iniciarUnidad, anotarUnidad, fijarAlumno,
+-    resumen, porContenido, contenidosCompactos, porContenidoCurso, contenidosCurso, informeTexto, detalleCSV, codigo, recuperar, restaurar, olvidar, mmss, fechaLocal };
++    iniciarUnidad, anotarUnidad, enCurso,
++    resumen, porContenido, contenidosCompactos, porContenidoCurso, contenidosCurso, codigo, recuperar, restaurar, olvidar, mmss, fechaLocal };
+ })();
+diff --git a/js/version.js b/js/version.js
+index 11d3f45..1b6df67 100644
+--- a/js/version.js
++++ b/js/version.js
+@@ -65,6 +65,9 @@ const Version = (() => {
+ 
+   function saltar() {
+     if (!nueva || !(nueva > propia) || recienSaltado()) return false;
++    /* Al volver de entrar con Google, la ficha no está en la dirección hasta que `puente.js`
++       la repone: saltar en ese momento la perdería. */
++    if (/[?&](code|error)=/.test(location.search || '')) return false;
+     location.replace(location.pathname + '?r=' + sello + (location.hash || ''));
+     return true;
+   }

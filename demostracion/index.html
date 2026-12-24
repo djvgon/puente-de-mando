@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Demostración del registro</title>
+<style>
+  body { margin: 0; font: 1.125rem/1.5 system-ui, sans-serif; color: #1d2530; background: #f4f5f7; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  section { margin-top: 1.2rem; padding: 1.2rem; background: #fff; border: 1px solid #d5d9e0; border-radius: .5rem; }
+  button { font: inherit; padding: .55rem 1rem; border: 1px solid #1f4e9c; border-radius: .4rem; background: #fff; color: #1f4e9c; cursor: pointer; }
+  button.principal { background: #1f4e9c; color: #fff; } button:disabled { opacity: .5; }
+  fieldset { border: 0; padding: 0; margin: 0 0 .8rem; } label { margin-right: 1rem; white-space: nowrap; }
+  .bien { color: #17683a; } .fallo { color: #a3261c; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; } td, th { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #e3e6eb; }
+  .ancha { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <div id="barra"></div>
+  <h1>Demostración del registro</h1>
+  <p>Una ficha de mentira para probar que se entra y que todo se guarda solo. Solo la usa el profesor.</p>
+  <div id="puerta"></div>
+  <section id="ficha" hidden></section>
+  <section>
+    <h2>Lo que ha llegado a la base de datos</h2>
+    <p><button id="mirar" type="button">Mirar ahora</button></p>
+    <div id="guardado" class="ancha"></div>
+  </section>
+</main>
+<script type="module" src="demostracion.js"></script>
+</body>
+</html>

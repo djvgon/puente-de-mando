@@ -1,0 +1,52 @@
+name: Comprobaciones
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  permisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: base-de-datos/pruebas/levantar.sh
+      - run: base-de-datos/pruebas/levantar.sh base-de-datos/pruebas/profesor.test.mjs
+      - run: base-de-datos/pruebas/levantar.sh puente/pruebas/puente.test.mjs
+  pieza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g playwright@1.63.0 && playwright install --with-deps ${{ matrix.navegador }}
+      - run: base-de-datos/pruebas/levantar.sh pieza/pruebas/pieza.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
+  profesor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g playwright@1.63.0 && playwright install --with-deps ${{ matrix.navegador }}
+      - run: base-de-datos/pruebas/levantar.sh profesor/pruebas/profesor.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
+  armonizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g playwright@1.63.0 && playwright install --with-deps ${{ matrix.navegador }}
+      - run: ARMONIZAR="$(armonizar/pruebas/preparar.sh)" base-de-datos/pruebas/levantar.sh armonizar/pruebas/armonizar.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
