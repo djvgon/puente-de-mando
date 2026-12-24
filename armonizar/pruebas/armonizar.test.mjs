@@ -78,6 +78,12 @@ async function responder(p, { bien = true } = {}) {
 const cargarBanco = (p) => p.evaluate(async () => { globalThis.BANCO = Banco.leerArchivo(await (await fetch("banco.json")).json()); });
 const seguir = (p) => p.locator("#btn-ficha-sig").click();
 
+// El renglón de la pantalla final dice lo que de verdad ha pasado, y cambia solo.
+const GUARDADA = "Guardada: no tienes que enviar nada.";
+const renglon = (p) => p.locator("[data-como-queda]");
+const dice = (p, texto) => renglon(p).getByText(texto, { exact: true }).waitFor();
+const acabar = async (p) => { for (let k = 0; k < 2; k++) { await comprobar(p); await seguir(p); } await p.getByText(/Nota:/).waitFor(); };
+
 const acreditaciones = {};
 async function mirar(alias, ruta) {
   acreditaciones[alias] ??= fetch(`${ENTRADA}/token?grant_type=password`, { method: "POST", headers: { "content-type": "application/json", ...(LLAVE && { apikey: LLAVE }) },
@@ -105,7 +111,7 @@ test("una ficha entera: puerta, intentos, listón, y los valores de la fila", as
   await responder(p); await comprobar(p); await seguir(p);
   await responder(p); await comprobar(p); await seguir(p);
   await p.getByText("Ficha superada").waitFor();
-  await p.getByText("Se guarda sola: no tienes que enviar nada.").waitFor();
+  await p.getByText(GUARDADA).waitFor();
   assert.equal(await p.getByText(/enviar(la)? al profesor/i).count(), 0);
   await alDia(p); await captura(p, "final");
   const g = await pasada("ana", await guardada(p));
@@ -172,10 +178,44 @@ test("sin conexión a mitad de ficha: llega entera al volver", async () => {
   await c.setOffline(true);
   await responder(p); await comprobar(p); await seguir(p); await comprobar(p); await seguir(p);
   await p.locator("#puente-barra").getByText(/Sin conexión/).waitFor();
-  await c.setOffline(false); await alDia(p);
+  await dice(p, "Sin conexión: se enviará cuando vuelvas a abrir Armonizar en este mismo aparato.");
+  await c.setOffline(false); await alDia(p); await dice(p, GUARDADA);
   const g = await pasada("ana", await guardada(p));
   assert.deepEqual(fotos(g), [[1, 1, true], [2, 1, false]]);
   assert.ok(g.terminada_en); await cuadra(g);
+});
+
+test("la pantalla final no dice «Guardada» hasta que la ficha ha llegado", async () => {
+  const p = await dentroDe(await aparato(), "ana", "index.html" + ficha(TEMA5)), id = await guardada(p); await alDia(p);
+  let soltar; const retenido = new Promise((f) => { soltar = f; });
+  s.averia = ({ ruta }) => (ruta.startsWith("/rest/") ? retenido.then(() => null) : null);
+  await acabar(p);
+  await dice(p, "Guardando… No cierres todavía.");
+  assert.ok(!(await pasada("ana", id)).terminada_en);
+  soltar(); await dice(p, GUARDADA);
+  assert.ok((await pasada("ana", id)).terminada_en);
+});
+
+test("la misma ficha terminada en dos pestañas: la segunda dice que lo suyo no se ha guardado", async () => {
+  const c = await aparato(), p = await dentroDe(c, "ana", "index.html" + ficha(TEMA5));
+  await comprobar(p); await alDia(p);
+  const q = await abrir(c, "index.html" + ficha(TEMA5)); await lista(q);
+  assert.equal(await guardada(q), await guardada(p));
+  await seguir(p); await comprobar(p); await seguir(p); await dice(p, GUARDADA);
+  await acabar(q);
+  await dice(q, "Esta ficha ya la terminaste en otra pestaña: lo de esta no se ha guardado.");
+});
+
+test("si la base de datos rechaza la ficha o la sesión ha caducado, la pantalla final manda al aviso de arriba", async () => {
+  for (const averia of [
+    ({ ruta }) => (/terminar_pasada/.test(ruta) ? { estado: 400, texto: JSON.stringify({ code: "P0001", details: "inventado", message: "no" }) } : null),
+    ({ ruta }) => (ruta.startsWith("/rest/") ? { estado: 401, texto: JSON.stringify({ code: "PGRST303", message: "JWT expired" }) }
+      : /token/.test(ruta) ? { estado: 400, texto: JSON.stringify({ error_code: "refresh_token_not_found", msg: "no" }) } : null)]) {
+    const p = await dentroDe(await aparato(), "blas", "index.html" + ficha(TEMA5)); await alDia(p);
+    s.averia = averia;
+    await acabar(p); await dice(p, "Todavía no está guardada: mira el aviso de arriba.");
+    s.averia = () => null;
+  }
 });
 
 test("si la pieza no carga, o la entrada falla, se practica sin guardar y se dice", async () => {
@@ -271,7 +311,7 @@ test("Contrapunto: título con su código, solución solo tras comprobar, y la n
     await p.locator("#otra").click();
   }
   await p.getByText("Ficha terminada").waitFor();
-  await p.getByText("Se guarda sola").waitFor(); await alDia(p); await captura(p, "contrapunto-final");
+  await p.getByText(GUARDADA).waitFor(); await alDia(p); await captura(p, "contrapunto-final");
   const g = await ultima("ana", "modo=eq.Contrapunto");
   assert.match(g.titulo, /^Co-2 · Contrapunto · 2 ejercicios · \w{4}$/);
   assert.deepEqual([g.lecciones, g.modo, g.valores.PRACTICA, g.valores.TOTAL], [["Co-2"], "Contrapunto", g.titulo, 2]);
@@ -283,12 +323,15 @@ test("Contrapunto: título con su código, solución solo tras comprobar, y la n
 });
 
 // Los retardos se repartieron como Co-1 hasta que Diego numeró las lecciones de Contrapunto.
-for (const ejercicio of ["celula", "cadena"]) {
-  test(`un enlace de Contrapunto repartido antes (${ejercicio}) sigue abriendo Retardos, y se guarda como Co-2`, async () => {
-    const p = await dentroDe(await aparato(), "ana", "contrapunto.html" + ficha({ ...RETARDOS, leccion: "Co-1", ejercicio, titulo: `Enlace antiguo ${ejercicio}` }));
+// El título llega a la hoja: ha de quedar un solo código, también si ya traía el viejo.
+for (const [ejercicio, titulo, queda] of [["celula", "Enlace antiguo", "Co-2 · Enlace antiguo"], ["cadena", "Enlace antiguo", "Co-2 · Enlace antiguo"],
+  ["celula", "Co-1 · Retardos en casa", "Co-2 · Retardos en casa"]]) {
+  test(`un enlace de Contrapunto repartido antes (${ejercicio}, «${titulo}») sigue abriendo Retardos, y se guarda como Co-2`, async () => {
+    const p = await dentroDe(await aparato(), "ana", "contrapunto.html" + ficha({ ...RETARDOS, leccion: "Co-1", ejercicio, titulo }));
+    const id = await p.evaluate(() => Puente.id() ?? null);
     await comprobar(p); await alDia(p);
-    const g = await ultima("ana", "modo=eq.Contrapunto");
-    assert.deepEqual([g.titulo, g.lecciones, g.repartida], [`Co-2 · Enlace antiguo ${ejercicio}`, ["Co-2"], true]);
+    const g = await pasada("ana", id);
+    assert.deepEqual([g.titulo, g.lecciones, g.repartida], [queda, ["Co-2"], true]);
     assert.deepEqual(p.fallos, []);
   });
 }
@@ -303,7 +346,7 @@ test("la práctica libre: el visitante ve el aviso; al alumno se le guarda como 
   const antes = (await mirar("cloe", "pasadas?select=id&tipo=eq.ejercicio")).length;
   await boton(p, "Otro ejercicio").click(); await boton(p, "Otro ejercicio").click();
   await comprobar(p); await boton(p, "Ver la solución").click();
-  await p.getByText("Se guarda sola").waitFor(); await alDia(p);
+  await p.getByText(GUARDADA).waitFor(); await alDia(p);
   assert.equal((await mirar("cloe", "pasadas?select=id&tipo=eq.ejercicio")).length, antes + 1, "pasar de largo no deja pasadas vacías");
   const g = await ultima("cloe", "tipo=eq.ejercicio");
   assert.deepEqual([g.tipo, g.repartida, g.lecciones, !!g.terminada_en], ["ejercicio", false, [], true]);

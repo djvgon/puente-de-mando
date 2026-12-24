@@ -5,9 +5,10 @@ Para quien lleva `djvgon/armonizar`. El cambio ya está escrito y probado sobre 
 haya cambiado desde entonces y probarlo. Si prefieres escribirlo a tu manera, vale igual mientras cumpla el
 apartado «Qué tiene que pasar».
 
-**Si ya aplicaste el parche anterior** (el del 22-XII, sobre `94ab2ae`), no empieces de nuevo. Lo que cambia en este:
-encaja con tu `714f9f5`; ya no trae el arreglo de `estado.tocadas`, que está publicado; y Retardos es la `Co-2`, que
-según tu asunto 14 ya tienes hecho en tu copia. Te sirve para comparar.
+**Este es el único enganche** (24 de diciembre de 2026). Une los dos que había: parte del que preparó el colaborador
+de Armonizar y sustituye al de las propuestas 4 y 8. Desde ese día el enganche lo lleva el coordinador, por decisión
+de Diego. Respecto al del colaborador solo cambian dos cosas: las marcas de versión se quedan como en la publicada, y
+la fila de `BITACORA.md` dice `Co-2`.
 
 **No lo publiques hasta que Diego te diga el día.** La pieza común apunta todavía al proyecto de pruebas: si
 Armonizar sale antes, los alumnos de verdad encontrarían una puerta por la que no pueden pasar. Trabaja en una
@@ -24,13 +25,14 @@ git rm envio.json
 ```
 
 Si esta carpeta no aparece en `puente-de-mando`, es que la propuesta aún no está unida: `git switch
-claude/project-thread-ni8dhf`.
+claude/project-thread-w6wv9l`.
 
-Después, lo que es tuyo y el parche no toca:
+Después, lo que el parche deja para el día de publicar:
 
-1. Pon la marca de versión nueva donde siempre. El parche añade `js/puente.js?v=20261222-1145` en `index.html` y
-   en `contrapunto.html`: cámbiala con las demás.
-2. Actualiza `BITACORA.md` y `ESPECIFICACION.md`, que todavía describen el envío por formulario y `envio.json`.
+1. La marca de versión nueva, con la hora de ese momento, en las diez páginas que la llevan. El parche deja
+   `20261222-1145`, también en la línea que añade para `js/puente.js`: si no se cambia, las páginas abiertas no se
+   actualizan.
+2. En `BITACORA.md`, poner esa marca donde dice `PENDIENTE-DE-FECHA` y quitar el «NO PUBLICAR».
 
 ## Qué cambia, archivo por archivo
 
@@ -38,19 +40,21 @@ Después, lo que es tuyo y el parche no toca:
 |---|---|
 | `js/puente.js` | **Nuevo.** Lo único que habla con la pieza común. Su cabecera explica cómo se usa |
 | `js/app.js` | Espera a la cuenta antes de leer la dirección; abre, retoma y termina la pasada; manda la foto de cada «Comprobar»; pantalla final sin envío |
-| `js/contrapunto.js` | Lo mismo en su pantalla. Título que empieza por el código de su lección, `Co-2`. «Ver la solución», solo tras el primer «Comprobar». La práctica libre también se registra, como ejercicios sueltos |
+| `js/contrapunto.js` | Lo mismo en su pantalla. Título que empieza por el código de su lección, `Co-2`. Los enlaces repartidos como `Co-1` se leen como `Co-2`, también en el título. «Ver la solución», solo tras el primer «Comprobar». La práctica libre también se registra, como ejercicios sueltos |
 | `js/registro.js` | Conserva el ejercicio a medias, con su primer intento. Fuera el nombre del alumno, el informe para copiar y el CSV |
 | `js/envio.js` | Se queda en `nombreDeModo` y `valores`, con el nombre vacío en `ALUMNO` y en `CODIGO` |
 | `envio.json` | Se borra: ya no hay formulario, y los listones los da la pieza |
 | `js/version.js` | No salta a la versión nueva mientras la dirección trae la vuelta de Google |
-| `js/banco.js` | `codigoDeFicha` pasa aquí, porque ahora lo usan las dos pantallas. Retardos es la `Co-2`, y los enlaces repartidos como `Co-1` se leen como `Co-2` |
+| `js/banco.js` | `codigoDeFicha` pasa aquí, porque ahora lo usan las dos pantallas. Retardos es la `Co-2` |
 | `js/estructuras.js`, `js/cifrados.js` | Lo que se oye en las ventanas de ayuda se apunta en la práctica que las abrió |
 | `index.html`, `contrapunto.html`, `css/estilo.css` | El sitio de la barra, de la puerta y de los avisos |
+| `BITACORA.md`, `ESPECIFICACION.md` | La fila de esta entrega y la decisión 274 |
 | `configurar.html`, `js/configurador.js` | Fuera la plantilla del formulario y la descarga de `envio.json`. Las fichas de Contrapunto salen como `Co-2`. Siguen las direcciones de la hoja y del cuaderno |
 
 **Las lecciones de Contrapunto** (decisión 29 de Diego, 23 de diciembre de 2026): `Co-1` es «Terceras y sextas», que
 todavía no tiene ejercicios, y `Co-2` es «Retardos». Un enlace antiguo se reconoce por su ejercicio: con `Co-1` y
-`celula` o `cadena`, es de Retardos. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `ejercicio`.
+`celula` o `cadena`, es de Retardos. Si su título empezaba por `Co-1`, pasa a empezar por `Co-2`: a la hoja llega un
+solo código. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `ejercicio`.
 
 ## Qué tiene que pasar
 
@@ -91,10 +95,16 @@ todavía no tiene ejercicios, y `Co-2` es «Retardos». Un enlace antiguo se rec
 | Enunciado | Se guarda sola. Contará como entregada cuando termines los N ejercicios. |
 | Llega al mínimo | ¡Ficha superada! |
 | No llega | Para que cuente hay que llegar al 9. Al repetirla salen fragmentos nuevos y cuenta tu mejor intento. |
-| Debajo de la nota | Se guarda sola: no tienes que enviar nada. |
+| Debajo de la nota, cuando ha llegado | Guardada: no tienes que enviar nada. |
+| Mientras se envía | Guardando… No cierres todavía. |
+| Sin conexión | Sin conexión: se enviará cuando vuelvas a abrir Armonizar en este mismo aparato. |
+| Terminada antes en otra pestaña | Esta ficha ya la terminaste en otra pestaña: lo de esta no se ha guardado. |
+| Otra causa: la sesión ha caducado, algo se ha rechazado | Todavía no está guardada: mira el aviso de arriba. |
 | Ha entrado un profesor | Has entrado como profesor: esta práctica no se guarda. |
 | Se empezó sin cuenta | Esta práctica no se guarda, porque la empezaste sin entrar con tu cuenta. |
 | Contrapunto, sin comprobar todo | Has comprobado X de N: para que cuente como terminada hay que comprobarlos todos. |
+
+El texto de debajo de la nota cambia solo mientras se envía: nunca dice «Guardada» antes de que lo esté.
 
 El aviso a quien entra con una cuenta que no está en la lista también está aprobado. Lo enseña la barra de la pieza
 común, así que en Armonizar no hay que escribirlo ni cambiarlo:
@@ -110,7 +120,7 @@ Con Docker y Playwright, desde la carpeta `puente-de-mando`, contra tu propia ca
 ARMONIZAR=../armonizar base-de-datos/pruebas/levantar.sh armonizar/pruebas/armonizar.test.mjs
 ```
 
-Levanta una copia local de la base de datos con alumnos inventados y hace 20 comprobaciones en un navegador.
+Levanta una copia local de la base de datos con alumnos inventados y hace 24 comprobaciones en un navegador.
 Para probar el parche tal como está aquí, `ARMONIZAR=$(armonizar/pruebas/preparar.sh)`.
 
 Con Google de verdad solo se puede probar en una dirección publicada que esté admitida en Supabase. De la de
@@ -121,8 +131,11 @@ Armonizar se encarga Diego.
 1. Diego confirma que la pieza apunta al proyecto definitivo y que está admitida la dirección de Armonizar.
 2. Publicas. Las páginas abiertas se actualizan solas.
 3. Las fichas que alguien tuviera a medias con la versión anterior empiezan de nuevo.
-4. Si algo va mal, se vuelve a `v2026.12.21-estable`, que conserva el formulario. Mientras se pueda necesitar, el
-   formulario no debe cerrarse.
+4. Si algo va mal, se vuelve a los archivos de `v2026.12.24-estable` (el commit `714f9f5`), que conserva el
+   formulario, **con una marca de versión nueva y más alta que la publicada**. Con su marca antigua, quien tenga la
+   página abierta se quedaría con la versión mala, porque `js/version.js` solo salta hacia delante. No sirve
+   `v2026.12.21-estable`: tiene el fallo que atascaba las fichas. Mientras se pueda necesitar, el formulario no debe
+   cerrarse.
 
 ## Lo que se sabe y se deja así
 
