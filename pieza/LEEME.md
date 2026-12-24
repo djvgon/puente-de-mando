@@ -7,7 +7,7 @@ de armonía. `../demostracion/` es una aplicación pequeña que la usa de princi
 |---|---|
 | `configuracion.js` | A qué proyecto se conecta y cómo se entra. Vale para todas las aplicaciones a la vez |
 | `1.0.0/puente.js` | Lo que usa la aplicación |
-| `1.0.0/entrada.js` | Entrar y salir. Lo único que habría que cambiar si no se pudiera entrar con Google |
+| `1.0.0/entrada.js` | Entrar y salir. Lo único que hay que cambiar para entrar de otra forma |
 | `1.0.0/cola.js`, `almacen.js`, `servicio.js` | Guardar en el aparato y enviar sin perder ni repetir |
 | `1.0.0/barra.js` | Lo que se ve: quién practica, si se está guardando, entrar y salir |
 | `pruebas/` | Las comprobaciones, en un navegador de verdad y provocando los fallos |
@@ -70,8 +70,10 @@ ventana privada, o Safari tras días sin visitar la página), ni abrir la págin
 
 ## Cambiar la forma de entrar
 
-`metodo` en `configuracion.js`: `"google"` o `"clave"` (correo y contraseña). Otra forma, como un código por
-correo, se añade en `METODOS`, en `entrada.js`. Lo guardado no cambia, porque la base de datos reconoce a cada
+`metodo` en `configuracion.js`: `"codigo"` (llega al correo y se teclea; con un enlace a Google para el profesor),
+`"google"` o `"clave"` (correo y contraseña). Se usa el código porque Google bloquea las cuentas de alumno mientras
+el administrador del centro no autorice la aplicación. La vista de profesor pide Google por su cuenta. Lo que hay
+que preparar en Supabase está en `../base-de-datos/LEEME.md`. Otra forma se añade en `METODOS`, en `entrada.js`. Lo guardado no cambia, porque la base de datos reconoce a cada
 persona por su correo confirmado. Con Google, Supabase ha de tener en **Redirect URLs** la dirección de cada
 página desde la que se entra.
 

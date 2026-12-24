@@ -10,12 +10,12 @@ const ESTILO = `
   .mal { background: #fde9e7; border-color: #c9564c; }
   p { margin: 0; flex: 1 1 14rem; overflow-wrap: anywhere; }
   small { display: block; font-size: .9rem; }
-  form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
-  label { font-size: .9rem; } input { display: block; font: inherit; padding: .4rem; max-width: 14rem; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; } form p { flex: 1 1 100%; }
+  label { font-size: .9rem; } input { display: block; font: inherit; padding: .4rem; width: 17rem; max-width: 100%; box-sizing: border-box; }
   button { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 0; border-radius: .4rem; color: #fff; background: #1f4e9c; cursor: pointer; }
   button.leve { color: #1f4e9c; background: none; padding: .5rem .3rem; text-decoration: underline; }
   button:disabled { opacity: .6; } button:focus-visible, input:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
-  .puerta { flex-direction: column; align-items: start; padding: 1.2rem; } .puerta p { flex: none; }`;
+  .puerta { flex-direction: column; align-items: start; padding: 1.2rem; } .puerta > p { flex: none; } .puerta form { max-width: 100%; } small[role=alert] { color: #a3261c; }`;
 
 export const MOTIVOS = {
   fuera_de_lista: "Esta cuenta no está en la lista de tu profesor. Si tienes otra, la del centro, prueba con ella. Si ya es esa, no te preocupes: tu profesor verá que has intentado entrar y podrá añadirte. Si te corre prisa, díselo tú también.",
@@ -47,16 +47,20 @@ function recinto(elemento) {
 }
 
 function botonEntrar(puente) {
-  const { boton, campos } = puente.formulario;
+  const { texto, boton, campos, otras } = puente.formulario;
   const b = crear("button", { type: "submit", textContent: boton });
-  const entradas = campos.map((c) => crear("input", { name: c.nombre, type: c.tipo, autocomplete: c.autocompletar, required: true }));
-  const f = crear("form", {}, ...entradas.map((i, n) => crear("label", {}, campos[n].rotulo, i)), b);
-  f.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    b.disabled = true;
-    await puente.entrar(Object.fromEntries(new FormData(f)));
-    b.disabled = false;
-  });
+  const entradas = campos.map((c) => crear("input", { name: c.nombre, type: c.tipo, autocomplete: c.autocompletar,
+    inputMode: c.teclado ?? "", placeholder: c.ejemplo ?? "", value: c.valor ?? "", required: true }));
+  const botones = [b, ...otras.map((o) => crear("button", { type: "button", className: "leve", textContent: o.texto, alPulsar: () => mandar(o.accion) }))];
+  const f = crear("form", {}, texto && crear("p", { role: "status", textContent: texto }), ...entradas.map((i, n) => crear("label", {}, campos[n].rotulo, i)), ...botones);
+  async function mandar(accion) {
+    const raiz = f.getRootNode();
+    for (const x of botones) x.disabled = true;
+    await puente.entrar(Object.fromEntries(new FormData(f)), accion);
+    for (const x of botones) x.disabled = false;
+    raiz.querySelector("input")?.focus();   // al pasar del correo al código, el cursor ya está en su sitio
+  }
+  f.addEventListener("submit", (e) => { e.preventDefault(); mandar(); });
   return f;
 }
 
@@ -75,7 +79,7 @@ export function ponerBarra(puente, elemento) {
   function pintar(e) {
     if (!e.dentro) preguntando = 0;
     // No se repinta mientras alguien escribe su correo, salvo que haya algo nuevo que decirle: se le borraría.
-    const situacion = [e.dentro, e.motivo, e.detalle, e.guardado === "caducada", e.enPuerta].join();
+    const situacion = [e.dentro, e.motivo, e.detalle, e.guardado === "caducada", e.enPuerta, e.paso].join();
     if (situacion === anterior && hueco.getRootNode().activeElement?.matches("input")) return;
     anterior = situacion;
     let caja;
@@ -92,7 +96,7 @@ export function ponerBarra(puente, elemento) {
       const guarda = e.alumno ? GUARDADO[e.guardado](e) : "Has entrado como profesor: tu práctica no se guarda.";
       const apartado = e.apartados ? ` No se ha podido guardar ${cosas(e.apartados)}: avisa a tu profesor.` : "";
       caja = crear("div", { className: `caja ${e.guardado === "sin_sitio" || e.apartados ? "mal" : ["caducada", "sin_conexion"].includes(e.guardado) ? "aviso" : ""}` },
-        crear("p", {}, "Practicas como ", crear("strong", { textContent: e.nombre }), crear("small", { role: "status", textContent: guarda + apartado })),
+        crear("p", {}, "Practicas como ", crear("strong", { textContent: e.nombre }), crear("small", { role: "status", textContent: guarda + apartado }), e.guardado === "caducada" && porQue(e)),
         e.guardado === "caducada" && botonEntrar(puente),
         crear("button", { type: "button", className: "leve", textContent: "¿No eres tú?", alPulsar: () => salir() }),
         crear("button", { type: "button", textContent: "Salir", alPulsar: () => salir() }));

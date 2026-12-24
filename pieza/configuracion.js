@@ -3,5 +3,6 @@
 export default {
   direccion: "https://llapweupzsvwlvfslvpj.supabase.co",
   llavePublica: "sb_publishable_6-Mjr9RKE5Kzs5qQppQ3qQ_0rAcGNOU",
-  metodo: "google",   // cómo se entra: "google" o "clave" (correo y contraseña). Ver entrada.js
+  metodo: "codigo",   // cómo se entra: "codigo" (llega al correo), "google" o "clave" (correo y contraseña). Ver entrada.js
+  ejemploDeCorreo: "nombre@alu.murciaeduca.es",
 };

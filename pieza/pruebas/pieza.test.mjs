@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "./servidor.mjs";
 
-const { ENTRADA, DATOS, CLAVE, LLAVE = "", PG, NAVEGADOR = "chromium" } = process.env;
+const { ENTRADA, DATOS, CLAVE, LLAVE = "", PG, NAVEGADOR = "chromium", BUZON } = process.env;
 let playwright;
 try { playwright = createRequire(import.meta.url)("playwright"); }
 catch { playwright = createRequire(execFileSync("npm", ["root", "-g"]).toString().trim() + "/")("playwright"); }
@@ -333,6 +333,123 @@ test("al volver de Google con la cuenta de otra persona, la ficha y lo pendiente
   await enBarra(p, "Ana Inventada"); await alDia(p);
   assert.deepEqual(fotos(await pasada("ana", id)), [[1, 1, 2]]);
   assert.deepEqual(p.fallos, []);
+});
+
+// ---------- Entrar con un código que llega al correo ----------
+const conBuzon = { skip: BUZON ? false : "solo en la copia local, que tiene un buzón de mentira" };
+const caja = (p) => p.locator("#barra form, #puerta form");
+async function correosDe(correo) {
+  const { messages } = await (await fetch(`${BUZON}/api/v1/search?query=${encodeURIComponent(`to:${correo}`)}`)).json();
+  return Promise.all(messages.map(async (m) => (await (await fetch(`${BUZON}/api/v1/message/${m.ID}`)).json()).Text));   // el último, primero
+}
+const codigoDe = async (correo) => /\b\d{6}\b/.exec((await correosDe(correo))[0])[0];
+async function pedirCodigo(p, correo) {
+  await caja(p).locator("[name=correo]").fill(correo);
+  await caja(p).getByRole("button", { name: "Enviarme un código" }).click();
+}
+async function teclear(p, codigo) {
+  await caja(p).locator("[name=codigo]").fill(codigo);
+  await caja(p).getByRole("button", { name: "Entrar", exact: true }).click();
+}
+
+test("con un código: se pide, aguanta una recarga y un error al teclearlo, y al acertar se entra y se guarda", conBuzon, async () => {
+  const c = await aparato({ metodo: "codigo" }), p = await abrir(c);
+  await pedirCodigo(p, " Ana@Example.com ");                 // con mayúsculas y espacios, como lo pondría un móvil
+  await enBarra(p, "Te hemos enviado un código a ana@example.com");
+  await p.setViewportSize({ width: 360, height: 640 });      // en un móvil estrecho, el aviso no se sale de la caja
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.ok(await caja(p).locator("[name=codigo]").evaluate((e) => e.matches(":focus")));
+  const [texto] = await correosDe("ana@example.com");
+  assert.doesNotMatch(texto, /https?:/);                     // sin enlaces: solo el código
+  await p.reload(); await p.waitForFunction(() => globalThis.puente);
+  const bueno = await codigoDe("ana@example.com");
+  await teclear(p, bueno === "111111" ? "222222" : "111111");
+  await enBarra(p, "Ese código no es correcto o ha caducado");
+  assert.equal(await p.getByRole("button", { name: "Practicar sin guardar" }).count(), 0);
+  await teclear(p, `${bueno.slice(0, 3)} ${bueno.slice(3)}`);
+  await enBarra(p, "Ana Inventada"); await p.locator("#ficha form").waitFor();
+  const id = await idFicha(p);
+  await fichaEntera(p); await alDia(p);
+  comprobarEntera(await pasada("ana", id));
+  await p.locator("#barra").getByRole("button", { name: "Salir" }).click();
+  await enBarra(p, "No has iniciado sesión");
+  assert.equal(await caja(p).locator("[name=correo]").inputValue(), "");   // el siguiente no se encuentra su correo
+  assert.deepEqual(p.fallos, []);
+});
+
+test("con un código: pedir otro demasiado pronto lo explica, y el último que llega es el que vale", conBuzon, async () => {
+  const p = await abrir(await aparato({ metodo: "codigo" }));
+  await pedirCodigo(p, "blas@example.com");
+  await enBarra(p, "Te hemos enviado un código a blas@example.com");
+  await caja(p).getByRole("button", { name: "Usar otro correo" }).click();
+  assert.equal(await caja(p).locator("[name=correo]").inputValue(), "blas@example.com");
+  await pedirCodigo(p, "blas@example.com");
+  await enBarra(p, /Ya te hemos enviado un código hace un momento: usa ese. Podrás pedir otro dentro de \d segundos/);
+  await p.waitForTimeout(4200);
+  await caja(p).getByRole("button", { name: "Enviar otro código" }).click();
+  await enBarra(p, "Te hemos enviado otro código a blas@example.com");
+  assert.equal((await correosDe("blas@example.com")).length, 2);
+  await teclear(p, await codigoDe("blas@example.com"));
+  await enBarra(p, "Blas Inventado");
+});
+
+test("con un código: quien no está en la lista no se queda dentro, y a un correo de fuera no se le envía nada", conBuzon, async () => {
+  const p = await abrir(await aparato({ metodo: "codigo" }));
+  await pedirCodigo(p, "alguien@fuera.org");
+  await enBarra(p, "Ese correo no es del centro. Escribe el tuyo, como nombre@alu.murciaeduca.es");
+  assert.equal((await correosDe("alguien@fuera.org")).length, 0);
+  const nuevo = `nuevo-${NAVEGADOR}@example.com`;            // del centro, pero sin apuntar en la lista
+  await pedirCodigo(p, nuevo);
+  await enBarra(p, `Te hemos enviado un código a ${nuevo}`);
+  await teclear(p, await codigoDe(nuevo));
+  await enBarra(p, "Esta cuenta no está en la lista de tu profesor");
+  assert.equal((await estado(p)).dentro, false);
+  const r = await fetch(`${DATOS}/rpc/entradas_rechazadas`, { method: "POST", headers: { authorization: `Bearer ${await acreditacion("profesora")}` } });
+  assert.ok((await r.json()).some((x) => x.correo === nuevo));
+});
+
+test("con un código: si la sesión caduca, se vuelve a entrar sin perder la ficha y los errores se ven", conBuzon, async () => {
+  const p = await abrir(await aparato({ metodo: "codigo" }));
+  await pedirCodigo(p, "cloe@example.com");
+  await enBarra(p, "Te hemos enviado un código");
+  await teclear(p, await codigoDe("cloe@example.com"));
+  await enBarra(p, "Cloe Inventada"); await p.locator("#ficha form").waitFor(); await alDia(p);
+  const id = await idFicha(p);
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith("sesion")) localStorage.removeItem(k); });
+  await comprobar(p, BUENAS[0]);
+  await enBarra(p, "Tu sesión se ha cerrado");
+  await p.waitForTimeout(4200);
+  await pedirCodigo(p, "cloe@example.com");
+  await enBarra(p, "Te hemos enviado un código");
+  await teclear(p, "12");
+  await enBarra(p, "Ese código no es correcto o ha caducado");
+  await teclear(p, await codigoDe("cloe@example.com"));
+  await alDia(p);
+  assert.deepEqual(fotos(await pasada("cloe", id)), [[1, 1, 2]]);
+});
+
+test("con un código: si el correo no sale, se dice y se puede practicar sin guardar; el profesor sigue teniendo Google", async () => {
+  s.averia = ({ ruta }) => (ruta === "/auth/v1/otp" ? { estado: 500, cabeceras: { "content-type": "application/json" },
+    texto: '{"code":500,"error_code":"unexpected_failure","msg":"Error sending magic link email"}' } : null);
+  const p = await abrir(await aparato({ metodo: "codigo" }));
+  await pedirCodigo(p, "ana@example.com");
+  await enBarra(p, "Ahora mismo no se puede entrar. El servicio ha fallado");
+  await p.getByRole("button", { name: "Practicar sin guardar" }).waitFor();
+  let pedida;
+  s.averia = ({ ruta, consulta }) => (ruta === "/auth/v1/authorize" ? (pedida = consulta, volverDeGoogle(consulta, "error=x&error_description=De+vuelta")) : null);
+  await p.getByRole("button", { name: "Soy profesor: entrar con Google" }).click();
+  await enBarra(p, /De vuelta/);
+  assert.equal(pedida.get("provider"), "google");
+});
+
+test("registrar con contraseña el correo de otra persona no sirve para entrar después en su cuenta", conBuzon, async () => {
+  const pedir = async (ruta, cuerpo) => { const r = await fetch(ENTRADA + ruta, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) }); return { estado: r.status, ...(await r.json()) }; };
+  const email = `victima-${NAVEGADOR}@example.com`, password = "la-pone-otra-persona";
+  assert.equal((await pedir("/signup", { email, password })).estado, 200);
+  await new Promise((f) => setTimeout(f, 4200));
+  assert.equal((await pedir("/otp", { email })).estado, 200);
+  assert.equal((await pedir("/verify", { email, token: await codigoDe(email), type: "email" })).estado, 200);
+  assert.equal((await pedir("/token?grant_type=password", { email, password })).estado, 400);
 });
 
 test("abrir la página otro día, sin poder hablar con el servicio: se practica enseguida y se guarda después", async () => {

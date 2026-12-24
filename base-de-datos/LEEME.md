@@ -6,6 +6,8 @@
 | `002-armonizar.sql` | Los modos de Armonizar y el formato declarado de lo que guarda |
 | `003-profesor.sql` | Los resúmenes que enseña la vista de profesor y las órdenes para llevar la lista del curso |
 | `004-puente.sql` | Las órdenes del guion que lleva las fichas a la hoja, y las llaves con las que se presenta |
+| `005-entrada.sql` | A qué correos se les envía un código para entrar |
+| `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
 | `pruebas/clase-inventada.sql`, `pruebas/actividad-inventada.mjs` | Una clase inventada con un trimestre de práctica, para ver la vista de profesor con datos |
@@ -38,6 +40,23 @@ cuenta, sea cual sea la forma de entrar. Por eso en Supabase ha de seguir activa
 
 Todo ello va con un código. Nombres y correos solo están en la zona `privado`, y en la lista de cuentas
 del propio Supabase, de donde se borran a la vez.
+
+## Entrar con un código
+
+Quien entra escribe su correo, recibe un código y lo teclea. En Supabase hace falta:
+
+1. **Authentication > Emails > SMTP Settings**: un servicio de correo propio. El incorporado solo escribe a los
+   miembros del proyecto, dos correos por hora, y no deja cambiar el texto.
+2. **Authentication > Emails > Templates**: el texto de `correo/codigo.html` en «Confirm sign up» (la primera vez
+   de cada persona) **y** en «Magic link or OTP» (las siguientes). Si una se queda sin cambiar, llega un enlace en
+   vez de un código.
+3. **Authentication > Rate Limits**: subir el tope de correos por hora, que se queda en 30 al poner el servicio.
+4. **Authentication > Hooks > Before User Created**: la función `privado.puede_tener_cuenta`, de `005-entrada.sql`,
+   y en `privado.centros` los `dominios` del centro. Sin ella se entra igual de seguro, pero cualquiera podría
+   hacer que se enviaran códigos a direcciones ajenas al centro.
+
+Topes que no dependen del servicio de correo: un código por persona cada 60 segundos, y 30 peticiones cada 5
+minutos desde una misma conexión, que es la de toda un aula.
 
 ## Órdenes de la página
 

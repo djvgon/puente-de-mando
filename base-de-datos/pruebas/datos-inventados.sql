@@ -3,7 +3,7 @@
 
 begin;
 
-insert into privado.centros (nombre, curso_vigente) values ('Centro inventado', '2026-27');
+insert into privado.centros (nombre, curso_vigente, dominios) values ('Centro inventado', '2026-27', '{example.com}');
 
 create temporary table inventadas (alias text primary key, nombre text, codigo uuid default gen_random_uuid()) on commit drop;
 insert into inventadas (alias, nombre) values

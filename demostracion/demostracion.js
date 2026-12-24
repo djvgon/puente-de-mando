@@ -14,7 +14,7 @@ const CLAVE = "demostracion.ficha";   // por dónde va la ficha: es de la aplica
 
 const puente = await crearPuente({
   aplicacion: "armonizar", version: "demostracion-1",
-  configuracion: globalThis.CONFIGURACION_DE_PRUEBAS ?? (location.search.includes("google") ? {} : { metodo: "clave" }),
+  configuracion: globalThis.CONFIGURACION_DE_PRUEBAS ?? { metodo: /google|codigo/.exec(location.search)?.[0] ?? "clave" },
 });
 globalThis.puente = puente;
 puente.ponerBarra(ver("barra"));
