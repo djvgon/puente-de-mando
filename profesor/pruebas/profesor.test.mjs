@@ -134,6 +134,7 @@ test("una ficha de Contrapunto enseña sus momentos y qué falla", async () => {
   await p.locator("h2", { hasText: "Ejercicio 1" }).waitFor();
   assert.equal(await p.locator(".intento .notas li").count(), Number(momentos));
   assert.equal(await p.locator(".intento .falla").count(), Number(fallos));
+  assert.equal(await p.locator(".intento", { hasText: "Se daba la nota real, abajo · nivel difícil" }).count() > 0, true);
   assert.deepEqual(p.fallos, []);
 });
 

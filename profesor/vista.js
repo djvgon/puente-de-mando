@@ -180,11 +180,13 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   }
   // Lo respondido. Lo que no se sepa leer se enseña tal como se guardó, para no callar nada.
   const cifra = (c) => (/^\d\d$/.test(c) ? `${c[0]}/${c[1]}` : c === "65d" ? "6/5 dism." : c);
+  const sedaba = (d) => [`Se daba ${{ retardada: "la nota retardada", real: "la nota real" }[d.nota_dada] ?? "una voz entera"}, ${d.voz_dada === "alta" ? "arriba" : "abajo"}`,
+    { facil: "nivel fácil", dificil: "nivel difícil" }[d.nivel]].filter(Boolean).join(" · ");
   function respuesta(d) {
     const escrita = (bien, partes, falla = []) => h(`li.${bien ? "bien" : "fallo"}`, {}, h("span.marca", { ariaLabel: bien ? "bien" : "mal" }, bien ? "✓" : "✗"), partes.length ? partes.map((x) => h("span", {}, x)) : h("span.vacio", {}, "sin responder"), falla.length > 0 && h("small", {}, falla.join(", ")));
     if (Array.isArray(d.notas)) return h("ol.notas", {}, d.notas.map((n) => escrita(n.bien,
       [[n.romano, n.romano2].filter(Boolean).join(" = "), n.cifra && cifra(n.cifra), [n.funcion, n.funcion2].filter(Boolean).join(" = "), n.tonalidad].filter(Boolean), n.falla)));
-    if (Array.isArray(d.momentos)) return h("div", {}, h("ol.notas", {}, d.momentos.map((m) => h("li", {}, h("span", {}, m.alta ?? "·"), h("span", {}, m.baja ?? "·")))), d.falla?.length > 0 && h("p.falla", {}, `✗ Falla: ${d.falla.map(nombreFalla).join(", ")}`));
+    if (Array.isArray(d.momentos)) return h("div", {}, d.voz_dada && h("p", {}, sedaba(d)), h("ol.notas", {}, d.momentos.map((m) => h("li", {}, h("span", {}, m.alta ?? "·"), h("span", {}, m.baja ?? "·")))), d.falla?.length > 0 && h("p.falla", {}, `✗ Falla: ${d.falla.map(nombreFalla).join(", ")}`));
     return h("code", {}, JSON.stringify(d));
   }
 
