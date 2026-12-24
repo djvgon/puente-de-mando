@@ -14,7 +14,8 @@ const TIPOS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 export async function servir({ ENTRADA, DATOS, LLAVE, carpetas = { "/": RAIZ } }) {
   const s = { averia: () => null, peticiones: [] };
   const servidor = createServer(async (pet, res) => {
-    const trozos = []; for await (const t of pet) trozos.push(t);
+    const trozos = [];
+    try { for await (const t of pet) trozos.push(t); } catch { return; }   // el navegador se cerró a mitad de una petición
     const cuerpo = Buffer.concat(trozos), url = new URL(pet.url, "http://x");
     const destino = url.pathname.startsWith("/auth/v1/") ? ENTRADA + pet.url.slice(8) : url.pathname.startsWith("/rest/v1/") ? DATOS + pet.url.slice(8) : null;
     try {
