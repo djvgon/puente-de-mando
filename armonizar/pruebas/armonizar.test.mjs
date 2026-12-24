@@ -79,7 +79,7 @@ const cargarBanco = (p) => p.evaluate(async () => { globalThis.BANCO = Banco.lee
 const seguir = (p) => p.locator("#btn-ficha-sig").click();
 
 // El renglón de la pantalla final dice lo que de verdad ha pasado, y cambia solo.
-const GUARDADA = "Guardada: no tienes que enviar nada.";
+const GUARDADA = "Ficha guardada: no tienes que enviar nada.";
 const renglon = (p) => p.locator("[data-como-queda]");
 const dice = (p, texto) => renglon(p).getByText(texto, { exact: true }).waitFor();
 const acabar = async (p) => { for (let k = 0; k < 2; k++) { await comprobar(p); await seguir(p); } await p.getByText(/Nota:/).waitFor(); };
@@ -178,7 +178,7 @@ test("sin conexión a mitad de ficha: llega entera al volver", async () => {
   await c.setOffline(true);
   await responder(p); await comprobar(p); await seguir(p); await comprobar(p); await seguir(p);
   await p.locator("#puente-barra").getByText(/Sin conexión/).waitFor();
-  await dice(p, "Sin conexión: se enviará cuando vuelvas a abrir Armonizar en este mismo aparato.");
+  await dice(p, "Sin conexión: tus resultados se enviarán cuando vuelvas a abrir Armonizar en este mismo dispositivo.");
   await c.setOffline(false); await alDia(p); await dice(p, GUARDADA);
   const g = await pasada("ana", await guardada(p));
   assert.deepEqual(fotos(g), [[1, 1, true], [2, 1, false]]);
@@ -190,7 +190,7 @@ test("la pantalla final no dice «Guardada» hasta que la ficha ha llegado", asy
   let soltar; const retenido = new Promise((f) => { soltar = f; });
   s.averia = ({ ruta }) => (ruta.startsWith("/rest/") ? retenido.then(() => null) : null);
   await acabar(p);
-  await dice(p, "Guardando… No cierres todavía.");
+  await dice(p, "Guardando tus resultados… No cierres todavía.");
   assert.ok(!(await pasada("ana", id)).terminada_en);
   soltar(); await dice(p, GUARDADA);
   assert.ok((await pasada("ana", id)).terminada_en);
@@ -213,7 +213,7 @@ test("si la base de datos rechaza la ficha o la sesión ha caducado, la pantalla
       : /token/.test(ruta) ? { estado: 400, texto: JSON.stringify({ error_code: "refresh_token_not_found", msg: "no" }) } : null)]) {
     const p = await dentroDe(await aparato(), "blas", "index.html" + ficha(TEMA5)); await alDia(p);
     s.averia = averia;
-    await acabar(p); await dice(p, "Todavía no está guardada: mira el aviso de arriba.");
+    await acabar(p); await dice(p, "Tus resultados en esta ficha todavía no están guardados: mira el aviso de arriba.");
     s.averia = () => null;
   }
 });

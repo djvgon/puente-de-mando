@@ -1375,10 +1375,10 @@ index 1b63fd6..5184d5c 100644
        segundos: SEG_POR_NEGRA * p.dur[i]
 diff --git a/js/puente.js b/js/puente.js
 new file mode 100644
-index 0000000..340fa61
+index 0000000..940e951
 --- /dev/null
 +++ b/js/puente.js
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,212 @@
 +/* =====================================================================
 +   puente.js — Entrar con la cuenta del centro y que lo hecho se guarde solo.
 +
@@ -1478,11 +1478,12 @@ index 0000000..340fa61
 +  }
 +
 +  /* QUÉ PASA CON LO QUE SE ACABA DE TERMINAR, para la pantalla final. Se dice lo que de verdad ha
-+     pasado (Diego, 22/12/2026: «Me parece bien que digan la verdad en cada caso»), y los cuatro
-+     textos los aprobó él. El quinto, para lo raro —sesión caducada, navegador que no deja guardar,
-+     algo rechazado—, manda al aviso de la barra, que es quien lo explica. */
-+  const EN_LA_BARRA = 'Todavía no está guardada: mira el aviso de arriba.';
-+  const GUARDADA = 'Guardada: no tienes que enviar nada.';
++     pasado (Diego, 22/12/2026: «Me parece bien que digan la verdad en cada caso»). Las palabras son
++     las suyas (24/12/2026): se nombra lo que se guarda, la ficha o los resultados. La última, para lo
++     raro —sesión caducada, navegador que no deja guardar, algo rechazado—, manda al aviso de la barra,
++     que es quien lo explica. */
++  const EN_LA_BARRA = 'Tus resultados en esta ficha todavía no están guardados: mira el aviso de arriba.';
++  const GUARDADA = 'Ficha guardada: no tienes que enviar nada.';
 +  function comoQueda() {
 +    if (!pasada || !pasada.id) {
 +      if (puente && puente.estado.profesor) return 'Has entrado como profesor: esta práctica no se guarda.';
@@ -1492,8 +1493,8 @@ index 0000000..340fa61
 +    const e = puente.estado;
 +    if ((final && final !== 'bien') || e.apartados > apartadosAntes) return EN_LA_BARRA;
 +    return { al_dia: GUARDADA,
-+      guardando: 'Guardando… No cierres todavía.',
-+      sin_conexion: 'Sin conexión: se enviará cuando vuelvas a abrir Armonizar en este mismo aparato.' }[e.guardado] || EN_LA_BARRA;
++      guardando: 'Guardando tus resultados… No cierres todavía.',
++      sin_conexion: 'Sin conexión: tus resultados se enviarán cuando vuelvas a abrir Armonizar en este mismo dispositivo.' }[e.guardado] || EN_LA_BARRA;
 +  }
 +  // La pantalla final se queda delante mientras se envía: el texto cambia solo.
 +  function refrescar() {

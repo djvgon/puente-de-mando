@@ -88,23 +88,23 @@ solo código. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `e
 - `Puente.liston()` da el mínimo de la hoja de Diego para ese alumno, modo y tema. Con `null` (no tiene, o no se ha
   podido saber) no se dice nada de mínimos ni sale el dragón.
 
-**Textos** (aprobados por Diego el 22 de diciembre de 2026; ya están así en el parche)
+**Textos** (aprobados por Diego el 22 de diciembre de 2026, y los de debajo de la nota, el 24; ya están así en el parche)
 
 | Dónde | Texto |
 |---|---|
 | Enunciado | Se guarda sola. Contará como entregada cuando termines los N ejercicios. |
 | Llega al mínimo | ¡Ficha superada! |
 | No llega | Para que cuente hay que llegar al 9. Al repetirla salen fragmentos nuevos y cuenta tu mejor intento. |
-| Debajo de la nota, cuando ha llegado | Guardada: no tienes que enviar nada. |
-| Mientras se envía | Guardando… No cierres todavía. |
-| Sin conexión | Sin conexión: se enviará cuando vuelvas a abrir Armonizar en este mismo aparato. |
+| Debajo de la nota, cuando ha llegado | Ficha guardada: no tienes que enviar nada. |
+| Mientras se envía | Guardando tus resultados… No cierres todavía. |
+| Sin conexión | Sin conexión: tus resultados se enviarán cuando vuelvas a abrir Armonizar en este mismo dispositivo. |
 | Terminada antes en otra pestaña | Esta ficha ya la terminaste en otra pestaña: lo de esta no se ha guardado. |
-| Otra causa: la sesión ha caducado, algo se ha rechazado | Todavía no está guardada: mira el aviso de arriba. |
+| Otra causa: la sesión ha caducado, algo se ha rechazado | Tus resultados en esta ficha todavía no están guardados: mira el aviso de arriba. |
 | Ha entrado un profesor | Has entrado como profesor: esta práctica no se guarda. |
 | Se empezó sin cuenta | Esta práctica no se guarda, porque la empezaste sin entrar con tu cuenta. |
 | Contrapunto, sin comprobar todo | Has comprobado X de N: para que cuente como terminada hay que comprobarlos todos. |
 
-El texto de debajo de la nota cambia solo mientras se envía: nunca dice «Guardada» antes de que lo esté.
+El texto de debajo de la nota cambia solo mientras se envía: nunca dice «Ficha guardada» antes de que lo esté.
 
 El aviso a quien entra con una cuenta que no está en la lista también está aprobado. Lo enseña la barra de la pieza
 común, así que en Armonizar no hay que escribirlo ni cambiarlo:
