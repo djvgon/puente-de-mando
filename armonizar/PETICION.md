@@ -10,8 +10,9 @@ de Armonizar y sustituye al de las propuestas 4 y 8. Desde ese día el enganche 
 de Diego. Respecto al del colaborador solo cambian dos cosas: las marcas de versión se quedan como en la publicada, y
 la fila de `BITACORA.md` dice `Co-2`.
 
-**No lo publiques hasta que Diego te diga el día.** La pieza común apunta todavía al proyecto de pruebas: si
-Armonizar sale antes, los alumnos de verdad encontrarían una puerta por la que no pueden pasar. Trabaja en una
+**No lo publiques hasta que Diego te diga el día.** Antes tienen que estar publicada la pieza común con el proyecto
+definitivo y cargada la lista del curso: si Armonizar sale antes, los alumnos encontrarían una puerta por la que no
+pueden pasar. Trabaja en una
 rama y no la unas a la que publica GitHub Pages.
 
 ## Cómo aplicarlo
