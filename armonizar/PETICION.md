@@ -105,6 +105,9 @@ solo código. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `e
 | Se empezó sin cuenta | Esta práctica no se guarda, porque la empezaste sin entrar con tu cuenta. |
 | Contrapunto, sin comprobar todo | Has comprobado X de N: para que cuente como terminada hay que comprobarlos todos. |
 
+En un ejercicio suelto de la práctica libre no hay ficha: dice «Ejercicio guardado: no tienes que enviar nada.» y «Tus
+resultados en este ejercicio todavía no están guardados: mira el aviso de arriba.»
+
 El texto de debajo de la nota cambia solo mientras se envía: nunca dice «Ficha guardada» antes de que lo esté.
 
 El aviso a quien entra con una cuenta que no está en la lista también está aprobado. Lo enseña la barra de la pieza

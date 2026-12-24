@@ -346,11 +346,16 @@ test("la práctica libre: el visitante ve el aviso; al alumno se le guarda como 
   const antes = (await mirar("cloe", "pasadas?select=id&tipo=eq.ejercicio")).length;
   await boton(p, "Otro ejercicio").click(); await boton(p, "Otro ejercicio").click();
   await comprobar(p); await boton(p, "Ver la solución").click();
-  await p.getByText(GUARDADA).waitFor(); await alDia(p);
+  await p.getByText("Ejercicio guardado: no tienes que enviar nada.").waitFor(); await alDia(p);
   assert.equal((await mirar("cloe", "pasadas?select=id&tipo=eq.ejercicio")).length, antes + 1, "pasar de largo no deja pasadas vacías");
   const g = await ultima("cloe", "tipo=eq.ejercicio");
   assert.deepEqual([g.tipo, g.repartida, g.lecciones, !!g.terminada_en], ["ejercicio", false, [], true]);
   await cuadra(g);
+
+  s.averia = ({ ruta }) => (/terminar_pasada/.test(ruta) ? { estado: 400, texto: JSON.stringify({ code: "P0001", details: "inventado", message: "no" }) } : null);
+  await boton(p, "Otro ejercicio").click(); await comprobar(p); await boton(p, "Ver la solución").click();
+  await dice(p, "Tus resultados en este ejercicio todavía no están guardados: mira el aviso de arriba.");
+  s.averia = () => null;
 
   await p.goto(`${s.origen}/armonizar/contrapunto.html`); await lista(p);
   await p.locator("#otra").click(); await p.locator("#oir").click(); await alDia(p);
