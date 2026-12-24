@@ -5,6 +5,7 @@
 | `001-registro.sql` | Las tablas, las reglas de quién ve qué y las órdenes que puede dar la página |
 | `002-armonizar.sql` | Los modos de Armonizar y el formato declarado de lo que guarda |
 | `003-profesor.sql` | Los resúmenes que enseña la vista de profesor y las órdenes para llevar la lista del curso |
+| `004-puente.sql` | Las órdenes del guion que lleva las fichas a la hoja, y las llaves con las que se presenta |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
 | `pruebas/clase-inventada.sql`, `pruebas/actividad-inventada.mjs` | Una clase inventada con un trimestre de práctica, para ver la vista de profesor con datos |
@@ -20,6 +21,8 @@
 | Ha entrado y no está en la lista del curso | nada | no | no |
 | Alumno | solo lo suyo | solo a su nombre | no |
 | Profesor | lo de sus alumnos, también los que se fueron | no (salvo que además sea alumno) | los de sus alumnos |
+| El guion del puente, con su llave | todo | no; marca las fichas pasadas y sustituye los listones | sí |
+| La llave de lectura | la actividad | no | no |
 
 Nadie cambia ni borra la actividad desde la página. El profesor puede cambiar la lista de su curso y borrar el
 nombre y el correo de un alumno suyo. Quién llama se decide por el correo **confirmado** de la

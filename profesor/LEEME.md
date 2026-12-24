@@ -19,6 +19,7 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 - Horas y días, en la hora de Madrid. El tiempo se cuenta por la diferencia entre cada anotación y la anterior de la
   misma ficha, y se apunta a la hora de la segunda.
 - «Practicando ahora» es quien ha guardado algo en los últimos diez minutos. Se mira cada medio minuto.
+- Los avisos «En tu hoja» y cuándo pasaron las fichas los deja el puente (`../puente/`).
 - Las notas son las que calculó la aplicación. Aquí no se calcula ninguna nota de evaluación.
 - Si una aplicación nueva guarda ayudas o escuchas con otros nombres, salen tal cual hasta que se añadan en `piezas.js`.
 

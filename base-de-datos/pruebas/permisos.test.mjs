@@ -10,8 +10,8 @@ import { execFileSync } from "node:child_process";
 
 const { ENTRADA, DATOS, LLAVE = "", CLAVE, SECRETO, PG } = process.env;
 const dentro = { skip: PG ? false : "solo en la copia local: hay que mirar dentro de la base de datos" };
-const TABLAS = ["grupos", "matriculas", "pasadas", "registros", "errores", "listones", "notas_que_no_cuadran"];
-const PRIVADAS = ["centros", "codigos", "personas", "profesores", "entradas_rechazadas", "aplicaciones", "modos", "formatos"];
+const TABLAS = ["grupos", "matriculas", "pasadas", "registros", "errores", "listones", "notas_que_no_cuadran", "puente"];
+const PRIVADAS = ["centros", "codigos", "personas", "profesores", "entradas_rechazadas", "llaves", "pasadas_en_la_hoja", "aplicaciones", "modos", "formatos"];
 
 async function pedir(url, { ficha, metodo = "GET", cuerpo, cabeceras = {} } = {}) {
   const r = await fetch(url, {
@@ -141,7 +141,7 @@ test("un alumno no obtiene nombres ni alcanza la zona privada", async () => {
 test("nadie escribe, cambia ni borra directamente en ninguna tabla, tampoco lo suyo", async () => {
   const [mia] = await bien(leer(F.ana, "pasadas?limit=1"));
   for (const quien of [undefined, F.ana, F.visitante, F.profesora]) for (const t of TABLAS) {
-    const col = { grupos: "nombre", errores: "que", pasadas: "id", registros: "id", matriculas: "codigo", listones: "modo", notas_que_no_cuadran: "codigo" }[t];
+    const col = { grupos: "nombre", errores: "que", pasadas: "id", registros: "id", matriculas: "codigo", listones: "modo", notas_que_no_cuadran: "codigo", puente: "profesor" }[t];
     const sinPoder = t === "notas_que_no_cuadran" ? rechazado : sinPermiso;   // una consulta calculada no admite cambios de nadie
     await sinPoder(pedir(`${DATOS}/${t}`, { ficha: quien, metodo: "POST", cuerpo: t === "pasadas" ? mia : { [col]: mia.id } }));
     await sinPoder(pedir(`${DATOS}/${t}?${col}=not.is.null`, { ficha: quien, metodo: "PATCH", cuerpo: { [col]: mia.id } }));
@@ -317,8 +317,11 @@ test("todas las tablas llevan reglas por fila y los permisos son los justos", de
     where nspname in ('public', 'privado') and relkind in ('r', 'p') and not relrowsecurity`), "0");
   assert.equal(dentroSql(`select string_agg(distinct grantee || ' ' || privilege_type || ' ' || table_schema, ',') from information_schema.role_table_grants
     where table_schema in ('public', 'privado') and grantee in ('anon', 'authenticated', 'PUBLIC')`), "authenticated SELECT public");
+  // Sin entrar solo se puede llamar a las órdenes del puente, que piden su propia llave.
+  assert.equal(dentroSql(`select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = pronamespace
+    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "leer_tabla,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "0");
+    where nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%'`), "0");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
     where nspname in ('public', 'privado') and prosecdef and not coalesce(proconfig::text like '%search_path=%', false)`), "0");
 });

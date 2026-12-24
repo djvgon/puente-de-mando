@@ -332,7 +332,8 @@ for (const [modo, leccion, resto] of [["cifrar", "A-13", { funciones: "pedir", t
         });
         await comprobar(p);
         if (!(await p.locator("#btn-solucion").count()) || intento === 1) break;
-        await p.locator("#partitura g[data-campo=cifra]").first().click();
+        // Se avisa a la casilla directamente: a veces la etiqueta de una técnica («I arpegiado») le tapa el centro.
+        await p.locator("#partitura g[data-campo=cifra]").first().dispatchEvent("click");
       }
       await seguir(p);
     }
