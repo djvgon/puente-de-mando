@@ -11,7 +11,7 @@ index eb9a9ac..1edd4ec 100644
  | 20261221-2045 | **Los QR de los temas 13 y 14 ya dicen su número** (Diego, 21/12/2026): los códigos `a410` y `a411` abrían fichas tituladas «Modulación al V · …» y «Modulación al relativo · …». Los dos guiones de calificaciones sacan el tema del principio del título —«Tema N», «A-N»—, así que esas prácticas se quedaban sin tema: sin casilla en «Entregas» y fuera de la cuenta del trabajo individual. En `f.html`, el rótulo de esos dos códigos pasa a ser «Tema 13» y «Tema 14», como el de los otros ocho; los QR impresos siguen valiendo, porque el título se decide al abrirlos. No cambia las filas ya enviadas. Comprobado en un navegador con los dieciséis códigos de lección y modo (`claude/herramientas/probar-qr-temas.js`): quince dan su tema; el que falta, tema 13 en armonización de soprano, es del banco, que no tiene ningún fragmento revisado para esa ficha. |
  | 20261220-2300 | **Una página abierta se entera de que hay versión nueva** (Diego, 20/12/2026): algún alumno seguía en el móvil con una versión de varias entregas atrás. La marca `?v=` solo actúa cuando el navegador vuelve a pedir la página, y un móvil puede pasar semanas sin hacerlo: despierta la pestaña tal como la dejó. `js/version.js`, nuevo, pide al abrir y al volver a la pestaña —como mucho cada cinco minutos— una copia fresca de la propia página, lee en ella la marca y, si es posterior a la suya, pasa a la nueva por una dirección con `?r=` que ninguna caché tiene guardada. **No hay archivo de versión aparte**: la versión publicada es la marca de la página publicada. Solo se pasa cuando no se pierde nada: al abrir, o con un ejercicio sin contestar —la ficha se retoma por donde iba—; nunca a mitad de un ejercicio ni en la pantalla final, donde se perdería el envío (`nadaQuePerder()` en `js/app.js`, que avisa con `Version.revisar()` al pasar de ejercicio). Si la página nueva no llegara, no hay bucle: la `?r=` de la dirección dice que se acaba de saltar y no se reintenta en diez minutos. La cargan `index.html` y `contrapunto.html`; las demás páginas, no. Comprobado en un navegador de pruebas entrando por la dirección del QR: 29 comprobaciones, más las 11 del 18/12. **Sin probar en un móvil de verdad ni en Safari.** Los móviles que ya estaban atascados necesitan recargar una vez a mano |
 diff --git a/ESPECIFICACION.md b/ESPECIFICACION.md
-index 89dd9f2..19fb4c6 100644
+index 89dd9f2..a1d2d90 100644
 --- a/ESPECIFICACION.md
 +++ b/ESPECIFICACION.md
 @@ -3887,6 +3887,26 @@ de cada nota del bajo pulsando botones y recibe la corrección al terminar.
@@ -32,7 +32,7 @@ index 89dd9f2..19fb4c6 100644
 +      solución», por la pulsación. Al terminar, los valores de `Envio.valores`, los mismos que
 +      rellenaban el formulario, con el nombre vacío. Nunca un nombre ni un correo.
 +    - **El formato de cada dato está declarado** en `puente-de-mando`,
-+      `base-de-datos/002-armonizar.sql`: un campo de más y la base de datos lo rechaza.
++      `base-de-datos/` (`002-armonizar.sql` y `006-contrapunto.sql`): un campo de más y la base de datos lo rechaza.
 +    - **Ya no hay puerta.** Se guarda toda ficha terminada. El mínimo lo da la hoja de Diego a
 +      través de `Puente.liston()` y solo informa; sin mínimo no hay dragón.
 +    - **Retomar.** `armonizar.ficha` lleva también el identificador de la pasada. El ejercicio a
@@ -884,7 +884,7 @@ index fae690e..a9936d5 100644
        const lec = $('#ficha-leccion').value;
        if (!lec) return;
 diff --git a/js/contrapunto.js b/js/contrapunto.js
-index dff866a..7c348df 100644
+index dff866a..8ac67f8 100644
 --- a/js/contrapunto.js
 +++ b/js/contrapunto.js
 @@ -1,6 +1,6 @@
@@ -913,7 +913,7 @@ index dff866a..7c348df 100644
       lección sale de otro cuaderno; el nombre del cuaderno va detrás, entre paréntesis, y
       entero en el título emergente por si la pantalla lo recorta. */
    function ponLeccion(lec, titulo, cola) {
-@@ -160,6 +160,43 @@
+@@ -160,6 +160,51 @@
      aviso.t = setTimeout(() => { a.hidden = true; }, ms);
    }
  
@@ -922,12 +922,20 @@ index dff866a..7c348df 100644
 +  const escuchado = cual => Puente.escucha(cual, Sonido.instrumentoActual());
 +
 +  /* La foto de un «Comprobar»: lo escrito en las dos voces y qué reglas fallan. El formato está
-+     declarado en el registro (armonizar, foto, versión 1): un campo de más y la rechaza. */
++     declarado en el registro (armonizar, foto, versión 2): un campo de más y la rechaza.
++     Va también lo que se le daba: la voz y, en el retardo suelto, qué nota y en qué nivel. */
 +  function fotoDelComprobar(reglas) {
 +    const e = estado.escrito, nota = n => (n ? Teoria.texto(n) : null);
 +    const foto = { bien: estado.acertada,
 +      momentos: e.momentos.map(m => ({ alta: nota(m.alta), baja: nota(m.baja) })),
 +      ligaduras: e.ligaduras.map(l => ({ voz: l.voz, desde: l.desde })), barras: e.barras.slice() };
++    const c = estado.celula;
++    if (estado.tipo === 'cadena') foto.voz_dada = Cadenas.vozDada(c);
++    else {
++      foto.voz_dada = Celulas.dato(c).voz;
++      foto.nota_dada = Celulas.direccionDe(c);
++      foto.nivel = Celulas.nivelDe(c);
++    }
 +    if (reglas.length) foto.falla = reglas.slice(0, 20);
 +    return foto;
 +  }
@@ -957,7 +965,7 @@ index dff866a..7c348df 100644
    /* ---------- Los mandos de la práctica libre ---------- */
    function montarMandos() {
      const selTipo = $('#tipo');
-@@ -184,7 +221,11 @@
+@@ -184,7 +229,11 @@
      });
      selInst.value = Sonido.INSTRUMENTOS.some(x => x.id === 'cuerda') ? 'cuerda' : Sonido.instrumentoActual();
      Sonido.elegirInstrumento(selInst.value);
@@ -970,7 +978,7 @@ index dff866a..7c348df 100644
  
      [selTipo, selTon, $('#dada'), $('#nivel')].forEach(s => s.addEventListener('change', otra));
      $('#ejercicio').addEventListener('change', () => { estado.tipo = $('#ejercicio').value; mandosDelTipo(); otra(); });
-@@ -418,14 +459,17 @@
+@@ -418,14 +467,17 @@
      /* Lo que va al informe y al cuaderno: el ejercicio entero, bien o mal, y en qué intento
         (decisión 264). El «contenido» es el tipo de retardo, de modo que el profesor recibe
         los fallos repartidos por tipo sin tener que contarlos a mano. */
@@ -990,7 +998,7 @@ index dff866a..7c348df 100644
      pintar();
      if (estado.acertada) oir();
    }
-@@ -556,6 +600,8 @@
+@@ -556,6 +608,8 @@
      m.hidden = !explicado;
      if (explicado) m.textContent = M().explica(explicado);
      $('#ver').textContent = estado.visto ? 'Volver a mi realización' : 'Ver la solución';
@@ -999,7 +1007,7 @@ index dff866a..7c348df 100644
      $('#comprobar').disabled = estado.visto;
      /* EL BOTÓN DICE LO QUE HACE (Diego, 16/10): en una ficha pasa al SIGUIENTE ejercicio de
         la ficha; en la práctica libre saca OTRO al azar. Y la leyenda lo nombra igual, que
-@@ -696,6 +742,7 @@
+@@ -696,6 +750,7 @@
      const m = (estado.visto ? estado.celula.momentos : estado.escrito.momentos)[k];
      const notas = [m.baja, m.alta].filter(Boolean);
      if (!notas.length) { aviso('En ese momento todavía no hay ninguna nota.'); return; }
@@ -1007,7 +1015,7 @@ index dff866a..7c348df 100644
      Sonido.parar();
      sonando(true);
      Sonido.secuencia([{ notas, segundos: 1.4 }], () => sonando(false));
-@@ -709,12 +756,18 @@
+@@ -709,12 +764,18 @@
      estado.mal = []; estado.fallos = []; estado.intentos = 0;
      estado.modelo = null;
      estado.acertada = false; estado.visto = false;
@@ -1028,7 +1036,7 @@ index dff866a..7c348df 100644
      pintar();
    }
    function otra() {
-@@ -726,6 +779,8 @@
+@@ -726,6 +787,8 @@
        window.scrollTo({ top: 0, behavior: 'smooth' });
        return;
      }
@@ -1037,7 +1045,7 @@ index dff866a..7c348df 100644
      const c = sorteaUno();
      if (!c) { aviso('Con lo que has pedido no sale nada. Prueba con otro tipo o con otra tonalidad.'); return; }
      empezar(c);
-@@ -742,6 +797,7 @@
+@@ -742,6 +805,7 @@
      if (!filtro || filtro.modo !== 'contrapunto') {
        aviso('Esa ficha no es de contrapunto.'); return null;
      }
@@ -1045,7 +1053,7 @@ index dff866a..7c348df 100644
      const op = filtro.celulas || {};
      const tipo = filtro.ejercicio === 'cadena' ? 'cadena' : 'celula';
      const tons = (op.tonalidades || []).map(t => {
-@@ -770,8 +826,7 @@
+@@ -770,8 +834,7 @@
  
       La puntuación es **sobre 10** y cuenta POR EJERCICIO: cada retardo vale lo mismo y la
       nota sale de los que salieron bien al primer intento (Diego: «si son 8, todo bien sería
@@ -1055,7 +1063,7 @@ index dff866a..7c348df 100644
       ================================================================= */
    const coma = x => String(x).replace('.', ',');
  
-@@ -789,6 +844,7 @@
+@@ -789,6 +852,7 @@
      const r = Registro.resumen();
      const caja = $('#resultado');
      if (!r || !caja) return;
@@ -1063,7 +1071,7 @@ index dff866a..7c348df 100644
      const hechos = (r.ejercicios || []).filter(x => x.aciertos !== null).length;
      let h = '<h2>Ficha terminada <span class="pct">(' + hechos + ' de ' + r.previstos + ')</span></h2>';
      h += '<p class="nota-informe">Puntuación: <b>' + coma(r.nota10) + '</b> <span>sobre 10</span></p>';
-@@ -804,73 +860,32 @@
+@@ -804,73 +868,32 @@
        h += '<li>' + nombreDeEjercicio(c) + ' — ' + dice + '</li>';
      });
      h += '</ol>';
@@ -1150,7 +1158,7 @@ index dff866a..7c348df 100644
    /* ---------- El teclado ---------- */
    function teclado(e) {
      if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-@@ -888,7 +903,10 @@
+@@ -888,7 +911,10 @@
    }
  
    /* ---------- Arranque ---------- */
@@ -1162,7 +1170,7 @@ index dff866a..7c348df 100644
      montarMandos();
      const f = ficha();
      let primera;
-@@ -901,19 +919,15 @@
+@@ -901,19 +927,15 @@
        $('#mandos').hidden = true;                 // en una ficha no se elige: lo elige la ficha
        $('#ejercicio').value = estado.tipo;
        mandosDelTipo();
@@ -1189,7 +1197,7 @@ index dff866a..7c348df 100644
        primera = sorteaUno();
      }
      $('#subir').addEventListener('click', () => mover(+1));
-@@ -922,9 +936,9 @@
+@@ -922,9 +944,9 @@
      $('#ligar').addEventListener('click', ligar);
      $('#borrar').addEventListener('click', borrar);
      $('#comprobar').addEventListener('click', comprobar);
@@ -1375,7 +1383,7 @@ index 1b63fd6..5184d5c 100644
        segundos: SEG_POR_NEGRA * p.dur[i]
 diff --git a/js/puente.js b/js/puente.js
 new file mode 100644
-index 0000000..ee1529d
+index 0000000..c62ca94
 --- /dev/null
 +++ b/js/puente.js
 @@ -0,0 +1,212 @@
@@ -1449,7 +1457,7 @@ index 0000000..ee1529d
 +    try {
 +      const { crearPuente } = await Promise.race([import(PIEZA),
 +        new Promise((_, mal) => setTimeout(() => mal(new Error('tarda demasiado')), ESPERA_MS))]);
-+      puente = await crearPuente({ aplicacion: 'armonizar', version: Version.propia || 'sin-version', formatos: { foto: 1 } });
++      puente = await crearPuente({ aplicacion: 'armonizar', version: Version.propia || 'sin-version', formatos: { foto: 2 } });
 +    } catch (e) { console.error('Puente:', e); puente = null; }
 +    recuadro('');
 +    if (!puente) {

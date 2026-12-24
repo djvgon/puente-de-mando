@@ -322,6 +322,24 @@ test("Contrapunto: título con su código, solución solo tras comprobar, y la n
   assert.deepEqual(p.fallos, []);
 });
 
+// Con la foto va lo que se le daba al alumno. Lo esperado sale de lo que pide la ficha y de lo que se ve ya escrito en la reja.
+for (const [ejercicio, celulas, esperado] of [["celula", { dada: "retardada", nivel: "facil" }, { nota_dada: "retardada", nivel: "facil" }],
+  ["celula", { dada: "real", nivel: "dificil" }, { nota_dada: "real", nivel: "dificil" }],
+  ["cadena", { voz: "alta" }, { voz_dada: "alta" }], ["cadena", {}, { voz_dada: "baja" }]]) {
+  test(`Contrapunto guarda lo que se daba: ${ejercicio} ${JSON.stringify(celulas)}`, async () => {
+    const p = await dentroDe(await aparato(), "ana", "contrapunto.html" + ficha({ ...RETARDOS, ejercicio, celulas: { ...RETARDOS.celulas, ...celulas } }));
+    const id = await p.evaluate(() => Puente.id());
+    const escritas = await p.evaluate(() => ["alta", "baja"].filter((v) => Contrapunto.escrito().momentos.some((m) => m[v])));
+    assert.equal(escritas.length, 1);
+    await comprobar(p); await alDia(p);
+    const [foto] = sucesos(await pasada("ana", id), "foto");
+    assert.equal(foto.formato, 2);
+    const { voz_dada, nota_dada, nivel } = foto.datos;
+    assert.deepEqual(JSON.parse(JSON.stringify({ voz_dada, nota_dada, nivel })), { voz_dada: escritas[0], ...esperado });
+    assert.deepEqual(p.fallos, []);
+  });
+}
+
 // Los retardos se repartieron como Co-1 hasta que Diego numeró las lecciones de Contrapunto.
 // El título llega a la hoja: ha de quedar un solo código, también si ya traía el viejo.
 for (const [ejercicio, titulo, queda] of [["celula", "Enlace antiguo", "Co-2 · Enlace antiguo"], ["cadena", "Enlace antiguo", "Co-2 · Enlace antiguo"],
