@@ -42,7 +42,7 @@ function ficha({ empieza, modo, leccion, titulo, tipo = "ficha", n, nivel, costu
   const hora = () => new Date(reloj).toISOString();
   const pasa = (s) => { reloj += s * 1000; segundos += s; };
   const apunta = (p_tipo, p_ejercicio, p_datos = {}, mas = {}) => ordenes.push(["guardar_registro", { p_id: randomUUID(), p_pasada_id: id, p_version_aplicacion: VERSION,
-    p_tipo, p_segundos: segundos, p_ocurrido_en: hora(), p_formato: 1, p_datos, p_ejercicio, ...mas }]);
+    p_tipo, p_segundos: segundos, p_ocurrido_en: hora(), p_formato: p_tipo === "foto" ? 2 : 1, p_datos, p_ejercicio, ...mas }]);
   ordenes.push(["abrir_pasada", { p_id: id, p_aplicacion: "armonizar", p_version_aplicacion: VERSION, p_tipo: tipo, p_repartida: tipo === "ficha", p_modo: modo,
     p_titulo: titulo, p_lecciones: [leccion], p_filtro: tipo === "ficha" ? { leccion, n } : null, p_fragmentos: fragmentos, p_empezada_en: hora() }]);
   let total = 0, primero = 0, ultimo = 0, reintentos = 0;
@@ -62,7 +62,7 @@ function ficha({ empieza, modo, leccion, titulo, tipo = "ficha", n, nivel, costu
     for (let i = 1; ; i++) {
       pasa(entre(25, 110));
       const datos = cop
-        ? { bien: aciertos === 1, momentos: Array.from({ length: 4 }, () => ({ alta: uno(["C5", "D5", "E5", "F5"]), baja: uno(["A3", "B3", "C4", "D4"]) })), ligaduras: [{ voz: "alta", desde: 1 }], barras: [2],
+        ? { bien: aciertos === 1, momentos: Array.from({ length: 4 }, () => ({ alta: uno(["C5", "D5", "E5", "F5"]), baja: uno(["A3", "B3", "C4", "D4"]) })), ligaduras: [{ voz: "alta", desde: 1 }], barras: [2], nota_dada: "real", nivel: "dificil", voz_dada: "baja",
             falla: aciertos ? [] : [uno(["resolucion", "preparacion", "esqueleto"])] }
         : { notas: Array.from({ length: notas }, (_, j) => nota(j < aciertos, modo)).sort(() => azar() - 0.5) };
       apunta("foto", k, datos, { p_intento: i, p_fragmento: fragmentos[k - 1], p_aciertos: aciertos, p_total: notas });

@@ -68,8 +68,12 @@ solo código. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `e
 - Toda ficha terminada se guarda, llegue o no al listón. Con ella van los valores de `Envio.valores`.
 - El tema va como dato, en `lecciones`: `["A-7"]`, `["Co-2"]`; si la ficha mezcla temas, todos los que han tocado.
 - Nunca un nombre ni un correo.
-- Los `datos` de la foto cumplen el formato declarado en `base-de-datos/002-armonizar.sql`. **Un campo de más y la
-  base de datos rechaza la foto**: si necesitas otro, pídelo antes.
+- Los `datos` de la foto cumplen el formato declarado en `base-de-datos/` (`002-armonizar.sql`; la foto, en su versión 2,
+  en `006-contrapunto.sql`). **Un campo de más y la base de datos rechaza la foto**: si necesitas otro, pídelo antes.
+- La foto de Contrapunto lleva lo que se le daba al alumno: `voz_dada` (`alta` o `baja`) siempre y, en los retardos
+  sueltos, `nota_dada` (`retardada` o `real`) y `nivel` (`facil` o `dificil`).
+- **Orden al publicar**: `006-contrapunto.sql` ha de estar ya en el proyecto real de Supabase antes de publicar Armonizar
+  con este enganche. Si no, se rechazan las fotos de todos los modos, no solo las de Contrapunto.
 - Un ejercicio suelto abre su pasada al primer uso, no al aparecer, para no dejar pasadas vacías.
 
 **Retomar**
@@ -105,6 +109,9 @@ solo código. Los ejercicios de la futura `Co-1` han de llevar otro nombre en `e
 | Se empezó sin cuenta | Esta práctica no se guarda, porque la empezaste sin entrar con tu cuenta. |
 | Contrapunto, sin comprobar todo | Has comprobado X de N: para que cuente como terminada hay que comprobarlos todos. |
 
+En un ejercicio suelto de la práctica libre no hay ficha: dice «Ejercicio guardado: no tienes que enviar nada.» y «Tus
+resultados en este ejercicio todavía no están guardados: mira el aviso de arriba.»
+
 El texto de debajo de la nota cambia solo mientras se envía: nunca dice «Ficha guardada» antes de que lo esté.
 
 El aviso a quien entra con una cuenta que no está en la lista también está aprobado. Lo enseña la barra de la pieza
@@ -121,7 +128,7 @@ Con Docker y Playwright, desde la carpeta `puente-de-mando`, contra tu propia ca
 ARMONIZAR=../armonizar base-de-datos/pruebas/levantar.sh armonizar/pruebas/armonizar.test.mjs
 ```
 
-Levanta una copia local de la base de datos con alumnos inventados y hace 24 comprobaciones en un navegador.
+Levanta una copia local de la base de datos con alumnos inventados y hace 28 comprobaciones en un navegador.
 Para probar el parche tal como está aquí, `ARMONIZAR=$(armonizar/pruebas/preparar.sh)`.
 
 Con Google de verdad solo se puede probar en una dirección publicada que esté admitida en Supabase. De la de

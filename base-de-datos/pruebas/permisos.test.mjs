@@ -260,6 +260,25 @@ test("toda ficha lleva título y tema, y el tema se guarda entero", async () => 
   assert.deepEqual((await bien(leer(F.ana, `pasadas?id=eq.${co.p_id}`)))[0].lecciones, ["Co-1"]);
 });
 
+test("la foto de Contrapunto dice qué nota se daba, el nivel y la voz, y las demás no cambian", async () => {
+  const p = pasada({ p_modo: "Contrapunto", p_titulo: "Co-2 · Retardos", p_lecciones: ["Co-2"], p_fragmentos: ["celula-1"] });
+  await bien(llamar(F.ana, "abrir_pasada", p));
+  const escrito = { bien: true, momentos: [{ alta: "C5", baja: "A3" }] };
+  const con = (intento, datos, p_formato = 2) => llamar(F.ana, "guardar_registro",
+    foto(p.p_id, 1, intento, 1, { p_fragmento: "celula-1", p_total: 1, p_formato, p_datos: datos }));
+  await bien(con(1, { ...escrito, nota_dada: "real", nivel: "dificil", voz_dada: "baja" }));
+  await bien(con(2, { ...escrito, voz_dada: "alta" }));                      // la cadena
+  await bien(con(3, escrito, 1));
+  await rechazado(con(4, escrito), "formato_incumplido");
+  await rechazado(con(4, { ...escrito, voz_dada: "alta", nota_dada: "Ana" }), "formato_incumplido");
+  await rechazado(con(4, { ...escrito, voz_dada: "alta", nivel: null }), "formato_incumplido");
+  await rechazado(con(4, { ...escrito, voz_dada: "alta", otra: 1 }), "formato_incumplido");
+  await rechazado(con(4, { ...escrito, voz_dada: "alta" }, 1), "formato_incumplido");
+  const a = pasada();
+  await bien(llamar(F.ana, "abrir_pasada", a));
+  await bien(llamar(F.ana, "guardar_registro", foto(a.p_id, 1, 1, 3, { p_formato: 2 })));
+});
+
 test("la actividad no admite nombres ni correos", async () => {
   await rechazado(llamar(F.ana, "abrir_pasada", pasada({ p_titulo: "Ficha de ana@example.com" })));
   await rechazado(llamar(F.ana, "abrir_pasada", pasada({ p_filtro: { de: "ana@example.com" } })));

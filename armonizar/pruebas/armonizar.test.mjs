@@ -322,6 +322,34 @@ test("Contrapunto: título con su código, solución solo tras comprobar, y la n
   assert.deepEqual(p.fallos, []);
 });
 
+// Con la foto va lo que se le daba al alumno. Lo esperado sale de lo que pide la ficha y de lo que se ve ya escrito en la reja.
+for (const [ejercicio, celulas, esperado] of [["celula", { dada: "retardada", nivel: "facil" }, { nota_dada: "retardada", nivel: "facil" }],
+  ["celula", { dada: "real", nivel: "dificil" }, { nota_dada: "real", nivel: "dificil" }],
+  ["cadena", { voz: "alta" }, { voz_dada: "alta" }], ["cadena", {}, { voz_dada: "baja" }]]) {
+  test(`Contrapunto guarda lo que se daba: ${ejercicio} ${JSON.stringify(celulas)}`, async () => {
+    const p = await dentroDe(await aparato(), "ana", "contrapunto.html" + ficha({ ...RETARDOS, ejercicio, celulas: { ...RETARDOS.celulas, ...celulas } }));
+    const id = await p.evaluate(() => Puente.id());
+    const escritas = await p.evaluate(() => ["alta", "baja"].filter((v) => Contrapunto.escrito().momentos.some((m) => m[v])));
+    assert.equal(escritas.length, 1);
+    // Con casillas vacías no hay corrección ni foto: se llenan todas, bien o mal.
+    await p.evaluate(() => {
+      const tecla = (key) => document.dispatchEvent(new KeyboardEvent("keydown", { key })), { momentos } = Contrapunto.escrito();
+      for (let i = 0; i < 2 * momentos.length; i++) {
+        tecla("ArrowRight");
+        const { momento, voz } = Contrapunto.activa();
+        if (!Contrapunto.escrito().momentos[momento][voz]) tecla("ArrowUp");
+      }
+    });
+    await comprobar(p);
+    await p.waitForFunction(() => document.querySelector("#ver").checkVisibility()); await alDia(p);
+    const [foto] = sucesos(await pasada("ana", id), "foto");
+    assert.equal(foto.formato, 2);
+    const { voz_dada, nota_dada, nivel } = foto.datos;
+    assert.deepEqual(JSON.parse(JSON.stringify({ voz_dada, nota_dada, nivel })), { voz_dada: escritas[0], ...esperado });
+    assert.deepEqual(p.fallos, []);
+  });
+}
+
 // Los retardos se repartieron como Co-1 hasta que Diego numeró las lecciones de Contrapunto.
 // El título llega a la hoja: ha de quedar un solo código, también si ya traía el viejo.
 for (const [ejercicio, titulo, queda] of [["celula", "Enlace antiguo", "Co-2 · Enlace antiguo"], ["cadena", "Enlace antiguo", "Co-2 · Enlace antiguo"],
@@ -346,11 +374,16 @@ test("la práctica libre: el visitante ve el aviso; al alumno se le guarda como 
   const antes = (await mirar("cloe", "pasadas?select=id&tipo=eq.ejercicio")).length;
   await boton(p, "Otro ejercicio").click(); await boton(p, "Otro ejercicio").click();
   await comprobar(p); await boton(p, "Ver la solución").click();
-  await p.getByText(GUARDADA).waitFor(); await alDia(p);
+  await p.getByText("Ejercicio guardado: no tienes que enviar nada.").waitFor(); await alDia(p);
   assert.equal((await mirar("cloe", "pasadas?select=id&tipo=eq.ejercicio")).length, antes + 1, "pasar de largo no deja pasadas vacías");
   const g = await ultima("cloe", "tipo=eq.ejercicio");
   assert.deepEqual([g.tipo, g.repartida, g.lecciones, !!g.terminada_en], ["ejercicio", false, [], true]);
   await cuadra(g);
+
+  s.averia = ({ ruta }) => (/terminar_pasada/.test(ruta) ? { estado: 400, texto: JSON.stringify({ code: "P0001", details: "inventado", message: "no" }) } : null);
+  await boton(p, "Otro ejercicio").click(); await comprobar(p); await boton(p, "Ver la solución").click();
+  await dice(p, "Tus resultados en este ejercicio todavía no están guardados: mira el aviso de arriba.");
+  s.averia = () => null;
 
   await p.goto(`${s.origen}/armonizar/contrapunto.html`); await lista(p);
   await p.locator("#otra").click(); await p.locator("#oir").click(); await alDia(p);
