@@ -331,7 +331,17 @@ for (const [ejercicio, celulas, esperado] of [["celula", { dada: "retardada", ni
     const id = await p.evaluate(() => Puente.id());
     const escritas = await p.evaluate(() => ["alta", "baja"].filter((v) => Contrapunto.escrito().momentos.some((m) => m[v])));
     assert.equal(escritas.length, 1);
-    await comprobar(p); await alDia(p);
+    // Con casillas vacías no hay corrección ni foto: se llenan todas, bien o mal.
+    await p.evaluate(() => {
+      const tecla = (key) => document.dispatchEvent(new KeyboardEvent("keydown", { key })), { momentos } = Contrapunto.escrito();
+      for (let i = 0; i < 2 * momentos.length; i++) {
+        tecla("ArrowRight");
+        const { momento, voz } = Contrapunto.activa();
+        if (!Contrapunto.escrito().momentos[momento][voz]) tecla("ArrowUp");
+      }
+    });
+    await comprobar(p);
+    await p.waitForFunction(() => document.querySelector("#ver").checkVisibility()); await alDia(p);
     const [foto] = sucesos(await pasada("ana", id), "foto");
     assert.equal(foto.formato, 2);
     const { voz_dada, nota_dada, nivel } = foto.datos;
