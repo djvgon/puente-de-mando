@@ -278,7 +278,7 @@ for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho
       const dichos = [explicarMelodia(e), ...(e.tipo === "correcto" ? Object.keys(TIPOS_M).slice(1).map((t) => descartarMelodia(enfocarMelodia(e, t), t)) : [])];
       for (const dice of dichos) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 135, dice);
     }
-    if (modo === "M") assert.ok(distintas.size >= (caso.tipo === "segunda_aumentada" ? 25 : 40), `${JSON.stringify(caso)}: ${distintas.size}`);
+    if (modo === "M") assert.ok(distintas.size >= (caso.tipo === "segunda_aumentada" ? 20 : 40), `${JSON.stringify(caso)}: ${distintas.size}`);
   }
 });
 test("los acordes y los enlaces llevan la armadura en los dos pentagramas, y cada nota se lee como suena", () => {
@@ -305,6 +305,11 @@ test("la disonancia también se resuelve con otra nota por medio", () => {
   assert.deepEqual(e.resueltos, [[1, 4, 6]]);
   assert.equal(explicarMelodia({ ...e, foco: "extremas" }), "De do a fa♯ hay una quinta disminuida, pero se resuelve: el fa♯ acaba subiendo a sol, después del la.");
 });
+test("un tritono no resuelto de inmediato no se da por error: puede ser la dominante, que resuelve después", () => {
+  assert.equal(reconstruirMelodia("M·SolM·1111-1111-4·71-72-71-69-66-69-74-72-71").tipo, "correcto");      // otra captura de Diego: do–fa♯, y luego la, re, do, si
+  const azar = azarFijo(12);
+  for (let i = 0; i < 60; i++) { const { notas, marcadas: [a, b] } = generarMelodia({ tipo: "extremos", azar }); assert.ok([10, 11].includes(notas[b].midi - notas[a].midi)); }
+});
 test("la solución dice adónde debía ir la disonancia, y yendo allí ya no hay error", () => {
   const azar = azarFijo(9);
   for (let i = 0; i < 40; i++) {
@@ -321,6 +326,7 @@ test("cada melodía lleva su armadura, y delante de las notas solo lo que no est
   for (let i = 0; i < 200; i++) {
     const e = generarMelodia({ tipo: i % 2 ? "correcto" : "segunda_aumentada", foco: "menor", modo: "m", azar }), { suyas, pasos } = armadura(e.tono), escritos = accidentales(e);
     assert.equal(pasos.length, cuantas[e.tono.id]);
+    assert.ok(e.compases.every((c) => [...c].every((d, k) => !k || d <= c[k - 1])), `${e.id}: lo largo, en el tiempo fuerte`);
     let k = 0;                                     // se lee como lo leería cualquiera, y tienen que salir las mismas notas
     for (const c of e.compases) { const van = { }; for (const _ of c) { const n = e.notas[k], s = escritos[k++]; if (s) van[n.paso] = { "\ue262": 1, "\ue260": -1, "\ue261": 0 }[s]; assert.equal(van[n.paso] ?? suyas[n.paso % 7] ?? 0, n.alteracion, e.id); } }
   }

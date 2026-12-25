@@ -11,7 +11,7 @@ export const TIPOS_M = {
   segunda_aumentada: { respuesta: "Hay una segunda aumentada.", titulo: "Hay una segunda aumentada" },
   salto_grande: { respuesta: "Hay un salto demasiado grande.", titulo: "Hay un salto demasiado grande" },
   sin_compensar: { respuesta: "Un salto no se compensa.", titulo: "Un salto no se compensa" },
-  extremos: { respuesta: "Los extremos forman una disonancia.", titulo: "Los extremos forman una disonancia" },
+  extremos: { respuesta: "Los extremos forman una disonancia melódica que no resuelve.", titulo: "Los extremos forman una disonancia melódica que no resuelve" },
 };
 export const REGLAS_M = {
   reposo: { titulo: "El final", codigo: "MG1d", tipos: ["final"],
@@ -30,7 +30,8 @@ export const REGLAS_M = {
     regla: "Mira cada tramo en el que la melodía sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva: enseguida, o con una nota por medio.",
     aviso: "Aquí solo pueden fallar los extremos. Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
 };
-const RITMOS = ["1111", "1111", "211", "112", "22"];
+// Los valores largos, en el tiempo fuerte: nunca «112» (Diego).
+const RITMOS = ["1111", "1111", "211", "211", "22"];
 const abs = Math.abs;
 
 // En menor, los grados sexto y séptimo pueden ir alterados.
@@ -98,9 +99,11 @@ export function analizarM(tono, compases, notas) {
       else if (disonante) {
         // Resuelve si va a su nota enseguida o con otra por medio (Diego: do–fa♯–la–sol). Si llega más tarde, o vuelve por otro camino, se podría discutir.
         const r = resolucion({ tono, compases, notas, marcadas: [de, a] }), llega = [a + 1, a + 2].find((k) => notas[k]?.midi === r.midi);
-        if (a === n - 1) dudoso = true;
+        const luego = notas.slice(a + 1);
+        if (a === n - 1 || (s.p === 6 && va[de] < 0)) dudoso = true;               // en una séptima que baja, la que resuelve es la primera nota
         else if (llega) resueltos.push([de, a, llega]);
-        else if (saltos[a].p === 1 || notas.slice(a + 1).some((x) => x.midi % 12 === r.midi % 12)) dudoso = true;
+        // Un tritono es siempre parte de la dominante: puede seguir sonando en las notas que vienen y resolver al final (Diego). Lo mismo, si la primera es la sensible.
+        else if (s.tritono || saltos[a].p === 1 || luego.some((x) => x.midi % 12 === r.midi % 12) || (notas[de].g === 6 && luego.some((x) => x.g === 0))) dudoso = true;
         else errores.push({ tipo: "extremos", notas: [de, a] });
       }
     }
@@ -140,7 +143,7 @@ export function generarMelodia({ tipo, foco = null, modo = null, vistos = new Se
   const tope = suyo === "m" && regla !== "menor" ? 15000 : 60000;           // en menor, de alguna hay muy pocas: no merece la pena seguir buscando
   for (let vez = 0; vez < tope; vez++) {
     const tono = alguno(lista, azar), sexta = escala(tono).grados, compases = [...Array.from({ length: suyo === "m" || azar() < 0.6 ? 2 : 3 }, () => alguno(RITMOS, azar)), "4"], n = compases.join("").length;
-    if (n < 7 || n > 10) continue;
+    if (n < (suyo === "m" ? 6 : 7) || n > 10) continue;
     const donde = compases.flatMap((c, i) => [...c].map(() => i)), base = tono.grados[0].letra, pasos = [21 + base + alguno([0, 2, 4], azar) - (base > 4 ? 7 : 0)];
     let sentido = azar() < 0.6 ? 1 : -1;
     while (pasos.length < n) {

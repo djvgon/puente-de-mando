@@ -70,7 +70,8 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
     const r = resolucion(e), yy = cima(...notas.map((_, k) => k).slice(i, j + 5)) - 9, junta = Math.abs(notas[j + 1].paso - r.paso) < 2, xn = x[j + 1] - (junta ? CABEZA + 1 : 0), texto = `debería ${r.paso > notas[j].paso ? "subir" : "bajar"} a ${r.sinOctava}`;
     corchete(i, j, undefined, cima(...notas.map((_, k) => k).slice(i, j + 1)) - yy);
     const xt = Math.max(x[j] + 14, (x[i] + x[j]) / 2 + nombreEntre(e, i, j).length * 3.1 + 14), cabe = xt + texto.length * 6.2 < ANCHO;
-    verde(buena(r, xn, NEGRA) + flecha(x[j] + CABEZA + 2, alto(notas[j]), xn - (conSuSigno(e.tono, r) ? 14 : 2), alto(r)) + (cabe ? frase(texto, xt, yy + 4) : frase(texto, ANCHO - 2, yy - 19, "end")));
+    const hueco = [x[j] + CABEZA + 2, xn - (conSuSigno(e.tono, r) ? 14 : 2)];
+    verde(buena(r, xn, NEGRA) + (hueco[1] - hueco[0] > 11 ? flecha(hueco[0], alto(notas[j]), hueco[1], alto(r)) : "") + (cabe ? frase(texto, xt, yy + 4) : frase(texto, ANCHO - 2, yy - 19, "end")));
   };
   // La alteración que falta, en verde, delante de su nota.
   const falta = (i, n = notas[i]) => { encima += `<g class="practicable">${signo(x[i] - (signos[i] ? 23 : 13), alto(n), G[n.alteracion + 1])}</g>`; };
