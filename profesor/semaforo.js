@@ -6,11 +6,13 @@ import { crearMemoria, luzDe, MINIMAS, paraRepasar } from "../reglas/repaso.js";
 import { coma, h } from "./piezas.js";
 
 const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", comunes: "Comunes", cercanas: "Cercanas", contrario: "Contrario", tendenciales: "Tendenciales", seguidas: "Seguidas", directas: "Directas", reposo: "Final", culminante: "Cima", menor: "Menor", saltos: "Saltos", extremas: "Extremos" };
-// Cada bloque: [concepto, cabecera, nombre entero]. Lenguaje musical (temas 1 a 3) entrará cuando tenga cuestionarios (Diego).
+// Lo que se da en cada tema, para no tener que recordarlo por el número (Diego). Va en vertical: la columna no se ensancha.
+const DE_QUE_VA = { "A-5": "I, V y V7", "A-6": "I6, V6 y VII6", "A-7": "V7 invertido", "A-8": "II, IV y II6", "A-9": "6/4 cadencial", "A-10": "VI y IV6", "A-11": "II7", "A-12": "Otros IV y VI", "A-13": "Modula al V", "A-14": "Al relativo" };
+// Cada bloque: [concepto, cabecera, nombre entero, número del tema]. Lenguaje musical (temas 1 a 3) entrará cuando tenga cuestionarios (Diego).
 const BLOQUES = [
   // Las reglas de escritura, por grupos, para que se encuentren antes (Diego).
   ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => REGLAS[t].familia === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
-  ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, l.slice(2), `Tema ${l.slice(2)}: ${nombre}`])]];
+  ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, DE_QUE_VA[l], `Tema ${l.slice(2)}: ${nombre}`, l.slice(2)])]];
 const CONCEPTOS = BLOQUES.flatMap(([, c]) => c);
 
 const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null);
@@ -38,7 +40,7 @@ export function semaforo(alumnos, filas, nombre, repasos = {}) {
   return h("div.ancha.cuadro-de-luces", {}, h("table", {},
     h("thead", {},
       h("tr", {}, h("th.nombre", { rowSpan: 2, scope: "col" }, "Alumno"), h("th", { rowSpan: 2, scope: "col" }, "Media"), h("th", { rowSpan: 2, scope: "col", title: "Repasos: cuántas reglas le toca repasar hoy" }, "Rep."), BLOQUES.map(([titulo, c]) => h("th.grupo", { colSpan: c.length, scope: "colgroup" }, titulo))),
-      h("tr", {}, porColumnas(([, corto, largo], borde) => h(`th${borde}`, { scope: "col", title: largo }, corto.length > 2 ? h("span", {}, corto) : corto))),
+      h("tr", {}, porColumnas(([, corto, largo, tema], borde) => h(`th${borde}`, { scope: "col", title: largo }, h("span", {}, corto), tema && h("b", {}, tema)))),
       h("tr.clase-entera", {}, h("th.nombre", { scope: "row" }, "Media de la clase"), celda(deTodos, "Media de todos"), h("td.repasos", { title: `Alumnos con algo que repasar hoy: ${conRepaso}` }, conRepaso || ""), porColumnas(([id, , largo], borde) => {
         const notas = conNota(alumnos.map((a) => notaDe(a, id)));
         return celda(media(notas), `${largo}. Media de ${notas.length} alumnos`, borde);

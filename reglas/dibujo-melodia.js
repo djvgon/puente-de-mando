@@ -20,7 +20,7 @@ export function accidentales({ tono, compases, notas }) {
 
 // `corregido`: en rojo, lo que falla y por qué; en verde, lo que había que poner o, si está bien, dónde se ve la regla.
 export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" } = {}) {
-  const { notas, compases } = e, ritmo = compases.map((c) => [...c].map(Number)), peso = { 1: 1, 2: 1.45, 4: 1.6 }, HUECO = 0.45, signos = accidentales(e), COMPAS = 52 + armadura(e.tono).pasos.length * 10, INICIO = COMPAS + 34;
+  const { notas, compases } = e, ritmo = compases.map((c) => [...c].map(Number)), peso = { 1: 1, 2: 1.45, 4: 2.1 }, HUECO = 0.45, signos = accidentales(e), COMPAS = 52 + armadura(e.tono).pasos.length * 10, INICIO = COMPAS + 34;
   const unidad = (FIN - INICIO) / (ritmo.flat().reduce((a, d) => a + peso[d], 0) + HUECO * (ritmo.length - 1)), x = [], barras = [];
   let xx = INICIO;
   ritmo.forEach((c, i) => { if (i) { barras.push(xx + (HUECO * unidad) / 2 - 7); xx += HUECO * unidad; } for (const d of c) { x.push(xx); xx += peso[d] * unidad; } });
@@ -81,7 +81,7 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
       pintar(...e.marcadas);
       if (e.tipo === "salto_grande") corchete(i, j);
       if (e.tipo === "extremos") sinResolver(i, j);
-      if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 32, FIN - 23), REDONDA)).join("") + frase("tónica o tercera", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); }
+      if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 36, FIN - 23), REDONDA)).join("") + frase("tónica o tercera", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); }
       if (e.tipo === "segunda_aumentada") { corchete(i, j, "segunda aumentada", 21); for (const k of [i, j]) gradoDe(k, cima(i, j) - 5); falta(i); }
       if (e.tipo === "sin_alterar") { gradoDe(i, cima(i) - 5); falta(i); }
       if (e.tipo === "sin_compensar") salto(i);
