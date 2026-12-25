@@ -79,7 +79,6 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
     const [i, j] = e.marcadas;
     if (!bien) {
       pintar(...e.marcadas);
-      if (e.tipo === "salto_grande") corchete(i, j);
       if (e.tipo === "cima") e.marcadas.forEach((k, vez) => { encima += rotulo(`${vez + 1}.ª`, x[k] + CABEZA / 2, cima(...e.marcadas) - 7); });
       if (e.tipo === "extremos") sinResolver(i, j);
       if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 36, FIN - 23), REDONDA)).join("") + frase("más conclusivo", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); encima += `<text class="rotulo ${color}" text-anchor="middle" x="${x[i] + 8}" y="${Math.max(SOL + 20, alto(notas[i]) + 20, ...dos.map((n) => alto(n) + 20))}">${notas[i].g === 4 ? "quinta" : `${notas[i].g + 1}.º grado`}</text>`; }

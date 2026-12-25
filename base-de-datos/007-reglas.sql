@@ -14,10 +14,10 @@ insert into privado.formatos (aplicacion, tipo, version, esquema) values
     "acorde":  { "type": "string", "pattern": "^((Y|X[NS]·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}|M·[A-Za-z]{3,5}·[124]{1,4}(-[124]{1,4}){1,3}·[0-9]{2}(-[0-9]{2}){5,11})$" },
     "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
                            "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada",
-                           "final", "cima", "sin_alterar", "segunda_aumentada", "salto_grande", "sin_compensar", "extremos"] },
+                           "final", "cima", "sin_alterar", "segunda_aumentada", "sin_compensar", "extremos"] },
     "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
                            "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada",
-                           "final", "cima", "sin_alterar", "segunda_aumentada", "salto_grande", "sin_compensar", "extremos"] },
+                           "final", "cima", "sin_alterar", "segunda_aumentada", "sin_compensar", "extremos"] },
     "senaladas": { "type": "boolean" } } }$$),
 ('reglas', 'pasada', 1, $${
   "type": "object", "additionalProperties": false, "required": ["aciertos", "total"],
@@ -37,7 +37,7 @@ as $$
                 when 'sin_resolver' then 'tendenciales' when 'duplicada' then 'tendenciales'
                 when 'final' then 'reposo' when 'cima' then 'culminante' when 'extremos' then 'extremas'
                 when 'sin_alterar' then 'menor' when 'segunda_aumentada' then 'menor'
-                when 'salto_grande' then 'saltos' when 'sin_compensar' then 'saltos' else x end
+                when 'sin_compensar' then 'saltos' else x end
   from (select case when p_datos ->> 'tipo' = 'correcto' and p_datos ->> 'marcada' = 'correcto' and p_datos ->> 'senaladas' = 'false' then 'tendenciales'
                     when p_datos ->> 'tipo' = 'correcto' then p_datos ->> 'marcada' else p_datos ->> 'tipo' end) c(x)
 $$;

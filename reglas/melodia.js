@@ -9,7 +9,6 @@ export const TIPOS_M = {
   cima: { respuesta: "No tiene un punto culminante claro.", titulo: "No tiene un punto culminante claro" },
   sin_alterar: { respuesta: "Falta alterar la sensible.", titulo: "Falta alterar la sensible" },
   segunda_aumentada: { respuesta: "Hay una segunda aumentada.", titulo: "Hay una segunda aumentada" },
-  salto_grande: { respuesta: "Hay un salto demasiado grande.", titulo: "Hay un salto demasiado grande" },
   sin_compensar: { respuesta: "Un salto no se compensa.", titulo: "Un salto no se compensa" },
   extremos: { respuesta: "Los extremos forman una disonancia melódica que no resuelve.", titulo: "Los extremos forman una disonancia melódica que no resuelve" },
 };
@@ -23,9 +22,9 @@ export const REGLAS_M = {
   menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"],
     regla: "La sensible se altera cuando forma parte de la dominante. Y si la melodía sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
     aviso: "Aquí solo pueden fallar las alteraciones. Mira el compás de la dominante: ¿están bien el sexto y el séptimo grado?" },
-  saltos: { titulo: "Los saltos", codigo: "MP2", tipos: ["salto_grande", "sin_compensar"],
-    regla: "Los saltos, como mucho de sexta; la octava también vale. Después de un salto mayor que una tercera, la melodía vuelve en sentido contrario, mejor por grado conjunto.",
-    aviso: "Aquí solo pueden fallar los saltos. ¿Hay alguno mayor que una sexta? ¿Se compensan los que pasan de una tercera?" },
+  saltos: { titulo: "Los saltos", codigo: "MP2", tipos: ["sin_compensar"],
+    regla: "Un salto mayor que una tercera se compensa: a continuación, la melodía se mueve en sentido contrario, mejor por grado conjunto. Hay saltos más y menos frecuentes: el de séptima lo es menos, pero si se compensa es correcto.",
+    aviso: "Aquí solo pueden fallar los saltos. Busca los mayores que una tercera: ¿se compensan a continuación, en sentido contrario?" },
   extremas: { titulo: "Los extremos melódicos", codigo: "MP3", tipos: ["extremos"],
     regla: "Mira cada tramo en el que la melodía sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva: enseguida, o con una nota por medio.",
     aviso: "Aquí solo pueden fallar los extremos. Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
@@ -85,7 +84,6 @@ export function analizarM(tono, compases, notas) {
     if ((s.raro && !(s.p === 1 && errores.some((e) => e.tipo === "segunda_aumentada" && e.notas[0] === i))) || (s.tritono && s.p > 2)) dudoso = true;
     if (s.p < 3) return;
     grandes.push(i);
-    if (s.p === 6) errores.push({ tipo: "salto_grande", notas: [i, i + 1] });
     if (i === n - 2) dudoso = true;
     else if (va[i + 1] === va[i]) errores.push({ tipo: "sin_compensar", notas: [i, i + 1, i + 2] });
     else if (saltos[i + 1].p > 1) dudoso = true;                        // vuelve, pero también de salto
@@ -106,7 +104,9 @@ export function analizarM(tono, compases, notas) {
         const luego = notas.slice(a + 1);
         if (a === n - 1 || (s.p === 6 && va[de] < 0)) dudoso = true;               // en una séptima que baja, la que resuelve es la primera nota
         else if (llega) resueltos.push([de, a, llega]);
-        // Un tritono es siempre parte de la dominante: puede seguir sonando en las notas que vienen y resolver al final (Diego). Lo mismo, si la primera es la sensible.
+        // El ejemplo de Martínez-Oña (Diego): sube por grados de la subdominante a la sensible (fa, sol, la, si), baja al la, y el do no llega.
+        else if (tono.modo === "M" && a - de === 3 && notas[de].g === 3 && notas[a].g === 6 && notas[a].paso - notas[de].paso === 3 && saltos[a].p === 1 && !luego.some((x) => x.g === 0)) errores.push({ tipo: "extremos", notas: [de, a] });
+        // Cualquier otro tritono es siempre parte de la dominante: puede seguir sonando en las notas que vienen y resolver al final (Diego). Lo mismo, si la primera es la sensible.
         else if (s.tritono || saltos[a].p === 1 || luego.some((x) => x.midi % 12 === r.midi % 12) || (notas[de].g === 6 && luego.some((x) => x.g === 0))) dudoso = true;
         else errores.push({ tipo: "extremos", notas: [de, a] });
       }
@@ -207,9 +207,8 @@ export function explicarMelodia(e) {
     case "cima": return `La nota más aguda (${di(i)}) sale ${{ 3: "tres", 4: "cuatro", 5: "cinco" }[e.marcadas.length]} veces, así que ninguna destaca.`;
     case "sin_alterar": return `En la dominante, el 7.º grado (${di(i)}) sube medio tono, porque es la sensible: tiene que ser ${masAlta(tono, notas[i])}.`;
     case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como la melodía sube, el 6.º grado también tiene que subir medio tono: ${masAlta(tono, notas[i])}.`;
-    case "salto_grande": return `De ${di(i)} a ${di(j)} hay una séptima. Los saltos, como mucho de sexta; la octava también vale.`;
     case "sin_compensar": return `Salta ${una(e, i, j)}, de ${di(i)} a ${di(j)}, y sigue ${sube(i, j) ? "subiendo" : "bajando"}. Lo correcto era ${sube(i, j) ? "bajar" : "subir"} después, mejor por grado conjunto.`;
-    case "extremos": { const r = resolucion(e); return `De ${di(i)} a ${di(j)} hay ${una(e, i, j)}, y no se resuelve: el ${di(j)} debería ${r.paso > notas[j].paso ? "subir" : "bajar"} a ${r.sinOctava}.`; }
+    case "extremos": { const r = resolucion(e); return `De ${di(i)} a ${di(j)} hay ${una(e, i, j)}, y no se resuelve: el ${di(j)} ${notas[j].midi - notas[i].midi === 6 ? `baja a ${di(j + 1)} y ` : ""}debería ${r.paso > notas[j].paso ? "subir" : "bajar"} a ${r.sinOctava}.`; }
   }
   const fin = notas.at(-1);
   switch (e.foco) {
@@ -218,7 +217,7 @@ export function explicarMelodia(e) {
     case "menor": { const suyas = sensibleYSexto(e), sensible = suyas.at(-1), sin = (i) => nota(tono, notas[i].midi - 1).sinOctava, con = (i) => di(i) + (notas[i].alteracion ? "" : " natural");
       return suyas.length > 1 ? `La melodía sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
         : `El 7.º grado (${sin(sensible)}) sube medio tono, a ${con(sensible)}: es la sensible y va a la tónica.`; }
-    case "saltos": { const s = e.grandes[0]; return `Salta ${una(e, s, s + 1)} hacia ${sube(s, s + 1) ? "arriba" : "abajo"} (${di(s)}–${di(s + 1)}) y lo compensa: enseguida ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.`; }
+    case "saltos": { const septima = (k) => intervalo(notas[k], notas[k + 1]).p === 6, s = e.grandes.find(septima) ?? e.grandes[0]; return `Salta ${una(e, s, s + 1)} hacia ${sube(s, s + 1) ? "arriba" : "abajo"} (${di(s)}–${di(s + 1)}) y lo compensa: enseguida ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.${septima(s) ? " Es menos frecuente, pero correcto." : ""}`; }
     case "extremas": { if (!e.resueltos.length) return "Ninguna subida ni bajada tiene los extremos disonantes."; const [a, b, c] = e.resueltos[0];
       return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${c > b + 1 ? `acaba ${sube(b, c) ? "subiendo" : "bajando"} a ${di(c)}, después del ${di(b + 1)}` : `${sube(b, c) ? "sube" : "baja"} a ${di(c)}`}.`; }
   }

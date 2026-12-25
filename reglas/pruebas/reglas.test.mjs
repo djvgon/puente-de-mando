@@ -258,11 +258,12 @@ function contarM({ tono, compases, notas }) {
   const deV = compases.slice(0, -2).join("").length, hasta = n - 1;
   if (menor && g.slice(deV, hasta).includes(10)) f.push("sin_alterar");
   if (menor && g.some((x, i) => x === 8 && d[i] === 3)) f.push("segunda_aumentada");
-  if (d.some((x) => [10, 11].includes(Math.abs(x)) || Math.abs(x) > 12)) f.push("salto_grande");
+  if (d.some((x) => Math.abs(x) > 12)) f.push("más de una octava");
   if (d.some((x, i) => Math.abs(x) > 4 && !(d[i + 1] * x < 0 && Math.abs(d[i + 1]) <= 2))) f.push("sin_compensar");
   // Con una nota por medio, resuelve: el tritono y la sensible, por semitono; las demás séptimas, volviendo un grado.
   const luego = (m, i, j) => { const h = m[j + 2] - m[j], fue = m[j] - m[i]; return g[j] === 11 ? h === 1 : Math.abs(fue) === 6 ? Math.abs(h) === 1 : h * fue < 0 && Math.abs(h) <= 2; };
-  for (let i = 0; i < n - 1;) { let j = i + 1; while (j < n - 1 && d[j] * d[i] > 0) j++; if (j - i > 1 && [6, 10, 11].includes(Math.abs(m[j] - m[i])) && !(Math.abs(d[j]) <= 2 || luego(m, i, j))) f.push("extremos"); i = j; }
+  const deLibro = (i, j) => !menor && [5, 7, 9, 11].every((x, k) => g[i + k] === x) && j - i === 3 && d[j] === -2 && !g.slice(j).includes(0);      // fa, sol, la, si, la, y sin do
+  for (let i = 0; i < n - 1;) { let j = i + 1; while (j < n - 1 && d[j] * d[i] > 0) j++; if (j - i > 1 && [6, 10, 11].includes(Math.abs(m[j] - m[i])) && (deLibro(i, j) || !(Math.abs(d[j]) <= 2 || luego(m, i, j)))) f.push("extremos"); i = j; }
   return f;
 }
 for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho, y es la que dice (modo ${modo})`, () => {
@@ -271,7 +272,7 @@ for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho
     const distintas = new Set(), veces = modo === "m" ? 15 : 60;
     for (let i = 0; i < veces; i++) {
       const e = generarMelodia({ ...caso, modo, azar });
-      if (!e) { assert.ok(modo === "m" && !["sin_alterar", "segunda_aumentada"].includes(caso.tipo) && caso.tipo !== "correcto", JSON.stringify(caso)); continue; }       // de alguna hay muy pocas en menor: sale una en mayor
+      if (!e) { assert.ok(modo === "m" && !["sin_alterar", "segunda_aumentada"].includes(caso.tipo) && caso.foco !== "menor", JSON.stringify(caso)); continue; }       // de alguna hay muy pocas en menor: sale una en mayor
       distintas.add(e.id);
       assert.deepEqual(contarM(e), caso.tipo === "correcto" ? [] : [caso.tipo], e.id);
       assert.match(e.id, /^M·[A-Za-z]{3,5}·[124]{1,4}(-[124]{1,4}){1,3}·[0-9]{2}(-[0-9]{2}){5,11}$/);
@@ -310,7 +311,10 @@ test("la disonancia también se resuelve con otra nota por medio", () => {
 test("un tritono no resuelto de inmediato no se da por error: puede ser la dominante, que resuelve después", () => {
   assert.equal(reconstruirMelodia("M·SolM·1111-1111-4·71-72-71-69-66-69-74-72-71").tipo, "correcto");      // otra captura de Diego: do–fa♯, y luego la, re, do, si
   const azar = azarFijo(12);
-  for (let i = 0; i < 60; i++) { const { notas, marcadas: [a, b] } = generarMelodia({ tipo: "extremos", azar }); assert.ok([10, 11].includes(notas[b].midi - notas[a].midi)); }
+  for (let i = 0; i < 60; i++) { const { notas, marcadas: [a, b] } = generarMelodia({ tipo: "extremos", azar }); if (notas[b].midi - notas[a].midi === 6) assert.deepEqual(notas.slice(a, b + 2).map((x) => x.g), [3, 4, 5, 6, 5]); else assert.ok([10, 11].includes(notas[b].midi - notas[a].midi)); }
+  const libro = reconstruirMelodia("M·DoM·1111-22-4·65-67-69-71-69-65-64");          // el de Martínez-Oña: fa, sol, la, si, la
+  assert.equal(libro.tipo, "extremos"); assert.equal(explicarMelodia(libro), "De fa a si hay una cuarta aumentada, y no se resuelve: el si baja a la y debería subir a do.");
+  assert.equal(reconstruirMelodia("M·DoM·1111-1111-4·65-67-69-71-72-71-69-65-64").tipo, "correcto", "si sube al do, resuelve");
 });
 test("la solución dice adónde debía ir la disonancia, y yendo allí ya no hay error", () => {
   const azar = azarFijo(9);
@@ -505,9 +509,9 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "M"); assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6); await cabe();
       await p.click("#seis"); await p.click('a[href="#jefe-m"]'); await p.click('[data-empezar="jefe-m"]');
       for (let i = 0; i < 20; i++) {
-        assert.equal(await p.locator(".papel .melodia").count(), 1); assert.equal(await p.locator("[data-respuesta]").count(), 8); await cabe();
+        assert.equal(await p.locator(".papel .melodia").count(), 1); assert.equal(await p.locator("[data-respuesta]").count(), 7); await cabe();
         assert.match(await p.locator("[data-respuesta] > span").first().textContent(), /fragmento|cada nota/);
-        await p.click(`[data-respuesta="${Object.keys(TIPOS_M)[i % 8]}"]`); assert.ok((await p.locator(".globo p").textContent()).length > 15); await cabe(); await p.click("[data-seguir]");
+        await p.click(`[data-respuesta="${Object.keys(TIPOS_M)[i % 7]}"]`); assert.ok((await p.locator(".globo p").textContent()).length > 15); await cabe(); await p.click("[data-seguir]");
       }
       assert.match(await p.locator(".final").textContent(), /melodías serán distintas|Has vencido al monstruo de la melodía/); await p.click("[data-inicio]");
       await p.click("#ver"); await p.getByText("Tú, en este ejemplo").waitFor(); await cabe();
