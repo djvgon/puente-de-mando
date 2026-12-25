@@ -25,7 +25,8 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Enlaces**: como mucho una pareja de voces en falta y, si la hay, ninguna otra que lo parezca, aunque se admita. La mitad de los correctos llevan algo que parece un error y que la
   pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
 - **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
-  bajo, la sensible cuya tónica da la soprano en otra octava (a la misma altura es resolución indirecta, y está bien), la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
+  bajo, la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
+- **Resolución indirecta**: si la sensible no sube pero otra voz da la tónica a esa misma altura, está bien; en otra octava, es un error.
 - **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien
   las dos cosas. En «distancia», a prueba solo en el ejemplo (`senalar` en `cuestionarios.js`).
 - **Grupos**: cada uno acaba en su monstruo, y vencerlo abre el siguiente (`GRUPOS` en `catalogo.js`). Por un enlace o un QR se entra en cualquiera.

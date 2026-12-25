@@ -187,7 +187,7 @@ function contarXS({ tono, acordes: [a, b] }) {
   if ([0, 1, 2].some((v) => mueve(v) && b.some((n) => pc(n) === pc(a[v])))) f.push("comun_perdida");
   if ([0, 1, 2].some((v) => Math.abs(b[v].paso - a[v].paso) >= 3)) f.push("salto");
   if (mueve(0) * mueve(3) > 0) f.push("bajo_directo");
-  if (dominante(a)) for (let v = 0; v < 4; v++) if (mueve(v) && (pc(a[v]) === sensible ? mueve(v) !== 1 && !(v && b[0].midi === a[v].midi + 1) : pc(a[v]) === septima && ![-1, -2].includes(mueve(v)))) f.push("sin_resolver");
+  if (dominante(a)) for (let v = 0; v < 4; v++) if (mueve(v) && (pc(a[v]) === sensible ? mueve(v) !== 1 && !b.some((n) => n.midi === a[v].midi + 1) : pc(a[v]) === septima && ![-1, -2].includes(mueve(v)))) f.push("sin_resolver");
   if (dominante(b)) for (const t of [sensible, septima]) if (b.filter((n) => pc(n) === t).length > 1) f.push("duplicada");
   return f;
 }
@@ -212,16 +212,17 @@ test("cada enlace de las XS incumple una regla como mucho, y es la que dice; y n
     assert.ok(distintos.size >= 14, `${textura} ${JSON.stringify(caso)}: ${distintos.size}`);
   }
 });
-test("la sensible que no sube está bien si la tónica la da la soprano, y lo dice", () => {
+test("la sensible que no sube está bien si otra voz da la tónica en su sitio, y en otra octava no", () => {
   const e = reconstruirEnlaceXS("XS·coro·DoM·74-71-67-55·72-69-64-57"); assert.equal(e.tipo, "correcto");
   assert.equal(explicarEnlaceXS({ ...e, foco: "tendenciales" }), "La sensible (si) no sube en su voz, pero resuelve indirectamente: el do lo da la soprano.");
-  const azar = azarFijo(9); let indirectas = 0;
+  const azar = azarFijo(9); let indirectas = 0, otraOctava = 0;
   for (let i = 0; i < 300; i++) {
     indirectas += generarEnlaceXS({ tipo: "correcto", foco: "tendenciales", azar }).indirectas.length;
-    const { tono, acordes: [, b], que, voces: [v] } = generarEnlaceXS({ tipo: "sin_resolver", azar });
-    if (que === "sensible" && v) assert.notEqual(b[0].midi % 12, tono.grados[0].clase, "con la tónica en la soprano no se da por error");
+    const { tono, acordes: [a, b], que, voces: [v] } = generarEnlaceXS({ tipo: "sin_resolver", azar });
+    if (que !== "sensible") continue;
+    assert.ok(b.every((n) => n.midi !== a[v].midi + 1), "con la tónica en su sitio no se da por error"); otraOctava += b.some((n) => n.midi % 12 === tono.grados[0].clase);
   }
-  assert.ok(indirectas >= 10, String(indirectas));
+  assert.ok(indirectas >= 10 && otraOctava >= 5, `${indirectas} ${otraOctava}`);
 });
 test("los acordes de las XS van cifrados como en clase", () => {
   const de = (id) => reconstruirEnlaceXS(id), cifras = (id) => { const e = de(id); return e.acordes.map((a) => Object.values(cifrar(e.tono, a)).join("|")).join(" "); };
@@ -370,7 +371,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
         if (await p.locator("[data-respuesta]").count()) { await p.click('[data-respuesta="correcto"]'); await p.click("[data-seguir]"); continue; }       // un repaso sin dominante
         assert.equal(await p.locator(".toque").count(), 8); await cabe();
         if (i % 2) {              // las busca como lo haría un estudiante: por la altura de las notas y el nombre de la tonalidad
-          const notas = await p.locator(".toque").evaluateAll((l) => l.map((c) => { const y = Number(c.getAttribute("cy")); return Math.round(y < 172 ? 23 + (105 - y) / 5 : 11 + (245 - y) / 5) % 7; }));
+          const notas = await p.locator(".toque").evaluateAll((l) => l.map((c) => { const y = Number(c.getAttribute("cy")); return Math.round(y < 150 ? 23 + (105 - y) / 5 : 11 + (245 - y) / 5) % 7; }));
           const tonica = { Do: 0, Re: 1, Mi: 2, Fa: 3, Sol: 4, La: 5, Si: 6 }[(await p.locator(".papel .tonalidad").textContent()).match(/^[A-Z][a-z]+/)[0]], grado = (n) => (n - tonica + 7) % 7 + 1;
           const cual = [0, 4].find((de) => { const g = notas.slice(de, de + 4).map(grado); return g.includes(5) && g.includes(7) && g.every((x) => [5, 7, 2, 4].includes(x)); });
           const suyas = [0, 1, 2, 3].map((v) => cual + v).filter((n) => [7, 4].includes(grado(notas[n])));

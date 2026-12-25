@@ -73,13 +73,13 @@ export function analizarXS(tono, a, b) {
   if (conElBajo.length && !contra.length) { if (sube(0)) errores.push({ tipo: "bajo_directo", voces: [0, 3] }); else dudoso = true; }
   else if (conElBajo.includes(0)) dudoso = true;
   // XS4
-  const indirectas = [], tonica = tono.grados[0].clase;
+  const indirectas = [];
   if (uno) for (const { que, v } of deLas(a, uno, 0)) {
     const bien = quieta(v) || (que === "sensible" ? b[v].midi === a[v].midi + 1 : b[v].paso === a[v].paso - 1);
-    // Resolución indirecta: la sensible no sube, pero su tónica la da la soprano, a la misma altura (Diego). En otra octava o en otra voz, no está claro.
+    // Resolución indirecta: la sensible no sube, pero otra voz da la tónica donde tendría que resolver, a la misma altura. En otra octava no vale (Diego).
     const en = !bien && (que === "sensible" ? [0, 1, 2, 3].filter((w) => w !== v && b[w].midi === a[v].midi + 1) : [0, 1, 2, 3].filter((w) => w !== v && b[w].paso === a[v].paso - 1));
-    if (!bien && que === "sensible" && v !== 0 && en.includes(0)) { indirectas.push({ v, en: 0 }); continue; }
-    if (!bien && (en.length || (que === "sensible" && v !== 0 && clase(b[0]) === tonica))) { dudoso = true; continue; }
+    if (!bien && que === "sensible" && en.length) { indirectas.push({ v, en: en[0] }); continue; }
+    if (!bien && en.length) { dudoso = true; continue; }
     // La sensible, en una voz interior, puede bajar a la quinta de la tónica; y en el V4/3–I6 la séptima a veces sube.
     if (!bien && (que === "sensible" ? [1, 2].includes(v) && clase(b[v]) === tono.grados[4].clase : clase(a[3]) === tono.grados[1].clase)) dudoso = true;
     else if (!bien) errores.push({ tipo: "sin_resolver", voces: [v], que });
