@@ -18,8 +18,8 @@ export const REGLAS_M = {
     regla: "Una melodía resulta conclusiva si acaba en la tónica o en su tercera. Si acaba en la quinta, o en otra nota, no está mal, pero no resulta tan conclusiva.",
     aviso: "Aquí no hay errores que buscar. Mira la última nota: ¿la melodía resulta conclusiva?" },
   culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"],
-    regla: "La nota más aguda es el punto culminante de la frase, le da dirección y la hace más interesante de escuchar. Si vuelves a ella una y otra vez, ya no hay punto culminante y se pierde su efecto.",
-    aviso: "Aquí solo puede fallar el punto culminante. Busca la nota más aguda: ¿cuántas veces sale?" },
+    regla: "El punto culminante es la nota más aguda o la más grave de la frase, la que más se aleja del principio y del final. Le da dirección y la hace más interesante de escuchar. Si vuelves a ella una y otra vez, ya no hay punto culminante y se pierde su efecto.",
+    aviso: "Aquí solo puede fallar el punto culminante. Busca la nota que más se aleja del principio y del final, por arriba o por abajo: ¿cuántas veces sale?" },
   menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"],
     regla: "La sensible se altera cuando forma parte de la dominante. Y si la melodía sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
     aviso: "Aquí solo pueden fallar las alteraciones. Mira el compás de la dominante: ¿están bien el sexto y el séptimo grado?" },
@@ -60,8 +60,12 @@ export function analizarM(tono, compases, notas) {
   // MG1d y MG1a
   if (![0, 2].includes(notas[n - 1].g)) errores.push({ tipo: "final", notas: [n - 1] });
   const alto = Math.max(...notas.map((x) => x.midi)), cimas = notas.flatMap((x, i) => (x.midi === alto ? [i] : []));
-  if (cimas.length > 2) errores.push({ tipo: "cima", notas: cimas });
-  else if (cimas.length === 2 || cimas[0] === 0 || cimas[0] === n - 1) dudoso = true;
+  // El punto culminante es la nota más aguda o la más grave: la que más se aleja del principio y del final (Diego). Destaca si sale una sola vez.
+  const bajo = Math.min(...notas.map((x) => x.midi)), extremas = [cimas, notas.flatMap((x, i) => (x.midi === bajo ? [i] : []))];
+  const aleja = (i) => abs(notas[i].paso - notas[0].paso) + abs(notas[i].paso - notas[n - 1].paso);
+  const cima = extremas.filter((l) => l.length === 1 && l[0] > 0 && l[0] < n - 1).map((l) => l[0]).sort((a, b) => aleja(b) - aleja(a))[0];
+  if (cima === undefined) { if (cimas.length > 2) errores.push({ tipo: "cima", notas: cimas }); else dudoso = true; }
+  else if (extremas.some((l) => l.length > 1 && aleja(l[0]) >= aleja(cima))) dudoso = true;
 
   // MP1. Fuera de la dominante, el séptimo grado sin alterar solo pasa si va bajando por grados.
   const alteradas = [];
@@ -109,7 +113,7 @@ export function analizarM(tono, compases, notas) {
     }
     de = a;
   }
-  return { errores, dudoso, cima: cimas[0], alteradas, grandes, resueltos, tramos };
+  return { errores, dudoso, cima, alteradas, grandes, resueltos, tramos };
 }
 
 // Que además se pueda cantar: sin dar vueltas a lo mismo, dentro de los acordes si los lleva y con un final por grado conjunto.
@@ -210,7 +214,7 @@ export function explicarMelodia(e) {
   const fin = notas.at(-1);
   switch (e.foco) {
     case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera de la tónica" : "la tónica"}: resulta conclusiva.`;
-    case "culminante": return `La nota más aguda (${di(e.cima)}) sale una sola vez.`;
+    case "culminante": { const grave = notas.every((x) => x.midi >= notas[e.cima].midi); return `La nota más ${grave ? "grave" : "aguda"} (${di(e.cima)}) sale una sola vez: ese es el punto culminante.`; };
     case "menor": { const suyas = sensibleYSexto(e), sensible = suyas.at(-1), sin = (i) => nota(tono, notas[i].midi - 1).sinOctava, con = (i) => di(i) + (notas[i].alteracion ? "" : " natural");
       return suyas.length > 1 ? `La melodía sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
         : `El 7.º grado (${sin(sensible)}) sube medio tono, a ${con(sensible)}: es la sensible y va a la tónica.`; }

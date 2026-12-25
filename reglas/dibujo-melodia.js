@@ -80,13 +80,17 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
     if (!bien) {
       pintar(...e.marcadas);
       if (e.tipo === "salto_grande") corchete(i, j);
+      if (e.tipo === "cima") e.marcadas.forEach((k, vez) => { encima += rotulo(`${vez + 1}.ª`, x[k] + CABEZA / 2, cima(...e.marcadas) - 7); });
       if (e.tipo === "extremos") sinResolver(i, j);
       if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 36, FIN - 23), REDONDA)).join("") + frase("más conclusivo", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); encima += `<text class="rotulo ${color}" text-anchor="middle" x="${x[i] + 8}" y="${Math.max(SOL + 20, alto(notas[i]) + 20, ...dos.map((n) => alto(n) + 20))}">${notas[i].g === 4 ? "quinta" : `${notas[i].g + 1}.º grado`}</text>`; }
       if (e.tipo === "segunda_aumentada") { corchete(i, j, "segunda aumentada", 21); for (const k of [i, j]) gradoDe(k, cima(i, j) - 5); falta(i); }
       if (e.tipo === "sin_alterar") { gradoDe(i, cima(i) - 5); falta(i); }
       if (e.tipo === "sin_compensar") salto(i);
     } else if (e.foco === "reposo") { const i = notas.length - 1; pintar(i); encima += `<text class="rotulo ${color}" text-anchor="end" x="${ANCHO - 4}" y="${Math.min(tope(i), SOL - 43) - 4}">${notas[i].g ? "tercera" : "tónica"}: conclusivo</text>`; }
-    else if (e.foco === "culminante") pintar(e.cima);
+    else if (e.foco === "culminante") {
+      const i = e.cima, grave = notas.every((n) => n.midi >= notas[i].midi);
+      pintar(i); encima += rotulo("punto culminante", Math.min(Math.max(x[i] + CABEZA / 2, 60), ANCHO - 60), grave ? Math.max(SOL, alto(notas[i])) + 22 : cima(...[i - 1, i, i + 1]) - 7);
+    }
     else if (e.foco === "menor") elevados(sensibleYSexto(e));
     else if (e.foco === "saltos") { let libre = -99; for (const g of e.grandes) if (x[g] > libre) { salto(g); libre = x[g] + 125; } }
     else if (e.foco === "extremas" && e.resueltos.length) { const [a, b, c] = e.resueltos[0], yy = cima(...Array.from({ length: c - a + 1 }, (_, n) => a + n)) - 9, va = Math.sign(notas[c].paso - notas[b].paso);

@@ -253,7 +253,8 @@ test("cada grupo acaba en un monstruo que mezcla todas sus reglas", () => {
 function contarM({ tono, compases, notas }) {
   const f = [], raiz = tono.grados[0].clase, m = notas.map((n) => n.midi), g = m.map((x) => (x - raiz + 120) % 12), d = m.slice(1).map((x, i) => x - m[i]), n = m.length, menor = tono.modo === "m";
   if (![0, menor ? 3 : 4].includes(g[n - 1])) f.push("final");
-  if (m.filter((x) => x === Math.max(...m)).length > 1) f.push("cima");
+  const grave = Math.min(...m), honda = m.filter((x) => x === grave).length === 1 && m[0] !== grave && m[n - 1] !== grave;       // por abajo también hay punto culminante
+  if (m.filter((x) => x === Math.max(...m)).length > 1 && !honda) f.push("cima");
   const deV = compases.slice(0, -2).join("").length, hasta = n - 1;
   if (menor && g.slice(deV, hasta).includes(10)) f.push("sin_alterar");
   if (menor && g.some((x, i) => x === 8 && d[i] === 3)) f.push("segunda_aumentada");
