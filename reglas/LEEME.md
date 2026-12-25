@@ -29,6 +29,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
   bajo, la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
 - **Resolución indirecta**: si la sensible no sube pero otra voz da la tónica a esa misma altura, está bien; en otra octava, es un error.
+- **Melodía, en preparación**: se anuncia pero no se entra, hasta que se revise `repertorio.js`. Se abre quitando «M» de `enPreparacion` en `principal.js`.
 - **Melodías (M)**: en modo mayor sin acordes; en menor, tres compases cifrados I–V–I, porque la sensible solo se altera si es de la dominante. Fuera quedan la dirección
   (MG1b) y la variedad (MG1c), que no tienen una respuesta segura. Lo discutible no sale: la nota más aguda dos veces, volver de un salto con otro salto, una cuarta aumentada seguida de un grado conjunto, salvo la de Martínez-Oña (fa–sol–la–si–la, sin do), que es error. Un salto de séptima compensado es correcto.
 - **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien

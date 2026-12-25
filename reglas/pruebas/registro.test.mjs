@@ -21,10 +21,10 @@ before(async () => { s = await servir({ ENTRADA, DATOS }); navegador = await pla
 after(async () => { await navegador?.close(); s?.cerrar(); });
 afterEach(async () => { s.averia = () => null; await Promise.all(abiertos.splice(0).map((c) => c.close())); });
 
-async function abrir({ donde = "reglas/", metodo = "clave" } = {}) {
+async function abrir({ donde = "reglas/", metodo = "clave", enPreparacion = [] } = {}) {
   const c = await navegador.newContext();
   abiertos.push(c);
-  await c.addInitScript((conf) => { globalThis.CONFIGURACION_DE_PRUEBAS = conf; }, { direccion: s.origen, llavePublica: "inventada", metodo });
+  await c.addInitScript((conf) => { globalThis.CONFIGURACION_DE_PRUEBAS = conf; }, { direccion: s.origen, llavePublica: "inventada", metodo, enPreparacion });
   const p = await c.newPage();
   p.setDefaultTimeout(15000);
   p.fallos = [];
@@ -166,6 +166,20 @@ test("las melodías también se guardan, y el registro las reparte igual que la 
   const fotos = fotosDe(correo).slice(-15); for (const f of fotos) assert.match(f.datos.acorde, /^M·(La|Mi|Re|Sol)m·/); assert.equal(new Set(fotos.map((f) => f.datos.marcada)).size, 7);
   const suyas = json(`select json_agg(json_build_array(datos, privado.concepto_de(datos))) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and tipo = 'foto'`);
   for (const [datos, concepto] of suyas) assert.equal(concepto, reglaDe(datos) ?? "correcto");
+});
+
+test("la melodía se anuncia, pero no se entra hasta que esté revisada", async () => {
+  const correo = "clase.emma@example.com";
+  hecha(correo, "jefe-xs", Array(20).fill("salto"), "1 minute");
+  const p = await abrir({ enPreparacion: null });          // tal como se publica
+  await entrar(p, correo);
+  await p.locator(".grupo.cerrado", { hasText: "La melodía" }).getByText("En preparación").waitFor();
+  assert.equal(await p.locator('a[href="#menor"], a[href="#jefe-m"]').count(), 0);
+  await p.click("#ver-reglas"); assert.equal(await p.locator("#reglas h3", { hasText: "La melodía" }).count(), 0); await p.click("[data-cerrar]");
+  await p.goto(`${s.origen}/reglas/#menor`);
+  await p.getByText("Este cuestionario está en preparación").waitFor();
+  assert.equal(await p.locator("[data-empezar]").count(), 0);
+  assert.deepEqual(p.fallos, []);
 });
 
 test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los seis candados despiertan al monstruo", async () => {

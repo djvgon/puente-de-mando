@@ -13,13 +13,10 @@ const BLOQUES = [
   // Las reglas de escritura, por grupos, para que se encuentren antes (Diego).
   ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => REGLAS[t].familia === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, DE_QUE_VA[l], `Tema ${l.slice(2)}: ${nombre}`, l.slice(2)])]];
-const CONCEPTOS = BLOQUES.flatMap(([, c]) => c);
 
 const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null);
 const dicha = (nota) => coma(nota.toFixed(1)).replace(",0", "");
 const celda = (nota, titulo, clase = "", toca = false) => h(`td.luz.${luzDe(nota)}${clase}${toca ? ".toca" : ""}`, { title: titulo }, nota === null ? "" : dicha(nota));
-
-const porColumnas = (hacer) => BLOQUES.flatMap(([, c]) => c.map((x, i) => hacer(x, i ? "" : ".primera")));
 
 export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "de 6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta en las medias`]]
   .map(([nota, texto]) => h("span", {}, h(`span.luz.${luzDe(nota)}`, { ariaHidden: "true" }), texto)),
@@ -30,22 +27,25 @@ export const repasosDeHoy = (filas, ahora = Date.now()) => Object.fromEntries(fi
 
 // `filas`: lo que contesta dominio_por_concepto. `nombre`: cómo se enseña cada alumno. `repasos`: lo que da repasosDeHoy.
 export function semaforo(alumnos, filas, nombre, repasos = {}) {
+  // La melodía aún está en preparación: sus columnas salen cuando alguien la practica.
+  const bloques = BLOQUES.filter(([titulo, c]) => titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto))), conceptos = bloques.flatMap(([, c]) => c);
+  const porColumnas = (hacer) => bloques.flatMap(([, c]) => c.map((x, i) => hacer(x, i ? "" : ".primera")));
   const suyos = (a) => repasos[a.codigo] ?? [], conRepaso = alumnos.filter((a) => suyos(a).length).length;
   const de = new Map(filas.map((f) => [`${f.codigo} ${f.concepto}`, f]));
   const notaDe = (a, c) => { const f = de.get(`${a.codigo} ${c}`); return f && f.respuestas >= MINIMAS ? Number(f.nota) : null; };
   const conNota = (notas) => notas.filter((n) => n !== null);
   // La media de un alumno es la de sus conceptos, todos por igual: practicar mucho lo fácil no la sube.
-  const suyas = new Map(alumnos.map((a) => [a, conNota(CONCEPTOS.map(([c]) => notaDe(a, c)))]));
+  const suyas = new Map(alumnos.map((a) => [a, conNota(conceptos.map(([c]) => notaDe(a, c)))]));
   const deTodos = media([...suyas.values()].map(media).filter((n) => n !== null));
   return h("div.ancha.cuadro-de-luces", {}, h("table", {},
     h("thead", {},
-      h("tr", {}, h("th.nombre", { rowSpan: 2, scope: "col" }, "Alumno"), h("th", { rowSpan: 2, scope: "col" }, "Media"), h("th", { rowSpan: 2, scope: "col", title: "Repasos: cuántas reglas le toca repasar hoy" }, "Rep."), BLOQUES.map(([titulo, c]) => h("th.grupo", { colSpan: c.length, scope: "colgroup" }, titulo))),
+      h("tr", {}, h("th.nombre", { rowSpan: 2, scope: "col" }, "Alumno"), h("th", { rowSpan: 2, scope: "col" }, "Media"), h("th", { rowSpan: 2, scope: "col", title: "Repasos: cuántas reglas le toca repasar hoy" }, "Rep."), bloques.map(([titulo, c]) => h("th.grupo", { colSpan: c.length, scope: "colgroup" }, titulo))),
       h("tr", {}, porColumnas(([, corto, largo, tema], borde) => h(`th${borde}`, { scope: "col", title: largo }, h("span", {}, corto), tema && h("b", {}, tema)))),
       h("tr.clase-entera", {}, h("th.nombre", { scope: "row" }, "Media de la clase"), celda(deTodos, "Media de todos"), h("td.repasos", { title: `Alumnos con algo que repasar hoy: ${conRepaso}` }, conRepaso || ""), porColumnas(([id, , largo], borde) => {
         const notas = conNota(alumnos.map((a) => notaDe(a, id)));
         return celda(media(notas), `${largo}. Media de ${notas.length} alumnos`, borde);
       }))),
-    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${CONCEPTOS.length} conceptos`), h("td.repasos", { title: suyos(a).map((t) => REGLAS[t].titulo).join(", ") || "Nada que repasar hoy" }, suyos(a).length || ""), porColumnas(([id, , largo], borde) => {
+    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${conceptos.length} conceptos`), h("td.repasos", { title: suyos(a).map((t) => REGLAS[t].titulo).join(", ") || "Nada que repasar hoy" }, suyos(a).length || ""), porColumnas(([id, , largo], borde) => {
       const f = de.get(`${a.codigo} ${id}`);
       const toca = suyos(a).includes(id);
       return celda(notaDe(a, id), `${largo}. ${f ? `${f.respuestas} respuestas` : "Sin practicar"}${toca ? ". Hoy le toca repasarlo" : ""}`, borde, toca);

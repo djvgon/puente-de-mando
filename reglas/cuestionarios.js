@@ -67,8 +67,9 @@ function vestir(barra) {
 // `promesa`: el puente con el registro, cuando esté. Si no llega, se practica igual, sin guardar.
 // `senalar`: errores en los que, además de decir qué falla, hay que pulsar las dos voces. En los enlaces, siempre (Diego); en los
 // acordes, a prueba en el ejemplo.
+// `enPreparacion`: grupos que se anuncian, pero en los que aún no se entra.
 // `ahora`: la hora, para que el ejemplo pueda adelantar los días.
-export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_ENLACE, ahora = Date.now }) {
+export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_ENLACE, ahora = Date.now, enPreparacion = [] }) {
   let puente = null, quien = null, datos, memoria;
   let practica = null, acorde, ripio, elegidas, cuantas;
 
@@ -137,9 +138,10 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
   // uno se abre al vencer al monstruo del anterior. Quien llega por un enlace o un QR entra en cualquier práctica, esté abierta o no.
   const grupo = (codigo, titulo, dice, dentro, abierto) => `<details class="grupo"${abierto ? " open" : ""}><summary><b>${codigo}</b><span><strong>${titulo}</strong><small>${dice}</small></span></summary><ul>${dentro}</ul></details>`;
   const porAbrir = (titulo, antes) => `<div class="grupo cerrado">${imagen("gris")}<p><strong>${titulo}</strong><small>Se abre al vencer al ${suNombre(GRUPOS[antes].jefe)}</small></p></div>`;
+  const enObras = (titulo) => `<div class="grupo cerrado">${imagen("gris")}<p><strong>${titulo}</strong><small>En preparación</small></p></div>`;
   function portada() {
     const hoy = tocanHoy(), empezado = (f) => [...GRUPOS[f].candados, GRUPOS[f].jefe].some((id) => datos.marcas[id]);
-    const hayM = vencido("XN") || empezado("M"), hayXN = hayM || vencido("XS") || empezado("XN"), hayXS = vencido("Y") || empezado("XS") || hayXN, va = hayM ? "M" : hayXN ? "XN" : hayXS ? "XS" : "Y";
+    const hayM = !enPreparacion.includes("M") && (vencido("XN") || empezado("M")), hayXN = hayM || vencido("XS") || vencido("XN") || empezado("XN"), hayXS = vencido("Y") || empezado("XS") || hayXN, va = hayM ? "M" : hayXN ? "XN" : hayXS ? "XS" : "Y";
     const casilla = (t) => {
       const { nota: n, ultimas } = dominio(datos.respuestas, t), luz = luzDe(n), dice = luz === "gris" ? marca(t) : LUCES[luz];
       return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${CONCEPTOS[t].titulo}</strong>
@@ -161,7 +163,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
         ${conJefe("Y", ERRORES.map(casilla).join(""))}
         ${hayXS ? conJefe("XS", Object.keys(REGLAS_XS).map(casilla).join("")) : porAbrir("Al enlazar acordes", "Y")}
         ${hayXN ? conJefe("XN", FILAS_XN.map(fila).join("")) : hayXS ? porAbrir(GRUPOS.XN.titulo, "XS") : ""}
-        ${hayM ? conJefe("M", Object.keys(REGLAS_M).map(casilla).join("")) : hayXN ? porAbrir(GRUPOS.M.titulo, "XN") : ""}
+        ${hayXN && enPreparacion.includes("M") ? enObras(GRUPOS.M.titulo) : hayM ? conJefe("M", Object.keys(REGLAS_M).map(casilla).join("")) : hayXN ? porAbrir(GRUPOS.M.titulo, "XN") : ""}
       </div>
       <p class="nota">Cada candado se abre con un 9. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
   }
@@ -177,6 +179,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
   // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
   function presentar(id) {
     const p = PRACTICAS[id], jefe = esJefe(id), suGrupo = GRUPOS[grupoDe(id)], regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, que = COSAS[grupoDe(id)], faltan = jefe && !superada(id) ? cerrados(grupoDe(id)) : [];
+    if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p><div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
       <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>
       ${jefe ? `<p>Saldrán ${p.total} ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
@@ -298,7 +301,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
     const flojas = [...new Set([...conceptos, ...motor.repasos])].filter((t) => memoria.toca(t, ahora()));
     const filas = Object.keys(TITULOS).map((t) => [t, r.filter((x) => x.tipo === t)]).filter(([, x]) => x.length);
     const texto = id === "repaso" ? (flojas.length ? "" : "Repaso hecho. Volverán a salirte más adelante, cada vez más espaciadas.")
-      : jefe ? (bien ? `<b>Has vencido al ${suNombre(id)}.</b>${estreno && sigue ? ` Se ha abierto lo siguiente: ${sigue.titulo.toLowerCase()}.` : ""}` : `Le quedaban ${VIDA - n === 1 ? "1 vida" : `${VIDA - n} vidas`}. ${familia === "M" ? "Las melodías serán distintas" : `Los ${COSAS[f]} serán distintos`} la próxima vez.`)
+      : jefe ? (bien ? `<b>Has vencido al ${suNombre(id)}.</b>${estreno && sigue && !enPreparacion.includes(grupoDe(sigue.jefe)) ? ` Se ha abierto lo siguiente: ${sigue.titulo.toLowerCase()}.` : ""}` : `Le quedaban ${VIDA - n === 1 ? "1 vida" : `${VIDA - n} vidas`}. ${familia === "M" ? "Las melodías serán distintas" : `Los ${COSAS[f]} serán distintos`} la próxima vez.`)
         : bien ? `<b class="superada">${estreno ? "Has abierto el candado." : "Candado abierto."}</b>` : `El candado se abre con ${paraSuperar(total)} aciertos. Da otra vuelta: ${familia === "M" ? "las melodías serán distintas" : `los ${COSAS[f]} serán distintos`}.`;
     pagina.innerHTML = `<div class="final">${jefe ? suMonstruo(id, bien ? "vencido" : "rie") : id === "repaso" ? "" : `<img class="candado grande ${estreno ? "estreno" : ""}" src="${DIBUJOS}candado-${superada(id) ? "verde" : "amarillo"}.png" alt="">`}
       <h2 tabindex="-1">${n} aciertos de ${total}</h2>
@@ -339,7 +342,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
   // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
   const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", "La melodía"]].map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.filter((t) => CONCEPTOS[t].familia === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${f === "Y" ? enDibujo(t) : f === "XS" || f === "M" ? dibujarCorregido(ejemploDe(t)) : dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true })}</li>`; }).join("")}</ul>`).join("")}
+    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", "La melodía"]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.filter((t) => CONCEPTOS[t].familia === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${f === "Y" ? enDibujo(t) : f === "XS" || f === "M" ? dibujarCorregido(ejemploDe(t)) : dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true })}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 
