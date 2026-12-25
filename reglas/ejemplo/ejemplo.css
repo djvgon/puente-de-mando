@@ -1,0 +1,5 @@
+.mandos-ejemplo { padding: .6rem 1rem; background: #fff4d6; border-bottom: 1px solid #e0b13c; font-size: .9rem; } .mandos-ejemplo > * { max-width: 60rem; margin: 0 auto; }
+.mandos-ejemplo div { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; } .mandos-ejemplo button { min-height: 36px; padding: .25rem .7rem; }
+#profesor .dentro { max-width: 68rem; margin: 0 auto; padding: 1.1rem 1rem 2.5rem; } #profesor .dentro > * { margin-bottom: 1rem; }
+#profesor label { display: block; } #profesor select { font: inherit; min-height: 40px; padding: .3rem .5rem; margin-left: .3rem; border: 1px solid var(--linea); border-radius: 8px; background: var(--papel); }
+.leyenda { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .9rem; } .leyenda > span { display: inline-flex; align-items: center; gap: .4rem; }

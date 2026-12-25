@@ -1,0 +1,195 @@
+/* Los colores son los de Armonizar, para que se vea que es la misma casa. */
+:root { color-scheme: light; --marca: #9412dc; --viva: #b026ff; --ciruela: #241630; --fondo: #faf8fc; --papel: #fff; --tinta: #1b1720; --suave: #6b6474; --linea: #e2dce8; --lila: #f1e9f6; --bien: #2e7d4f; --bien-suave: #e2f3e8; --mal: #b3261e; --mal-suave: #fbe4e2; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 1rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+h1, h2, h3, p, ul { margin: 0; }
+h2:focus { outline: none; }
+h2, h3, .entrada p, .presentacion p, .globo p, .nota, dialog li { font-family: Georgia, "Times New Roman", serif; }
+h2 { font-size: 1.5rem; font-weight: 400; line-height: 1.2; }
+button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; border-radius: 6px; border: 1px solid var(--linea); background: var(--papel); padding: .5rem .9rem; }
+button:hover { border-color: var(--marca); }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+button.principal { background: var(--viva); border-color: var(--viva); color: #fff; font-weight: 700; }
+button.principal:hover { background: var(--marca); border-color: var(--marca); }
+
+/* La cabecera de Armonizar: barra negro ciruela y, debajo, la banda morada con el título. */
+.corcheas-y-menu, .banda { padding-inline: max(1rem, 50vw - 33rem); }
+.corcheas-y-menu { display: flex; align-items: stretch; gap: 1.25rem; background: var(--ciruela); }
+.corcheas { flex: none; display: grid; align-content: center; }        /* se puede pulsar todo el hueco, no solo el dibujo */
+.corcheas::before { content: ""; width: 26px; height: 24px; background: #fff; clip-path: path("M9.4 3.6L23.2 .8V5L9.4 7.8ZM8 3.6H9.6V17H8ZM21.6 .8H23.2V14.2H21.6ZM1.335 18.934A3.9 2.8 -20 1 1 8.665 16.266A3.9 2.8 -20 1 1 1.335 18.934ZM14.935 16.134A3.9 2.8 -20 1 1 22.265 13.466A3.9 2.8 -20 1 1 14.935 16.134Z"); }
+.pestanas { display: flex; gap: 0 1.25rem; font-size: .9rem; }
+.pestanas a { display: flex; align-items: center; min-height: 44px; padding: 0 .1rem; color: #b3a9c0; text-decoration: none; } .pestanas a:hover { color: #ece7f1; }
+.pestanas a[aria-current] { color: #c258ff; font-weight: 600; box-shadow: inset 0 -3px var(--viva); }
+.banda { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; background: var(--viva); color: #fff; }
+.banda h1 { font-size: 1.2rem; line-height: 1.2; letter-spacing: -.01em; } .banda a { display: flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.banda button { white-space: nowrap; min-height: 36px; padding: .25rem .8rem; font-size: .9rem; background: rgb(255 255 255 / .14); color: #fff; border-color: rgb(255 255 255 / .42); } .banda button:hover { background: #fff; color: var(--marca); }
+.banda :focus-visible, .corcheas-y-menu :focus-visible { outline-color: #fff; }
+main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+
+/* La partitura */
+.partitura { display: block; width: 100%; height: auto; color: var(--tinta); stroke: currentColor; }
+.partitura text { fill: currentColor; stroke: none; }
+.partitura .musica { font: 40px Bravura; }
+.partitura .rotulo { font: 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
+.partitura .toque { fill: var(--viva); fill-opacity: .1; stroke: var(--viva); stroke-width: 1; stroke-dasharray: 2.5 2.5; cursor: pointer; } .partitura .toque:hover { fill-opacity: .22; }
+.partitura .toque[aria-pressed="true"] { fill-opacity: .38; stroke-width: 2.2; stroke-dasharray: none; }
+.partitura .toque:focus { outline: none; } .partitura .toque:focus-visible { stroke: var(--ciruela); stroke-width: 2.6; }
+.senalar :is(h3, p, button) { grid-column: 1 / -1; } .respuestas.senalar button { text-align: center; } .voces { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; } .respuestas.senalar .voces button { grid-column: auto; padding-inline: .2rem; font-size: .93rem; } .voces [aria-pressed="true"] { background: var(--lila); border-color: var(--viva); box-shadow: inset 0 0 0 1px var(--viva); font-weight: 700; }
+.senalar button:disabled { opacity: .45; cursor: default; }
+.partitura .tonalidad { font: 15px Georgia, "Times New Roman", serif; }
+.partitura .grado { font: 700 22px Georgia, "Times New Roman", serif; } .partitura .cifra { font: 700 15.5px Georgia, "Times New Roman", serif; }
+.partitura .quinta { fill: #fff; font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.partitura .intervalo { font-size: 15px; font-weight: 700; } .partitura .marcada { color: var(--mal); font-weight: 700; }
+
+/* Las zonas de la tesitura */
+.extrema { color: #c62318; } .practicable { color: #1b7f43; } .central { color: #1d57c9; } .partitura .fuera { color: var(--marca); }
+.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada) .rotulo { font-weight: 600; }
+.papel:not(.ancho):has(.grado) button { bottom: auto; top: .4rem; }
+/* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
+.papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; }
+.papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }
+.superada { color: var(--bien); }
+.zonas { list-style: none; padding: 0; margin-top: .4rem; font-size: .9rem; }
+.zonas li { margin-top: .3rem; padding-left: 1.6rem; position: relative; }
+.zonas li::before { content: ""; position: absolute; left: 0; top: .65em; width: 1.1rem; height: var(--grueso); transform: translateY(-50%); background: currentColor; }
+.zonas li { color: var(--tinta); } .zonas li::before, .zonas strong { color: var(--zona); }
+.zonas .extrema { --zona: #c62318; } .zonas .practicable { --zona: #1b7f43; } .zonas .central { --zona: #1d57c9; }
+.zonas .extrema { --grueso: 3px; } .zonas .practicable { --grueso: 7px; } .zonas .central { --grueso: 12px; }
+.zonas.breve { display: flex; flex-wrap: wrap; gap: .1rem 1rem; } .zonas.breve li { padding-left: 1.4rem; }
+.tesituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .5rem 1.5rem; margin-top: .75rem; }
+.tesituras figure { margin: 0; } .tesituras figcaption { font-weight: 600; }
+
+/* Portada */
+#barra[hidden] { display: none; }
+#barra { max-width: 68rem; margin: .75rem auto 0; padding: 0 1rem; }
+.entrada { max-width: 42rem; }
+.entrada p { margin-top: .5rem; color: var(--suave); }
+.nota { margin-top: 1rem; font-size: .9rem; color: var(--suave); max-width: 46rem; }
+.grupos { display: grid; gap: .75rem; max-width: 52rem; margin: 0 auto; }
+.grupo { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .4rem .6rem; }
+.grupo summary { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .2rem .3rem; cursor: pointer; list-style: none; border-radius: 8px; } .grupo summary::-webkit-details-marker { display: none; } .grupo summary:hover { background: var(--lila); }
+.grupo summary::after { content: ""; width: .5rem; height: .5rem; margin: 0 .4rem 0 auto; border: solid var(--marca); border-width: 0 2px 2px 0; transform: rotate(45deg); } .grupo[open] summary::after { transform: rotate(225deg); }
+.grupo summary b { min-width: 2.4rem; padding: .1rem .45rem; border-radius: 6px; background: var(--marca); color: #fff; text-align: center; }
+.grupo summary strong, .grupo.cerrado strong { display: block; font: 700 1.05rem/1.25 Georgia, "Times New Roman", serif; } .grupo summary small, .grupo.cerrado small { color: var(--suave); font-size: .85rem; }
+.grupo ul { list-style: none; margin-top: .3rem; padding: 0 0 .2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .5rem; } .grupo li:has(.jefe), .grupo .doble { grid-column: 1 / -1; }
+.grupo.cerrado { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; background: none; border-style: dashed; } .grupo.cerrado .candado { width: 1.6rem; height: 2.2rem; }
+.grupos + .nota { max-width: 52rem; margin-inline: auto; } .grupos .nota { margin-top: 0; }
+.mas { margin-top: .8rem; } .fichas.corta { display: block; max-width: 34rem; }
+.regla { display: flex; align-items: center; gap: .5rem; height: 100%; min-height: 44px; padding: .35rem .3rem; color: inherit; text-decoration: none; border-radius: 8px; } a.regla:hover { background: var(--lila); }
+.regla > span { flex: 1; } .regla strong { display: block; font-size: .93rem; line-height: 1.2; } .regla small { display: block; color: var(--suave); font-size: .8rem; line-height: 1.25; margin-top: .15rem; }
+.regla .candado { width: 1.75rem; height: 2.4rem; } .regla .monstruo { width: 2.6rem; }
+.regla.jefe { background: var(--ciruela); color: #fff; } .regla.jefe small { color: #d8cbe4; } .regla.jefe .superada { color: #8fe0ad; } a.regla.jefe:hover { background: #38244a; } .regla.cerrada .monstruo { filter: brightness(.45) saturate(.4); }
+/* Una regla del enlace: su nombre y sus puntos, y al lado los candados de piano y de coro */
+.doble { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .2rem .4rem; padding: .3rem; } .doble strong { display: block; font-size: .93rem; line-height: 1.2; } .doble small { display: block; color: var(--suave); font-size: .8rem; }
+.doble .regla { flex-direction: column; gap: 0; min-width: 3.6rem; font-size: .8rem; text-align: center; }
+.candado { flex: none; width: 2.3rem; height: 3.1rem; object-fit: contain; }
+.candado.grande { width: 6rem; height: 8rem; }
+.repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }
+.repaso { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-bottom: .75rem; padding: .6rem 1rem; background: #fff4d6; border-radius: 10px; }
+.repaso p { flex: 1 1 14rem; }
+.guarida { display: flex; align-items: center; gap: 1rem 1.25rem; padding: 1rem 1.25rem; color: #fff; background: var(--ciruela); border-radius: 10px; text-decoration: none; }
+.guarida strong { font-size: 1.2rem; } .guarida small, .guarida .marca { color: #d8cbe4; } .guarida .superada { color: #8fe0ad; }
+.monstruo { flex: none; width: 8rem; height: auto; overflow: visible; }
+.guarida.cerrada .monstruo { filter: brightness(.35) saturate(.4); }
+.monstruo .aspa, .monstruo .estrellas { opacity: 0; }
+.monstruo.vencido .aspa, .monstruo.vencido .estrellas { opacity: 1; } .monstruo.vencido :is(.pupila, .ceja) { opacity: 0; }
+.volver { margin-bottom: .8rem; } .volver a { color: var(--marca); }
+.presentacion { display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.25rem; }
+.presentacion:not(.guarida) { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
+.presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion > .ejemplo:has(.melodia) { flex-basis: 20rem; } .presentacion .monstruo { width: 11rem; }
+.presentacion > div { display: grid; gap: .7rem; justify-items: start; max-width: 34rem; } .marca { color: var(--suave); }
+a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
+.fichas { margin-top: .9rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.fichas table { width: 100%; border-collapse: collapse; table-layout: fixed; } .fichas th:first-child { width: 36%; }
+.fichas :is(th, td) { height: 2.75rem; padding: 0 .1rem; border-top: 1px solid var(--linea); text-align: center; } .fichas th:first-child { padding-left: .7rem; text-align: left; font-weight: 400; font-size: .93rem; line-height: 1.15; }
+.fichas thead th, .fichas thead th:first-child { height: 1.9rem; border-top: 0; font-size: .8rem; color: var(--suave); }
+.fichas a { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 2.7rem; } .fichas a:hover { background: var(--lila); }
+.fichas .candado { width: 1.5rem; height: 2rem; }
+.candado[src$="gris.png"] { opacity: .38; }
+/* El combate */
+.combate { display: flex; align-items: center; gap: .9rem; margin: .3rem 0 .6rem; padding: .3rem .9rem; color: #fff; background: var(--ciruela); border-radius: 10px; }
+.combate > div { flex: 1; } .combate p { font-size: .95rem; } .combate .monstruo { width: 4.6rem; }
+.vida { height: 12px; margin-top: .25rem; background: #4b3a5c; border-radius: 6px; overflow: hidden; } .vida i { display: block; height: 100%; background: #ff5d73; border-radius: 6px; transition: width .4s; }
+
+/* La pregunta */
+.pregunta { display: grid; gap: .75rem 1.5rem; }
+.cuenta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: .95rem; color: var(--suave); }
+.cuenta strong { color: var(--tinta); }
+.avance { display: flex; gap: 4px; }
+.avance i { flex: 1; height: 6px; border-radius: 3px; background: var(--linea); }
+.avance .bien { background: var(--bien); } .avance .mal { background: var(--mal); } .avance .ahora { background: var(--ciruela); }
+.aviso { font-size: .95rem; }
+.papel { position: relative; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .25rem .5rem; }
+.papel .partitura { max-width: 17rem; margin: 0 auto; }
+.papel button { position: absolute; right: .4rem; bottom: .4rem; font-size: .9rem; padding: .35rem .7rem; }
+.respuestas { display: grid; gap: .4rem; align-content: start; }
+.respuestas .aviso { grid-column: 1 / -1; }
+.respuestas button { text-align: left; line-height: 1.3; }
+.globo { position: relative; align-self: start; padding: 1rem 1.1rem; border-radius: 12px; background: var(--fondo-globo); border: 2px solid var(--color-globo); }
+.globo::before { content: ""; position: absolute; left: 50%; top: -11px; width: 18px; height: 18px; background: inherit; border: solid var(--color-globo); border-width: 2px 0 0 2px; transform: rotate(45deg); }
+.globo.bien { --color-globo: var(--bien); --fondo-globo: var(--bien-suave); }
+.globo.mal { --color-globo: var(--mal); --fondo-globo: var(--mal-suave); }
+.globo h3 { color: var(--color-globo); font-size: 1.15rem; line-height: 1.25; }
+.globo p { margin-top: .5rem; }
+.globo button { margin-top: .9rem; width: 100%; }
+/* El platillo de la nota alienígena */
+.respuestas button:has(.platillo) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: 0; }
+.platillo { flex: none; width: 3.6rem; height: 2.8rem; overflow: visible; }
+.platillo .luz { fill: #ffe45c; }
+.platillo .rayo { opacity: .35; }
+
+@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (min-width: 44rem) {
+  .fichas:not(.corta) { display: grid; grid-template-columns: 1fr 1fr; } .fichas table + table { border-left: 1px solid var(--linea); }
+  .grupo ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .doble { max-width: 30rem; }
+  .pregunta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pregunta > .cabeza { grid-column: 1 / -1; }
+  .papel .partitura { max-width: 23rem; }
+  .globo { margin-top: 3rem; }
+  .globo::before { left: -11px; top: 2.5rem; border-width: 0 0 2px 2px; }
+}
+
+/* El final y la muestra */
+.final { max-width: 34rem; display: grid; gap: 1rem; } .final > .monstruo { width: 11rem; justify-self: center; } .final > .candado { justify-self: center; }
+.final table { border-collapse: collapse; width: 100%; }
+.final td { padding: .45rem 0; border-bottom: 1px solid var(--linea); } .final td + td { text-align: right; white-space: nowrap; }
+.botones { display: flex; flex-wrap: wrap; gap: .6rem; }
+.muestra { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem; margin: .75rem 0 2rem; }
+.muestra figure { margin: 0; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .4rem .7rem .7rem; font-size: .9rem; }
+
+dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 12px; padding: 1.25rem; color: inherit; background: var(--papel); }
+dialog::backdrop { background: rgb(36 22 48 / .6); }
+dialog li { margin-top: .9rem; } dialog li:has(.partitura) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: center; gap: 0 1rem; } dialog li .partitura { max-width: 14rem; } dialog ul { list-style: none; padding: 0; }
+dialog small { color: var(--suave); white-space: nowrap; }
+dialog h3 { margin-top: 1.25rem; }
+dialog button { margin-top: 1rem; width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .platillo .nave { animation: flotar 2.8s ease-in-out infinite; transform-origin: 32px 26px; }
+  .platillo .ser { animation: asomarse 2.8s ease-in-out infinite; }
+  .platillo .rayo { animation: rayo 1.4s ease-in-out infinite alternate; }
+  .platillo .luz { animation: luz .8s steps(2, jump-none) infinite alternate; }
+  .platillo .luz:nth-of-type(even) { animation-delay: -.8s; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monstruo .bicho { transform-origin: 100px 188px; animation: respirar 2.6s ease-in-out infinite; }
+  .monstruo .boca { transform-box: fill-box; transform-origin: center; animation: cantar 1.4s ease-in-out infinite alternate; }
+  .monstruo .brazo { transform-origin: 36px 122px; animation: agitar 1.3s ease-in-out infinite alternate; } .monstruo .der { transform-origin: 164px 122px; animation-direction: alternate-reverse; }
+  .monstruo.herido { animation: golpe .5s; } .monstruo.herido .bicho { animation: herido .5s; }
+  .monstruo.rie .bicho { animation: reir .28s ease-in-out 5 alternate; }
+  .monstruo.vencido .bicho { animation: none; transform: rotate(-9deg) translateY(4px) scaleY(.9); } .monstruo.vencido :is(.boca, .brazo) { animation: none; }
+  .monstruo.vencido .estrellas { transform-origin: 100px 18px; animation: marear 1.8s linear infinite alternate; }
+  .estreno { animation: estreno .7s cubic-bezier(.3, 1.6, .5, 1); }
+}
+@keyframes respirar { 50% { transform: scale(1.02, .97); } }
+@keyframes cantar { from { transform: scaleY(.55); } to { transform: scaleY(1.05); } }
+@keyframes agitar { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@keyframes golpe { 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-4px); } }
+@keyframes herido { 25% { filter: brightness(2.2); transform: scale(1.08, .88); } }
+@keyframes reir { to { transform: translateY(-7px) scale(.98, 1.04); } }
+@keyframes marear { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+@keyframes estreno { from { transform: scale(.4) rotate(-20deg); opacity: 0; } }
+@keyframes flotar { 0%, 100% { transform: translate(-2px, 1px) rotate(-5deg); } 50% { transform: translate(2px, -2px) rotate(5deg); } }
+@keyframes asomarse { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+@keyframes rayo { to { opacity: .75; } }
+@keyframes luz { to { fill: #fff8d0; opacity: .45; } }

@@ -1,0 +1,45 @@
+# Cuestionarios de Armonía
+
+La página del estudiante: tres pestañas (Lenguaje musical, Reglas de escritura, Sintaxis armónica) con sus candados.
+Están construidas las reglas Y del tema 4 (se ve un acorde a cuatro voces) y las XN (dos acordes enlazados, en escritura
+de piano o de coro): se dice si está bien escrito o qué regla rompe. Lo contestado se guarda en el registro con la [pieza común](../pieza/LEEME.md); sin entrar, se practica sin guardar.
+Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas de Armonizar.
+
+| Archivo | Para qué sirve |
+|---|---|
+| `acordes.js` | Las reglas: genera los acordes, dice qué regla rompe cada uno y redacta la explicación |
+| `enlaces.js` | Lo mismo con los enlaces de dos acordes: quintas y octavas, seguidas y directas |
+| `enlaces-xs.js` | Las XS: nota común, movimientos pequeños, movimiento contrario con el bajo y notas tendenciales |
+| `melodia.js` · `dibujo-melodia.js` | Las M: final, punto culminante, alteraciones en menor, saltos y extremos · cómo se dibujan |
+| `repertorio.js` | Las cien melodías de los cuestionarios, veinte por regla. No salen otras: para cambiar una, se cambia aquí |
+| `catalogo.js` | Qué se puede practicar: las reglas, sus prácticas y a qué regla cuenta cada error |
+| `practica.js` | Qué acorde sale después |
+| `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |
+| `cuestionarios.js` · `principal.js` | Las pantallas · unirlas al registro |
+| `fichas.js` | Los candados de Sintaxis armónica |
+| `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` | Los dibujos y el sonido |
+| `ejemplo/` | Las mismas pantallas con datos inventados, para enseñarlas |
+| `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
+| `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |
+
+- **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
+  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#contrario`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
+- **Candados**: se abren con un 9 (14 de 15). Con todos los de un grupo abiertos se puede ir a por su monstruo, que lo mezcla todo: 18 de 20.
+- **Enlaces**: como mucho una pareja de voces en falta y, si la hay, ninguna otra que lo parezca, aunque se admita. La mitad de los correctos llevan algo que parece un error y que la
+  pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
+- **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
+  bajo, la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
+- **Resolución indirecta**: si la sensible no sube pero otra voz da la tónica a esa misma altura, está bien; en otra octava, es un error.
+- **Melodía, en preparación**: se anuncia pero no se entra, hasta que se revise `repertorio.js`. Se abre quitando «M» de `enPreparacion` en `principal.js`.
+- **Melodías (M)**: en modo mayor sin acordes; en menor, tres compases cifrados I–V–I, porque la sensible solo se altera si es de la dominante. Fuera quedan la dirección
+  (MG1b) y la variedad (MG1c), que no tienen una respuesta segura. Lo discutible no sale: la nota más aguda dos veces, volver de un salto con otro salto, una cuarta aumentada seguida de un grado conjunto, salvo la de Martínez-Oña (fa–sol–la–si–la, sin do), que es error. Un salto de séptima compensado es correcto.
+- **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien
+  las dos cosas. En «distancia», a prueba solo en el ejemplo (`senalar` en `cuestionarios.js`).
+- **Grupos**: cada uno acaba en su monstruo, y vencerlo abre el siguiente (`GRUPOS` en `catalogo.js`). Por un enlace o un QR se entra en cualquiera.
+- **Repaso**: tres aciertos seguidos y la regla descansa 1 día; después 3, 7, 16 y 35. Un fallo la devuelve al principio.
+  En cada práctica entran hasta tres acordes de reglas ya superadas.
+- **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia
+  atrás, un 10 % menos. Con menos de cinco respuestas no hay color. La cuenta está en `repaso.js` y en `dominio_por_concepto`.
+
+Pruebas: `node --test reglas/pruebas/reglas.test.mjs` y, contra una copia del registro,
+`base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs`.

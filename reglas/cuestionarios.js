@@ -1,0 +1,413 @@
+// Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
+import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TRIADAS, VOCES } from "./acordes.js";
+import { CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
+import { dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
+import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
+import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS } from "./enlaces.js";
+import { cuadricula } from "./fichas.js";
+import { dibujarMelodia } from "./dibujo-melodia.js";
+import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, TIPOS_M } from "./melodia.js";
+import { monstruo } from "./monstruo.js";
+import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
+import { PLATILLO } from "./platillo.js";
+import { crearPractica } from "./practica.js";
+import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
+import { tocar } from "./sonido.js";
+
+// En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
+export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
+const PREGUNTAS_REPASO = 10, MEZCLAR = 3;   // MEZCLAR: repasos dentro de cada práctica
+const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 14 de 15, o 18 de 20 (decisión de Diego)
+const VIDA = paraSuperar(PRACTICAS.jefe.total);
+const LECCION = "A-4", MODO = "Reglas de escritura";
+const TODAS_LAS_VOCES = [0, 1, 2, 3];
+const esEnlace = (a) => Boolean(a.acordes), esMelodia = (a) => a.familia === "M";
+const EXPLICAR = { XS: explicarEnlaceXS, XN: explicarEnlace, M: explicarMelodia }, DESCARTAR = { XS: descartarEnlaceXS, XN: descartarEnlace, M: descartarMelodia };
+// Lo que sale en cada familia: su nombre en plural, y cómo se dice que está bien.
+const COSAS = { Y: "acordes", XS: "enlaces", XN: "enlaces", M: "melodías" }, BIEN_ESCRITO = { Y: "Este acorde está bien escrito.", XS: "Este enlace está bien escrito.", XN: "Este enlace está bien escrito.", M: "Esta melodía está bien escrita." };
+const decir = (a) => (EXPLICAR[a.familia] ?? explicar)(a);
+const enlazados = (a, mas) => ({ XS: dibujarEnlaceXS, XN: dibujarEnlace, M: dibujarMelodia })[a.familia](a, mas);
+const dibujarCorregido = (a) => (esEnlace(a) || esMelodia(a) ? enlazados(a, { corregido: true }) : a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : a.tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
+const dibujarPregunta = (a, mas) => (esEnlace(a) || esMelodia(a) ? enlazados(a, mas) : dibujar(a, mas));
+const DIBUJOS = new URL("dibujos/", import.meta.url).href;
+const PESTANAS = { lenguaje: "Lenguaje musical", inicio: "Reglas de escritura", sintaxis: "Sintaxis armónica" };
+const EN_LETRA = { 4: "cuatro", 5: "cinco", 6: "seis" };
+const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todavía se te resiste" };
+const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
+const enLista = (cosas) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
+
+// Un ejemplo fijo de cada error, para su primera pantalla.
+const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "Lam·76-72-72-57",
+  comunes: "XS·coro·DoM·76-72-69-57·74-69-65-62", cercanas: ["XS·piano·DoM·69-64-57-48·71-67-62-43", 59], contrario: ["XS·coro·Mim·79-72-64-48·81-72-64-60", 48], tendenciales: ["XS·coro·SolM·78-69-60-50·76-71-59-55", 79],
+  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41",
+  reposo: "M·DoM·1111-211-4·64-65-67-69-67-65-64-62", culminante: "M·DoM·211-22-211-4·60-69-67-64-69-67-69-65-64", menor: "M·Lam·22-1111-4·64-72-71-64-65-68-69", saltos: "M·SolM·22-1111-4·67-69-71-72-67-66-67", extremas: "M·SolM·1111-211-4·67-72-71-69-67-66-69-67" };
+function reconstruir(id) {
+  if (Array.isArray(id) || id.startsWith("XS")) return reconstruirEnlaceXS(...[id].flat());
+  if (id.startsWith("M·")) return reconstruirMelodia(id);
+  if (id.startsWith("XN")) return reconstruirEnlace(id);
+  const [nombre, alturas] = id.split("·"), triada = TRIADAS.find((t) => t.id === nombre), midi = alturas.split("-").map(Number);
+  return { triada, midi, notas: midi.map((m) => nota(triada, m)), ...clasificar(triada, midi)[0] };
+}
+
+const OIR = '<button type="button" data-oir>Escuchar</button>';
+// Los tres colores: en el globo, solo los nombres; en «Las seis reglas», con lo que Diego explica en clase.
+const COLORES = `<ul class="zonas breve"><li class="extrema"><strong>Extremas</strong></li><li class="practicable"><strong>Practicable</strong></li><li class="central"><strong>Registro ducha</strong></li></ul>`;
+const LEYENDA = `<ul class="zonas"><li class="extrema"><strong>Notas extremas</strong>: de vez en cuando, y llegando por grado conjunto, nunca por salto.</li>
+  <li class="practicable"><strong>Tesitura practicable</strong>.</li>
+  <li class="central"><strong>Registro central, o registro ducha</strong>: una quinta, donde la voz se siente más cómoda.</li></ul>`;
+
+// La barra de entrada es de la pieza común y viene en azul; aquí lleva los colores de Armonizar.
+function vestir(barra) {
+  const hoja = new CSSStyleSheet();
+  hoja.replaceSync(`:host { color: #1b1720; } .caja:not(.aviso, .mal) { background: #f1e9f6; border-color: #e2dce8; }
+    button { background: #b026ff; } button.leve { color: #9412dc; background: none; }`);
+  if (barra.shadowRoot) barra.shadowRoot.adoptedStyleSheets = [hoja];
+}
+
+// `promesa`: el puente con el registro, cuando esté. Si no llega, se practica igual, sin guardar.
+// `senalar`: errores en los que, además de decir qué falla, hay que pulsar las dos voces. En los enlaces, siempre (Diego); en los
+// acordes, a prueba en el ejemplo.
+// `enPreparacion`: grupos que se anuncian, pero en los que aún no se entra.
+// `ahora`: la hora, para que el ejemplo pueda adelantar los días.
+export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_ENLACE, ahora = Date.now, enPreparacion = [] }) {
+  let puente = null, quien = null, datos, memoria;
+  let fuera = false, sabido = null;          // `fuera`: su asignatura no tiene estos cuestionarios. `sabido`: cuando se sepa
+  let practica = null, acorde, ripio, elegidas, cuantas;
+
+  // ---------- Lo que se sabe de quien practica ----------
+  // Manda el registro. La copia del aparato sirve sin conexión, y para quien practica sin cuenta.
+  const llave = () => `reglas-escritura-3.${quien}`;
+  function recordar(nuevos) {
+    datos = { respuestas: [], marcas: {}, fichas: [], ...nuevos };
+    memoria = crearMemoria(datos.respuestas);
+  }
+  function leerDelAparato() {
+    let g = null;
+    try { g = JSON.parse(localStorage.getItem(llave())); } catch { /* sin memoria también se practica */ }
+    recordar(g?.respuestas && g.marcas ? g : null);
+  }
+  const guardarEnElAparato = () => { try { localStorage.setItem(llave(), JSON.stringify({ ...datos, respuestas: datos.respuestas.slice(-3000) })); } catch { /* igual */ } };
+
+  async function alCambiar(e) {
+    const ahoraEs = e.dentro ? `${e.alumno ? "alumno" : "otro"}.${e.nombre}` : "visitante";
+    if (ahoraEs !== quien) {
+      quien = ahoraEs;
+      leerDelAparato();
+      practica = null;           // lo que estuviera a medias era de otra persona
+      fuera = false;
+      sabido = e.alumno ? averiguar(ahoraEs) : null;
+      abrir();
+    }
+    tapar(e);
+    if (!e.alumno || e.pendientes || practica) return;
+    const r = await puente.pedir("rpc/mi_progreso", {});
+    if (r.fin !== "bien" || quien !== ahoraEs || practica || puente.estado.pendientes) return;
+    const antes = JSON.stringify(datos);
+    recordar(r.datos);
+    guardarEnElAparato();
+    if (JSON.stringify(datos) !== antes && !pagina.querySelector(".final")) abrir();
+  }
+  // Si el registro todavía no sabe contestar a esto (008-sin-reglas.sql), los cuestionarios son para todos.
+  async function averiguar(deQuien) {
+    const r = await puente.pedir("rpc/tengo_reglas", {});
+    if (quien !== deQuien || r.fin !== "bien" || r.datos !== false) return;
+    fuera = true;
+    if (!practica) abrir();
+  }
+  // Mientras se practica, la barra se aparta: solo vuelve si hay algo que decir.
+  const tapar = (e = puente?.estado) => { barra.hidden = !e || (practica !== null && (e.dentro ? ["al_dia", "guardando"].includes(e.guardado) : true)); };
+
+  // Una regla del enlace está superada con cualquiera de sus dos texturas: la regla es la misma.
+  const reglaSuperada = (c) => Object.entries(PRACTICAS).some(([id, p]) => p.conceptos.length === 1 && p.conceptos[0] === c && superada(id));
+  const superada = (id) => { const m = datos.marcas[id]; return !!m && m.mejor >= paraSuperar(m.total); };
+  const cerrados = (f) => GRUPOS[f].candados.filter((id) => !superada(id));       // los que faltan para despertar al monstruo del grupo
+  const vencido = (f) => superada(GRUPOS[f].jefe);
+  const suMonstruo = (id, estado = superada(id) ? "vencido" : "") => monstruo(estado, grupoDe(id));
+  const superadas = () => TODOS.filter(reglaSuperada);
+  const tocanHoy = () => paraRepasar(superadas(), memoria, ahora());
+
+  const suNombre = (id) => PRACTICAS[id].titulo.replace("El ", "");             // «monstruo de…»
+
+  // ---------- Portada ----------
+  const imagen = (color) => `<img class="candado" src="${DIBUJOS}candado-${color}.png" alt="">`;
+  const candado = (id) => imagen(superada(id) ? "verde" : datos.marcas[id] ? "amarillo" : "gris");
+  const marca = (id) => {
+    const m = datos.marcas[id];
+    if (!m) return esJefe(id) ? "Aún no lo has intentado" : "Sin hacer";
+    return superada(id) ? `<b class="superada">${esJefe(id) ? "Vencido" : "Superada"}: ${m.mejor} de ${m.total}</b>` : `Tu mejor marca: ${m.mejor} de ${m.total}`;
+  };
+  // Como en Armonizar: la barra oscura con el menú y, debajo, la banda morada con el título. Mientras se practica solo queda
+  // la banda, que hace de salida, para no robarle sitio al acorde.
+  function encabezar(cual, titulo = PESTANAS[cual]) {
+    cabecera.innerHTML = `${practica ? "" : `<div class="corcheas-y-menu"><a class="corcheas" href="#inicio" aria-label="Inicio"></a><nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS).filter(([id]) => !fuera || id !== "inicio")
+      .map(([id, t]) => `<a href="#${id}"${id === cual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav></div>`}
+      <div class="banda"><h1>${practica ? `<a href="#inicio" data-salir>‹ ${titulo}</a>` : titulo}</h1>${cual === "inicio" && !fuera ? '<button id="ver-reglas" type="button">Las reglas</button>' : ""}</div>`;
+  }
+
+  // Solo se despliega el grupo por el que se va; los demás ocupan una línea, para que no agobien tantos candados. Cada
+  // uno se abre al vencer al monstruo del anterior. Quien llega por un enlace o un QR entra en cualquier práctica, esté abierta o no.
+  const grupo = (codigo, titulo, dice, dentro, abierto) => `<details class="grupo"${abierto ? " open" : ""}><summary><b>${codigo}</b><span><strong>${titulo}</strong><small>${dice}</small></span></summary><ul>${dentro}</ul></details>`;
+  const porAbrir = (titulo, antes) => `<div class="grupo cerrado">${imagen("gris")}<p><strong>${titulo}</strong><small>Se abre al vencer al ${suNombre(GRUPOS[antes].jefe)}</small></p></div>`;
+  const enObras = (titulo) => `<div class="grupo cerrado">${imagen("gris")}<p><strong>${titulo}</strong><small>En preparación</small></p></div>`;
+  function portada() {
+    const hoy = tocanHoy(), empezado = (f) => [...GRUPOS[f].candados, GRUPOS[f].jefe].some((id) => datos.marcas[id]);
+    const hayM = !enPreparacion.includes("M") && (vencido("XN") || empezado("M")), hayXN = hayM || vencido("XS") || vencido("XN") || empezado("XN"), hayXS = vencido("Y") || empezado("XS") || hayXN, va = hayM ? "M" : hayXN ? "XN" : hayXS ? "XS" : "Y";
+    const casilla = (t) => {
+      const { nota: n, ultimas } = dominio(datos.respuestas, t), luz = luzDe(n), dice = luz === "gris" ? marca(t) : LUCES[luz];
+      return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${CONCEPTOS[t].titulo}</strong>
+        ${puntos(ultimas, luz)}<small>${dice}</small></span></a></li>`;
+    };
+    // En los enlaces, cada regla lleva dos candados: con la escritura de piano y con la de coro.
+    const fila = ([c, titulo]) => {
+      const { nota: n, ultimas } = CONCEPTOS[c] ? dominio(datos.respuestas, c) : { nota: null, ultimas: 0 }, luz = luzDe(n);
+      return `<li class="doble"><div><strong>${titulo}</strong>${CONCEPTOS[c] ? puntos(ultimas, luz) : ""}${luz === "gris" ? "" : `<small>${LUCES[luz]}</small>`}</div>
+        ${Object.keys(TEXTURAS).map((x) => `<a class="regla" href="#${c}-${x}" aria-label="${titulo}, ${x}">${candado(`${c}-${x}`)}<span>${mayuscula(x)}</span></a>`).join("")}</li>`;
+    };
+    const conJefe = (f, candados) => {
+      const { titulo, jefe, candados: suyos } = GRUPOS[f], n = suyos.length - cerrados(f).length, dormido = n < suyos.length && !superada(jefe);
+      return grupo(f, titulo, `${n} de ${suyos.length} candados abiertos${superada(jefe) ? " · Monstruo vencido" : ""}`, `${candados}<li><a class="regla jefe ${dormido ? "cerrada" : ""}" href="#${jefe}">${suMonstruo(jefe)}<span><strong>${PRACTICAS[jefe].titulo}</strong>
+        <small>${dormido ? `Abre los ${EN_LETRA[suyos.length]} candados: llevas ${n}` : datos.marcas[jefe] ? marca(jefe) : "Te espera"}</small></span></a></li>`, va === f);
+    };
+    pagina.innerHTML = `${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} preguntas.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
+      <div class="grupos">
+        ${conJefe("Y", ERRORES.map(casilla).join(""))}
+        ${hayXS ? conJefe("XS", Object.keys(REGLAS_XS).map(casilla).join("")) : porAbrir("Al enlazar acordes", "Y")}
+        ${hayXN ? conJefe("XN", FILAS_XN.map(fila).join("")) : hayXS ? porAbrir(GRUPOS.XN.titulo, "XS") : ""}
+        ${hayXN && enPreparacion.includes("M") ? enObras(GRUPOS.M.titulo) : hayM ? conJefe("M", Object.keys(REGLAS_M).map(casilla).join("")) : hayXN ? porAbrir(GRUPOS.M.titulo, "XN") : ""}
+      </div>
+      <p class="nota">Cada candado se abre con un 9. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
+  }
+  function lenguaje() {
+    pagina.innerHTML = `<div class="entrada"><p>Todavía no hay cuestionarios en esta pestaña.</p></div>`;
+  }
+  function sintaxis(todos = false) {
+    pagina.innerHTML = `<div class="entrada"><h2>Fragmentos para analizar y armonizar</h2>
+      <p>Cada candado lleva a una ficha de Armonizar.</p></div>${cuadricula(datos.fichas, imagen, todos)}`;
+  }
+
+  // Quien llega por un enlace o un QR que no era para su clase.
+  function noEsParaTi() {
+    pagina.innerHTML = `<div class="entrada"><h2>Este cuestionario no es de tu asignatura</h2><p>Es para quienes escriben armonía. Lo tuyo está en <a href="#sintaxis">Sintaxis armónica</a>.</p></div>`;
+  }
+
+  const ejemploDe = (id) => reconstruir(EJEMPLOS[id]);
+  // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
+  function presentar(id) {
+    const p = PRACTICAS[id], jefe = esJefe(id), suGrupo = GRUPOS[grupoDe(id)], regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, que = COSAS[grupoDe(id)], faltan = jefe && !superada(id) ? cerrados(grupoDe(id)) : [];
+    if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p><div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
+    pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
+      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>
+      ${jefe ? `<p>Saldrán ${p.total} ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
+      <p class="marca">${marca(id)}</p>
+      ${faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
+        : `<button type="button" class="principal" data-empezar="${id}">${jefe ? "Luchar" : "Empezar"}</button>`}</div></div>`;
+  }
+
+  // ---------- La práctica ----------
+  async function empezar(id, boton) {
+    if (!puente && promesa) {            // sin saber quién es no se empieza: se perdería lo que hiciera
+      boton.disabled = true; boton.textContent = "Un momento…";
+      await promesa.catch(() => {});
+      if (!boton.isConnected && !pagina.querySelector(`[data-empezar="${id}"]`)) return;     // se ha ido a otra pantalla
+    }
+    if (sabido) {                        // ni sin saber si es de su asignatura; con la red lenta, no más de dos segundos
+      boton.disabled = true;
+      await Promise.race([sabido, new Promise((r) => setTimeout(r, 2000))]);
+      if (fuera || practica || (!boton.isConnected && !pagina.querySelector(`[data-empezar="${id}"]`))) return;
+    }
+    const hoy = tocanHoy();
+    if (esJefe(id) && !superada(id) && cerrados(grupoDe(id)).length) return abrir();
+    const p = id === "repaso" ? { titulo: "Repaso de hoy", conceptos: hoy, total: PREGUNTAS_REPASO, aviso: `Hoy: ${enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase()))}.` } : PRACTICAS[id];
+    if (!p.conceptos.length) return abrir();
+    // Dentro de cada regla, algún caso de las ya superadas de su misma familia, con las mismas respuestas: antes las que tocan, y luego las que tocarán antes.
+    const repasos = p.conceptos.length > 1 || id === "repaso" ? [] : superadas().filter((t) => t !== p.conceptos[0] && familiaDe(t) === familiaDe(p.conceptos[0])).sort((a, b) => memoria.reglas[a].vence - memoria.reglas[b].vence).slice(0, MEZCLAR);
+    const ficha = puente?.abrirFicha({ repartida: false, modo: MODO, titulo: `${MODO} · ${p.titulo}`, lecciones: [LECCION], filtro: { practica: id },
+      fragmentos: Array.from({ length: p.total }, (_, i) => String(i + 1)) });
+    practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, repasos, memoria, ahora }) };
+    ripio = crearRipios();
+    encabezar("inicio", p.titulo);
+    tapar();
+    preguntar();
+  }
+
+  const aciertos = () => practica.motor.respuestas.filter((x) => x.bien).length;
+  const cabeza = (numero, estado = "") => {
+    const r = practica.motor.respuestas, vida = Math.max(0, VIDA - (esJefe(practica.id) ? aciertos() : 0));
+    return `<div class="cabeza"><p class="cuenta"><span>${numero} de ${practica.total}</span></p>
+      ${esJefe(practica.id) ? `<div class="combate">${suMonstruo(practica.id, vida ? estado : "vencido")}<div><p>${vida ? `Le ${vida === 1 ? "queda 1 vida" : `quedan ${vida} vidas`}` : "¡Vencido!"}</p><div class="vida" aria-hidden="true"><i style="width:${(100 * vida) / VIDA}%"></i></div></div></div>` : ""}
+      <div class="avance" aria-hidden="true">${Array.from({ length: practica.total }, (_, i) => `<i class="${r[i] ? (r[i].bien ? "bien" : "mal") : i === numero - 1 ? "ahora" : ""}"></i>`).join("")}</div></div>`;
+  };
+
+  // En la práctica de las notas tendenciales, lo primero es encontrarlas (Diego); solo después se dice qué pasa con ellas.
+  const buscaTendenciales = () => practica.conceptos.length === 1 && practica.conceptos[0] === "tendenciales" && acorde.tendenciales?.length > 0;
+  // El final no es cuestión de errores, sino de si concluye más o menos (Diego): en su práctica, esa es la pregunta.
+  const delFinal = () => practica.conceptos.length === 1 && practica.conceptos[0] === "reposo" && esMelodia(acorde);
+  function preguntar() {
+    acorde = practica.motor.siguiente();
+    if (buscaTendenciales()) pedirTendenciales(); else ofrecer();
+    scrollTo(0, 0);
+  }
+  function pedirTendenciales() {
+    elegidas = []; cuantas = null;
+    pagina.innerHTML = `<div class="pregunta">${cabeza(practica.motor.numero)}
+      <div class="papel">${dibujarPregunta(acorde, { tocables: "notas", titulo: "Pulsa las notas tendenciales" })}${OIR}</div>
+      <div class="respuestas senalar"><h3>Pulsa las notas tendenciales</h3><p>Busca el acorde de dominante: la sensible y, si la lleva, la séptima. Si una está dos veces, pulsa las dos.</p>
+      <button type="button" class="principal" data-comprobar disabled>Comprobar</button></div></div>`;
+  }
+  // `marcadas`: las notas tendenciales, cuando ya las ha encontrado.
+  function ofrecer(marcadas = []) {
+    const enlace = esEnlace(acorde), respuestas = FAMILIAS[acorde.familia ?? "Y"];
+    const numero = practica.motor.numero, mezcla = practica.motor.repasos;
+    const aviso = mezcla.length ? `${practica.aviso.replace("Aquí solo puede", "Aquí casi siempre puede")} Ojo: también saldrá algún error de lo que ya has superado.` : practica.aviso;
+    pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
+      <div class="papel ${esMelodia(acorde) ? "ancho" : ""}">${dibujarPregunta(acorde, marcadas.length ? { marcadas } : undefined)}${OIR}</div>
+      <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${aviso}</p>` : ""}
+        ${Object.keys(respuestas).map((t) => `<button type="button" data-respuesta="${t}"><span>${t === "correcto" && delFinal() ? "Resulta conclusiva." : respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
+  }
+
+  // Ha acertado qué falla: ahora, dónde. El acorde no se mueve de su sitio; solo cambian las respuestas.
+  function pedirVoces() {
+    elegidas = []; cuantas = acorde.voces.length;
+    const tipo = FAMILIAS[familiaDe(acorde.tipo)][acorde.tipo], una = cuantas === 1;
+    pagina.querySelector(".papel .partitura").outerHTML = dibujarPregunta(acorde, { tocables: true, titulo: una ? "Pulsa la voz" : "Pulsa las dos voces" });
+    pagina.querySelector(".respuestas").outerHTML = `<div class="respuestas senalar"><h3>${tipo.pregunta ?? `Sí, hay ${tipo.hay}. ¿Entre qué dos voces?`}</h3>
+      <p>${esEnlace(acorde) ? `Pulsa ${una ? "la voz" : "las dos voces"}, en cualquiera de los acordes o aquí.` : "Pulsa las dos notas, en el acorde o aquí."}</p>
+      <div class="voces">${VOCES.map((v, i) => `<button type="button" data-tocar="${i}" aria-pressed="false">${mayuscula(v)}</button>`).join("")}</div><button type="button" class="principal" data-comprobar disabled>Comprobar</button></div>`;
+    pagina.querySelector(".papel").scrollIntoView({ block: "nearest" });
+    pagina.querySelector(".toque").focus({ preventScroll: true, focusVisible: false });
+  }
+  function tocarVoz(v) {
+    elegidas = elegidas.includes(v) ? elegidas.filter((x) => x !== v) : [...elegidas, v].slice(-(cuantas ?? 8));      // una de más quita la más antigua
+    for (const t of pagina.querySelectorAll("[data-tocar]")) t.setAttribute("aria-pressed", elegidas.includes(Number(t.dataset.tocar)));
+    pagina.querySelector("[data-comprobar]").disabled = elegidas.length < (cuantas ?? 1);
+  }
+  // Si dos notas están muy juntas, sus círculos se pisan: vale la más cercana al dedo.
+  const masCercana = (e) => [...pagina.querySelectorAll(".toque")].map((t) => { const c = t.getBoundingClientRect(); return [Math.hypot(c.x + c.width / 2 - e.clientX, c.y + c.height / 2 - e.clientY), Number(t.dataset.tocar)]; }).sort((a, b) => a[0] - b[0])[0][1];
+
+  function comprobar() {
+    if (cuantas !== null) return corregir(acorde.tipo, acorde.voces.every((v) => elegidas.includes(v)));
+    const suyas = acorde.tendenciales.map((t) => t.acorde * 4 + t.v);
+    if (suyas.length !== elegidas.length || !suyas.every((n) => elegidas.includes(n))) return corregir(acorde.tipo, false);
+    ofrecer(acorde.tendenciales.map((t) => [t.acorde, t.v]));
+    pagina.querySelector("[data-respuesta]").focus({ preventScroll: true, focusVisible: false });
+  }
+  const responder = (marcada) => (marcada === acorde.tipo && senalar.includes(marcada) && !buscaTendenciales() ? pedirVoces() : corregir(marcada));
+  function corregir(marcada, senaladas = true) {
+    const perdido = !senaladas && buscaTendenciales();        // no ha encontrado las tendenciales
+    if (acorde.familia === "XS") acorde = enfocar(acorde, perdido ? "sin_resolver" : marcada);
+    if (esMelodia(acorde)) acorde = enfocarMelodia(acorde, marcada);
+    const { bien, id, tipo, cuando } = practica.motor.responder(marcada, senaladas), suTitulo = TITULOS[tipo].toLowerCase(), enlace = esEnlace(acorde), ejercicio = practica.motor.respuestas.length;
+    practica.ficha?.foto({ ejercicio, segundos: (performance.now() - practica.comienzo) / 1000, aciertos: Number(bien), total: 1, datos: { acorde: id, tipo, marcada, ...(senaladas ? {} : { senaladas }) } });
+    datos.respuestas.push({ tipo, marcada, cuando, ...(senaladas ? {} : { senaladas }) });
+    guardarEnElAparato();
+    const titular = perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (delFinal() ? (bien ? "Eso es: resulta conclusiva." : "Sí resulta conclusiva.") : bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : tipo === "final" ? (marcada === "correcto" ? "No resulta tan conclusiva." : "No hay ningún error, pero no resulta tan conclusiva.") : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
+    pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
+      <div class="papel ${tipo === "tesitura" || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
+      <div class="globo ${bien ? "bien" : "mal"}" role="status">
+        <h3>${titular}</h3>
+        <p>${tipo === "correcto" && marcada !== tipo ? (DESCARTAR[acorde.familia] ?? descartar)(acorde, marcada) : decir(acorde)}</p>
+        ${tipo === "tesitura" ? COLORES : ""}
+        <button type="button" class="principal" data-seguir>${practica.motor.terminada ? "Ver el resultado" : "Siguiente"}</button></div></div>`;
+    pagina.querySelector("[data-seguir]").focus({ preventScroll: true });
+    scrollTo(0, 0);
+  }
+
+  function terminar() {
+    const { id, total, conceptos, familia, motor, ficha } = practica, r = motor.respuestas, n = aciertos(), jefe = esJefe(id), f = grupoDe(id), suGrupo = GRUPOS[f], sigue = Object.values(GRUPOS)[Object.keys(GRUPOS).indexOf(f) + 1], estaba = superada(id);
+    ficha?.terminar({ valores: { aciertos: n, total } });
+    if (id !== "repaso" && n >= (datos.marcas[id]?.mejor ?? 0)) datos.marcas[id] = { mejor: n, total };
+    guardarEnElAparato();
+    const bien = n >= paraSuperar(total), estreno = bien && !estaba && id !== "repaso", despierta = estreno && !jefe && !cerrados(f).length;
+    const flojas = [...new Set([...conceptos, ...motor.repasos])].filter((t) => memoria.toca(t, ahora()));
+    const filas = Object.keys(TITULOS).map((t) => [t, r.filter((x) => x.tipo === t)]).filter(([, x]) => x.length);
+    const texto = id === "repaso" ? (flojas.length ? "" : "Repaso hecho. Volverán a salirte más adelante, cada vez más espaciadas.")
+      : jefe ? (bien ? `<b>Has vencido al ${suNombre(id)}.</b>${estreno && sigue && !enPreparacion.includes(grupoDe(sigue.jefe)) ? ` Se ha abierto lo siguiente: ${sigue.titulo.toLowerCase()}.` : ""}` : `Le quedaban ${VIDA - n === 1 ? "1 vida" : `${VIDA - n} vidas`}. ${familia === "M" ? "Las melodías serán distintas" : `Los ${COSAS[f]} serán distintos`} la próxima vez.`)
+        : bien ? `<b class="superada">${estreno ? "Has abierto el candado." : "Candado abierto."}</b>` : `El candado se abre con ${paraSuperar(total)} aciertos. Da otra vuelta: ${familia === "M" ? "las melodías serán distintas" : `los ${COSAS[f]} serán distintos`}.`;
+    pagina.innerHTML = `<div class="final">${jefe ? suMonstruo(id, bien ? "vencido" : "rie") : id === "repaso" ? "" : `<img class="candado grande ${estreno ? "estreno" : ""}" src="${DIBUJOS}candado-${superada(id) ? "verde" : "amarillo"}.png" alt="">`}
+      <h2 tabindex="-1">${n} aciertos de ${total}</h2>
+      ${texto && `<p>${texto}</p>`}${despierta ? `<p><b>Con este van los ${EN_LETRA[suGrupo.candados.length]}. ${PRACTICAS[suGrupo.jefe].titulo} ha despertado.</b></p>` : ""}
+      <table><caption hidden>Aciertos por regla</caption>${filas.map(([t, x]) => `<tr><td>${TITULOS[t]}</td><td>${x.filter((y) => y.bien).length} de ${x.length}</td></tr>`).join("")}</table>
+      ${flojas.length ? `<p>Conviene repasar: ${enLista(flojas.map((t) => CONCEPTOS[t].titulo.toLowerCase()))}. Te saldrán más.</p>` : ""}
+      <div class="botones">${despierta ? `<a class="boton principal" href="#${suGrupo.jefe}">Ir a por él</a>` : ""}${jefe && estreno && sigue ? '<button type="button" class="principal" data-inicio>Ver el grupo nuevo</button>' : ""}${id !== "repaso" || flojas.length ? `<button type="button" class="${despierta || (jefe && estreno && sigue) ? "" : "principal"}" data-empezar="${id}">Otra vuelta</button>` : ""}${jefe && estreno && sigue ? "" : '<button type="button" data-inicio>Volver a los candados</button>'}</div></div>`;
+    practica = null;
+    pagina.querySelector("h2").focus();
+    tapar();
+    if (puente) alCambiar(puente.estado);
+  }
+
+  function sonar() {
+    if (esMelodia(acorde)) {
+      let cuando = 0;
+      acorde.compases.join("").split("").forEach((d, i) => { tocar([acorde.notas[i].midi], cuando, 0.5 + d * 0.45).catch(() => {}); cuando += d * 0.5; });
+      return;
+    }
+    const acordes = esEnlace(acorde) ? acorde.acordes.map((a) => a.map((n) => n.midi)) : [acorde.midi];
+    acordes.forEach((midi, i) => tocar(midi, i * 1.3).catch(() => {}));
+  }
+
+  // Para el profesor, en #muestra: casos sacados al azar, con su respuesta, para revisarlos de un vistazo.
+  function muestra() {
+    const b = banco(), ocho = (sacar) => Array.from({ length: 8 }, sacar).filter(Boolean);
+    const grupo = (titulo, casos) => `<h3>${titulo}</h3><div class="muestra">${casos.map((a) => `<figure>${dibujarCorregido(a)}<figcaption>${decir(a)}</figcaption></figure>`).join("")}</div>`;
+    pagina.innerHTML = `<div class="entrada"><h2>Muestra para revisar</h2><p>Ocho casos al azar de cada clase, con la explicación que lee el estudiante.</p><p><button type="button" data-muestra>Sacar otros</button></p></div>
+      ${Object.keys(FAMILIAS.Y).map((t) => grupo(`${TITULOS[t]} (${b[t].length} acordes posibles)`, ocho(() => b[t][Math.floor(Math.random() * b[t].length)]))).join("")}
+      ${[...Object.keys(TIPOS_XS).slice(1).map((tipo) => [TITULOS[tipo], { tipo }]), ...Object.keys(REGLAS_XS).map((foco) => [`Sin error: ${REGLAS_XS[foco].titulo.toLowerCase()}`, { tipo: "correcto", foco }])]
+        .map(([titulo, pedido]) => grupo(`XS. ${titulo}`, ocho(() => generarEnlaceXS(pedido)))).join("")}
+      ${[...Object.keys(TIPOS_M).slice(1).map((tipo) => [TITULOS[tipo], { tipo }]), ...Object.keys(REGLAS_M).map((foco) => [`Sin error: ${REGLAS_M[foco].titulo.toLowerCase()}`, { tipo: "correcto", foco }])]
+        .map(([titulo, pedido]) => grupo(`M. ${titulo}`, ocho(() => generarMelodia(pedido)))).join("")}
+      ${Object.keys(TEXTURAS).map((textura) => [...Object.keys(FAMILIAS.XN).map((tipo) => ({ tipo })), ...Object.values(EXCEPCIONES).flat().map((excepcion) => ({ tipo: "correcto", excepcion }))]
+        .map((pedido) => grupo(`Enlaces, ${textura}. ${TITULOS[pedido.tipo]}${pedido.excepcion ? `: excepción ${pedido.excepcion}` : ""}`, ocho(() => generarEnlace({ ...pedido, textura })))).join("")).join("")}`;
+  }
+
+  // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
+  const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
+  reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
+    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", "La melodía"]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.filter((t) => CONCEPTOS[t].familia === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${f === "Y" ? enDibujo(t) : f === "XS" || f === "M" ? dibujarCorregido(ejemploDe(t)) : dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true })}</li>`; }).join("")}</ul>`).join("")}
+    <h3>La tesitura de cada voz</h3>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
+    <button type="button" class="principal" data-cerrar>Cerrar</button>`;
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (e.target.closest("[data-salir]") && /^#?(inicio)?$/.test(location.hash)) return e.preventDefault(), abrir();
+    if (e.target.closest(".toque")) return tocarVoz(masCercana(e));
+    if (!b) return e.target === reglas && reglas.close();
+    if (b.id === "ver-reglas") reglas.showModal();
+    else if ("cerrar" in b.dataset) reglas.close();
+    else if (b.dataset.empezar) empezar(b.dataset.empezar, b);
+    else if (b.dataset.respuesta) responder(b.dataset.respuesta);
+    else if (b.dataset.tocar) tocarVoz(Number(b.dataset.tocar));
+    else if ("comprobar" in b.dataset) comprobar();
+    else if ("seguir" in b.dataset) practica.motor.terminada ? terminar() : preguntar();
+    else if ("oir" in b.dataset) sonar();
+    else if ("temas" in b.dataset) { sintaxis(true); pagina.querySelector(".fichas a").focus({ preventScroll: true }); }
+    else if ("muestra" in b.dataset) muestra();
+    else if ("inicio" in b.dataset) { if (/^#?(inicio)?$/.test(location.hash)) abrir(); else location.hash = "inicio"; }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!e.target.matches?.(".toque") || ![" ", "Enter"].includes(e.key)) return;
+    e.preventDefault();
+    tocarVoz(Number(e.target.dataset.tocar));
+  });
+
+  function abrir() {
+    const pedido = location.hash.slice(1), donde = fuera && ["", "inicio"].includes(pedido) ? "sintaxis" : pedido;
+    practica = null;
+    encabezar(["lenguaje", "sintaxis"].includes(donde) ? donde : "inicio");
+    tapar();
+    if (donde === "muestra") muestra();
+    else if (Object.hasOwn(PRACTICAS, donde)) fuera ? noEsParaTi() : presentar(donde);
+    else if (donde === "lenguaje") lenguaje();
+    else if (donde === "sintaxis") sintaxis();
+    else portada();
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", abrir);
+
+  quien = "visitante";
+  leerDelAparato();
+  abrir();
+  promesa?.then((p) => { puente = p; p.ponerBarra(barra); vestir(barra); p.alCambiar(alCambiar); return alCambiar(p.estado); })
+    .catch((error) => { console.error(error); barra.hidden = false; barra.textContent = "Ahora mismo no se puede entrar: puedes practicar, pero no se guardará en tu cuenta."; });
+  return { abrir, get datos() { return datos; }, poner(nuevos) { recordar(nuevos); guardarEnElAparato(); abrir(); } };
+}
