@@ -51,30 +51,28 @@ as $$
                  'minimo', nullif(public.mi_liston('armonizar', modo, leccion), 0)) order by leccion, modo), '[]') from fichas))
 $$;
 
--- El semáforo del profesor: de cada alumno y regla, cuántas acierta de las diez últimas. Ver un error donde no lo hay
--- cuenta como fallo de la regla que se ha marcado.
-create or replace function public.semaforo_de_reglas() returns jsonb
+-- El semáforo del profesor: cómo lleva cada alumno cada concepto, de 0 a 10. Un concepto es una regla de escritura o un tema de
+-- Armonizar. Lo reciente pesa más: la última respuesta cuenta 1, y cada una hacia atrás, un 10 % menos que la siguiente.
+--   * Ver un error donde no lo hay cuenta como fallo de la regla que se ha marcado.
+--   * De Armonizar cuenta el primer intento de cada ejercicio, si la ficha es de un solo tema.
+create or replace function public.dominio_por_concepto() returns jsonb
 language sql stable security invoker set search_path = ''
 as $$
   with respuestas as (
-    select codigo, case when datos ->> 'tipo' = 'correcto' then datos ->> 'marcada' else datos ->> 'tipo' end as regla,
-           aciertos, ocurrido_en, id
+    select codigo, case when datos ->> 'tipo' = 'correcto' then datos ->> 'marcada' else datos ->> 'tipo' end as concepto,
+           aciertos::numeric / total as parte, ocurrido_en, id
     from public.registros
     where aplicacion = 'reglas' and tipo = 'foto' and not (datos ->> 'tipo' = 'correcto' and datos ->> 'marcada' = 'correcto')
-  ), ultimas as (
-    select *, row_number() over (partition by codigo, regla order by ocurrido_en desc, id) as n from respuestas
-  ), reglas as (
-    select codigo, jsonb_object_agg(regla, jsonb_build_object('aciertos', aciertos, 'de', de)) as reglas
-    from (select codigo, regla, sum(aciertos) as aciertos, count(*) as de from ultimas where n <= 10 group by 1, 2) x group by 1
-  ), practicas as (
-    select codigo, jsonb_object_agg(practica, jsonb_build_object('mejor', mejor, 'total', total, 'veces', veces)) as practicas
-    from (select p.codigo, p.filtro ->> 'practica' as practica, max(a.aciertos) as mejor, max(cardinality(p.fragmentos)) as total, count(*) as veces
-          from public.pasadas p
-          cross join lateral (select sum(r.aciertos) as aciertos from public.registros r where r.pasada_id = p.id and r.tipo = 'foto') a
-          where p.aplicacion = 'reglas' and p.terminada_en is not null and p.filtro ->> 'practica' is not null group by 1, 2) x group by 1
+    union all
+    select r.codigo, p.lecciones[1], r.aciertos::numeric / r.total, r.ocurrido_en, r.id
+    from public.registros r join public.pasadas p on p.id = r.pasada_id
+    where r.aplicacion = 'armonizar' and r.tipo = 'foto' and r.intento = 1 and cardinality(p.lecciones) = 1
+  ), pesadas as (
+    select *, power(0.9, row_number() over (partition by codigo, concepto order by ocurrido_en desc, id) - 1) as peso from respuestas
   )
-  select coalesce(jsonb_agg(jsonb_build_object('codigo', codigo, 'reglas', coalesce(reglas, '{}'), 'practicas', coalesce(practicas, '{}'))), '[]')
-  from reglas full join practicas using (codigo)
+  select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (
+    select codigo, concepto, round(10 * sum(parte * peso) / sum(peso), 1) as nota, count(*) as respuestas from pesadas group by 1, 2
+  ) x
 $$;
 
 -- «En conjunto» mide la escucha de Armonizar. Aquí no se escucha igual: sin esto, bajaría sin motivo.
@@ -109,7 +107,7 @@ as $$
   select coalesce(jsonb_agg(to_jsonb(cuentas)), '[]') from cuentas
 $$;
 
-revoke all on function public.mi_progreso(), public.semaforo_de_reglas() from public, anon, authenticated;
-grant execute on function public.mi_progreso(), public.semaforo_de_reglas() to authenticated;
+revoke all on function public.mi_progreso(), public.dominio_por_concepto() from public, anon, authenticated;
+grant execute on function public.mi_progreso(), public.dominio_por_concepto() to authenticated;
 
 commit;

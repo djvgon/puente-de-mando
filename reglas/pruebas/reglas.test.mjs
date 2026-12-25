@@ -5,7 +5,7 @@ import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, ZONAS } from "../acordes.js";
 import { crearPractica } from "../practica.js";
-import { crearMemoria, DESCANSO, luzDe, ultimas } from "../repaso.js";
+import { crearMemoria, DESCANSO, dominio, luzDe } from "../repaso.js";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 
 const alturas = (nombres) => nombres.split(" ").map((n) => { const [, l, a, o] = n.match(/^(do|re|mi|fa|sol|la|si)(#|b)?(\d)$/); return { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 }[l] + (a === "#" ? 1 : a === "b" ? -1 : 0) + (Number(o) + 2) * 12; });
@@ -112,11 +112,13 @@ test("lo que se domina vuelve cada vez más tarde, y lo que se falla vuelve ya",
   assert.deepEqual(m.reglas.distancia, crearMemoria().reglas.distancia);
 });
 
-test("el semáforo mira las diez últimas de cada regla", () => {
-  assert.deepEqual([[4, 4], [5, 5], [9, 10], [8, 9], [6, 10], [5, 10], [0, 5]].map(([aciertos, de]) => luzDe({ aciertos, de })), ["gris", "verde", "verde", "ambar", "ambar", "rojo", "rojo"]);
-  assert.equal(luzDe(undefined), "gris");
-  const r = [...contestar("cruce", "correcto", 0, 8), ...contestar("cruce", "cruce", 0, 9), ...contestar("correcto", "cruce", 0), ...contestar("correcto", "correcto", 0, 5)];
-  assert.deepEqual(ultimas(r, "cruce"), { aciertos: 9, de: 10 });
+test("en el semáforo pesa más lo reciente", () => {
+  const nota = (...veces) => dominio(veces.flatMap(([bien, n]) => contestar("cruce", bien ? "cruce" : "correcto", 0, n)), "cruce").nota;
+  assert.equal(nota([1, 4]), null, "con cuatro respuestas no se dice nada");
+  assert.deepEqual([nota([1, 5]), nota([0, 5]), nota([0, 10], [1, 10]), nota([1, 10], [0, 10])], [10, 0, 7.4, 2.6]);
+  assert.equal(nota([1, 40], [0, 1]), 9, "un despiste no quita el verde a quien lo domina");
+  assert.deepEqual([null, 10, 9, 8.9, 6, 5.9, 0].map(luzDe), ["gris", "verde", "verde", "ambar", "ambar", "rojo", "rojo"]);
+  assert.equal(dominio([...contestar("correcto", "cruce", 0), ...contestar("correcto", "correcto", 0, 5)], "cruce").respuestas, 1, "ver un cruce donde no lo hay cuenta; acertar que está bien, no");
 });
 
 // En el ejemplo, que usa las mismas pantallas con un registro de mentira.
@@ -172,6 +174,8 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await vuelta(20, (i) => ERRORES[i % 6]);
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/);
       await p.click("#ver"); await p.getByText("Tú, en este ejemplo").waitFor(); await cabe();
+      assert.equal(await p.locator("#profesor tbody tr").count(), 19);
+      await p.selectOption("#profesor select", "A4"); assert.equal(await p.locator("#profesor tbody tr").count(), 8);
       await p.click("#mitad"); await p.locator(".pestanas").getByText("Sintaxis armónica").click();
       await p.locator(".fichas").waitFor(); assert.equal(await p.locator(".fichas td a").count(), 40); await cabe();
       assert.deepEqual(await p.locator('.fichas [aria-label^="Tema 6"] img').evaluateAll((l) => l.map((x) => /candado-(\w+)/.exec(x.src)[1])), ["verde", "gris", "verde", "amarillo"]);

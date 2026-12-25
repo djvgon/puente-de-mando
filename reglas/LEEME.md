@@ -21,6 +21,8 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Candados**: se abren con un 9 (14 de 15). Con los seis abiertos se puede ir a por el monstruo: 18 de 20.
 - **Repaso**: tres aciertos seguidos y la regla descansa 1 día; después 3, 7, 16 y 35. Un fallo la devuelve al principio.
   En cada práctica entran hasta tres acordes de reglas ya superadas.
+- **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia
+  atrás, un 10 % menos. Con menos de cinco respuestas no hay color. La cuenta está en `repaso.js` y en `dominio_por_concepto`.
 
 Pruebas: `node --test reglas/pruebas/reglas.test.mjs` y, contra una copia del registro,
 `base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs`.

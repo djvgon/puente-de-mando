@@ -5,7 +5,7 @@ import { monstruo } from "./monstruo.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
-import { barra as puntos, crearMemoria, luzDe, ultimas } from "./repaso.js";
+import { barra as puntos, crearMemoria, dominio, luzDe } from "./repaso.js";
 import { tocar } from "./sonido.js";
 
 const PREGUNTAS = 15, PREGUNTAS_JEFE = 20, PREGUNTAS_REPASO = 10, MEZCLAR = 3;   // MEZCLAR: repasos dentro de cada práctica
@@ -100,9 +100,9 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   function portada() {
     const hoy = tocanHoy(), n = abiertos().length;
     const casilla = (t) => {
-      const u = ultimas(datos.respuestas, t), luz = luzDe(u), dice = luz === "gris" ? marca(t) : LUCES[luz];
+      const { nota: n, ultimas } = dominio(datos.respuestas, t), luz = luzDe(n), dice = luz === "gris" ? marca(t) : LUCES[luz];
       return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${TIPOS[t].titulo}</strong>
-        ${puntos(u, luz)}<small>${dice}</small></span></a></li>`;
+        ${puntos(ultimas, luz)}<small>${dice}</small></span></a></li>`;
     };
     const jefe = `<li><a class="regla jefe ${n < 6 ? "cerrada" : ""}" href="#jefe">${monstruo(superada("jefe") ? "vencido" : "")}<span><strong>${PRACTICAS.jefe.titulo}</strong>
       <small>${n < 6 ? `Abre los seis candados: llevas ${n}` : superada("jefe") || datos.marcas.jefe ? marca("jefe") : "Te espera"}</small></span></a></li>`;

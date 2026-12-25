@@ -1,26 +1,48 @@
-// El semáforo de los cuestionarios de reglas: qué regla domina cada alumno y cuál se le resiste.
+// El semáforo: alumnos en filas, conceptos en columnas y, en cada cruce, cómo lleva ese alumno ese concepto.
+// Los alumnos van en filas porque son más que los conceptos y sus nombres se leen mejor en horizontal.
 import { ERRORES, TIPOS } from "../reglas/acordes.js";
-import { luzDe, ULTIMAS } from "../reglas/repaso.js";
-import { h, cuantos } from "./piezas.js";
+import { TEMAS } from "../reglas/fichas.js";
+import { luzDe, MINIMAS } from "../reglas/repaso.js";
+import { coma, h } from "./piezas.js";
 
-const LUCES = { verde: "La domina: 9 o 10 de cada 10", ambar: "Falla a veces: de 6 a 8", rojo: "Se le resiste: menos de 6", gris: "Menos de 5 respuestas" };
-const abierta = (p) => !!p && p.mejor >= Math.ceil(p.total * 0.9);
-const barra = (aciertos, luz) => h(`span.barra.${luz}`, { ariaHidden: "true" }, Array.from({ length: ULTIMAS }, (_, i) => h(i < aciertos ? "i.si" : "i")));
+const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono" };
+// Todo el curso, tenga ya cuestionarios o no: [concepto, cabecera, nombre entero]. Sin concepto, está en preparación.
+const BLOQUES = [["Lenguaje musical", ["1", "2", "3"].map((n) => [null, n, `Tema ${n}`])],
+  ["Reglas de escritura", [...ERRORES.map((t) => [t, CORTOS[t], TIPOS[t].titulo]), [null, "XS", "XS, al enlazar: lo que sí"], [null, "XN", "XN, al enlazar: lo que no"], [null, "M", "M, la melodía"]]],
+  ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, l.slice(2), `Tema ${l.slice(2)}: ${nombre}`])]];
+const CONCEPTOS = BLOQUES.flatMap(([, c]) => c).filter(([id]) => id);
 
-export const leyenda = () => h("p.leyenda", {}, Object.entries(LUCES).map(([luz, texto]) => h("span", {}, h(`span.barra.${luz}`, { ariaHidden: "true" }, h("i.si"), h("i.si"), h("i.si")), texto)));
+const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null);
+const dicha = (nota) => coma(nota.toFixed(1)).replace(",0", "");
+const celda = (nota, titulo, clase = "") => h(`td.luz.${luzDe(nota)}${clase}`, { title: titulo }, nota === null ? "" : dicha(nota));
 
-// `filas`: lo que contesta semaforo_de_reglas. `nombre`: cómo se enseña cada alumno.
+const pendiente = (largo, borde) => h(`td.aun-no${borde}`, { title: `${largo}: en preparación` });
+const porColumnas = (hacer) => BLOQUES.flatMap(([, c]) => c.map((x, i) => hacer(x, i ? "" : ".primera")));
+
+export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "de 6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta en las medias`]]
+  .map(([nota, texto]) => h("span", {}, h(`span.luz.${luzDe(nota)}`, { ariaHidden: "true" }), texto)),
+  h("span", {}, h("span.luz.aun-no", { ariaHidden: "true" }), "en preparación"));
+
+// `filas`: lo que contesta dominio_por_concepto. `nombre`: cómo se enseña cada alumno.
 export function semaforo(alumnos, filas, nombre) {
-  const de = new Map(filas.map((f) => [f.codigo, f]));
-  const cuantosEn = (t, luz) => alumnos.filter((a) => luzDe(de.get(a.codigo)?.reglas[t]) === luz).length;
-  const peor = ERRORES.map((t) => [t, cuantosEn(t, "rojo")]).sort((a, b) => b[1] - a[1])[0];
-  return [
-    peor[1] > 0 && h("p", {}, "La que más se resiste: ", h("strong", {}, TIPOS[peor[0]].titulo), `, en rojo para ${cuantos(peor[1], "alumno", "alumnos")}.`),
-    h("div.ancha", {}, h("table.semaforo", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Alumno"), ERRORES.map((t) => h("th", { scope: "col" }, TIPOS[t].titulo)), h("th", { scope: "col" }, "Candados"), h("th", { scope: "col" }, "Monstruo"))),
-      h("tbody", {}, alumnos.map((a) => {
-        const f = de.get(a.codigo), jefe = f?.practicas.jefe;
-        return h("tr", {}, h("th", { scope: "row" }, nombre(a)), ERRORES.map((t) => { const r = f?.reglas[t], luz = luzDe(r); return h("td", { title: LUCES[luz] }, barra(r?.aciertos ?? 0, luz), h("small", {}, r ? `${r.aciertos} de ${r.de}` : "sin practicar")); }),
-          h("td", {}, `${ERRORES.filter((t) => abierta(f?.practicas[t])).length} de 6`), h("td", {}, abierta(jefe) ? "Vencido" : jefe ? `${jefe.mejor} de ${jefe.total}` : "—"));
-      })))),
-  ];
+  const de = new Map(filas.map((f) => [`${f.codigo} ${f.concepto}`, f]));
+  const notaDe = (a, c) => { const f = de.get(`${a.codigo} ${c}`); return f && f.respuestas >= MINIMAS ? Number(f.nota) : null; };
+  const conNota = (notas) => notas.filter((n) => n !== null);
+  // La media de un alumno es la de sus conceptos, todos por igual: practicar mucho lo fácil no la sube.
+  const suyas = new Map(alumnos.map((a) => [a, conNota(CONCEPTOS.map(([c]) => notaDe(a, c)))]));
+  const deTodos = media([...suyas.values()].map(media).filter((n) => n !== null));
+  return h("div.ancha.cuadro-de-luces", {}, h("table", {},
+    h("thead", {},
+      h("tr", {}, h("th.nombre", { rowSpan: 2, scope: "col" }, "Alumno"), h("th", { rowSpan: 2, scope: "col" }, "Media"), BLOQUES.map(([titulo, c]) => h("th.grupo", { colSpan: c.length, scope: "colgroup" }, titulo))),
+      h("tr", {}, porColumnas(([id, corto, largo], borde) => h(`th${borde}${id ? "" : ".aun-no"}`, { scope: "col", title: id ? largo : `${largo} (en preparación)` }, corto.length > 2 ? h("span", {}, corto) : corto))),
+      h("tr.clase-entera", {}, h("th.nombre", { scope: "row" }, "Media de la clase"), celda(deTodos, "Media de todos"), porColumnas(([id, , largo], borde) => {
+        if (!id) return pendiente(largo, borde);
+        const notas = conNota(alumnos.map((a) => notaDe(a, id)));
+        return celda(media(notas), `${largo}. Media de ${notas.length} alumnos`, borde);
+      }))),
+    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${CONCEPTOS.length} conceptos`), porColumnas(([id, , largo], borde) => {
+      if (!id) return pendiente(largo, borde);
+      const f = de.get(`${a.codigo} ${id}`);
+      return celda(notaDe(a, id), `${largo}. ${f ? `${f.respuestas} respuestas` : "Sin practicar"}`, borde);
+    }))))));
 }

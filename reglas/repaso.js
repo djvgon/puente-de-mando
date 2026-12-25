@@ -31,18 +31,17 @@ export function crearMemoria(respuestas = []) {
   return memoria;
 }
 
-// Los puntos: tantos como respuestas, llenos los aciertos.
-export const barra = (u, luz) => `<span class="barra ${luz}" aria-hidden="true">${Array.from({ length: ULTIMAS }, (_, i) => `<i class="${i < u.aciertos ? "si" : ""}"></i>`).join("")}</span>`;
-
-// Cómo se lleva cada regla: qué parte se acierta de las diez últimas respuestas de cada regla. Lo ven el estudiante, solo el suyo,
-// y el profesor, el de todos; el registro cuenta igual (semaforo_de_reglas).
-export const ULTIMAS = 10, MINIMAS = 5;       // con menos de cinco respuestas no se puede decir nada
-export function luzDe(regla) {
-  if (!regla || regla.de < MINIMAS) return "gris";
-  const parte = regla.aciertos / regla.de;
-  return parte >= 0.9 ? "verde" : parte >= 0.6 ? "ambar" : "rojo";
+// Cómo se lleva cada regla, de 0 a 10. Es una media en la que lo reciente pesa más: la última respuesta cuenta 1 y cada
+// una hacia atrás, un 10 % menos que la siguiente. Hacia la séptima, la mitad; hacia la vigésima, casi nada. Se mira el orden y
+// no el calendario: unas vacaciones no suben ni bajan a nadie. El registro hace la misma cuenta (dominio_por_concepto).
+const PESO = 0.9, ULTIMAS = 10;
+export const MINIMAS = 5;              // con menos respuestas no se puede decir nada
+export function dominio(respuestas, t) {
+  const suyas = respuestas.filter((r) => reglaDe(r) === t).map((r) => r.tipo === r.marcada).reverse();
+  let suma = 0, pesos = 0;
+  suyas.forEach((bien, i) => { suma += bien * PESO ** i; pesos += PESO ** i; });
+  return { nota: suyas.length < MINIMAS ? null : Math.round((100 * suma) / pesos) / 10, respuestas: suyas.length, ultimas: suyas.slice(0, ULTIMAS).filter(Boolean).length };
 }
-export const ultimas = (respuestas, t) => {
-  const suyas = respuestas.filter((r) => reglaDe(r) === t).slice(-ULTIMAS);
-  return { aciertos: suyas.filter((r) => r.tipo === r.marcada).length, de: suyas.length };
-};
+export const luzDe = (nota) => (nota === null ? "gris" : nota >= 8.95 ? "verde" : nota >= 5.95 ? "ambar" : "rojo");
+// Las diez últimas respuestas: diez puntos, llenos los aciertos.
+export const barra = (llenos, luz) => `<span class="barra ${luz}" aria-hidden="true">${Array.from({ length: ULTIMAS }, (_, i) => `<i class="${i < llenos ? "si" : ""}"></i>`).join("")}</span>`;

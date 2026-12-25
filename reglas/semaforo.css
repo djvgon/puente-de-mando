@@ -1,5 +1,13 @@
 /* Cómo se lleva cada regla, para el estudiante y para el profesor. El color nunca va solo: al lado están los puntos llenos y el texto. */
 .barra { display: flex; gap: 2px; margin-top: .25rem; max-width: 8.5rem; } .barra i { flex: 1; height: 6px; border-radius: 3px; background: #e4deea; }
 .barra.verde .si { background: #23834a; } .barra.ambar .si { background: #e09a14; } .barra.rojo .si { background: #d0453a; } .barra.gris .si { background: #a79db3; }
-.semaforo { min-width: 56rem; } .semaforo tbody th { font-weight: 400; } .semaforo td small { white-space: nowrap; } .semaforo .barra { width: 5.5rem; margin: .45rem 0 .15rem; }
-.leyenda .barra { width: 2.2rem; margin: 0; }
+/* El cuadro del profesor. Cada celda lleva su cifra, para quien no distinga los colores. */
+.luz { background: #efebf3; } .luz.verde { background: #bfe5cb; color: #0f3d20; } .luz.ambar { background: #ffdf9e; color: #4a3200; } .luz.rojo { background: #f6b3ac; color: #5c120c; }
+.cuadro-de-luces { max-height: 78vh; overflow: auto; border: 1px solid #d9d1e0; border-radius: 8px; } .cuadro-de-luces table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+.cuadro-de-luces :is(th, td) { height: 2rem; padding: .15rem .3rem; border: 0 solid #fff; border-width: 0 1px 1px 0; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; } .cuadro-de-luces td { min-width: 2.35rem; }
+.cuadro-de-luces thead th { background: #241630; color: #ece7f1; font-size: .78rem; font-weight: 600; line-height: 1.15; border-color: #4b3a5c; } .cuadro-de-luces .primera, .cuadro-de-luces .grupo { border-left: 3px solid #241630; } .cuadro-de-luces td:nth-child(2) { font-weight: 700; }
+.cuadro-de-luces thead { position: sticky; top: 0; z-index: 2; } .cuadro-de-luces .clase-entera > * { font-weight: 700; border-bottom: 3px solid #241630; }
+.cuadro-de-luces .nombre { position: sticky; left: 0; z-index: 1; min-width: 8.5rem; padding-left: .6rem; text-align: left; } .cuadro-de-luces tbody .nombre { font-weight: 400; background: light-dark(#fff, #1f1826); }
+.leyenda > span > .luz { width: 1.1rem; height: 1.1rem; border-radius: 3px; }
+.cuadro-de-luces thead tr:nth-child(2) > th { vertical-align: bottom; padding-block: .4rem; } .cuadro-de-luces thead tr:nth-child(2) > th > span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.cuadro-de-luces thead .aun-no { color: #a99bb8; } .aun-no:not(th) { background: repeating-linear-gradient(135deg, #f6f3f9 0 4px, #e6e0ec 4px 6px); }
