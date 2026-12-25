@@ -1,4 +1,4 @@
-import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES } from "./acordes.js";
+import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TIPOS, TRIADAS, VOCES } from "./acordes.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
@@ -25,7 +25,7 @@ function reconstruir(id) {
   return { triada, midi, notas: midi.map((m) => nota(triada, m)), voces: clasificar(triada, midi)[0]?.voces ?? [] };
 }
 
-let practica, acorde, ripio, vuelta = Math.floor(Math.random() * SIN_ERROR.length);
+let practica, acorde, ripio;
 
 function portada() {
   practica = null;
@@ -46,7 +46,7 @@ function portada() {
 
 function empezar(id) {
   practica = { id, ...PRACTICAS[id], motor: crearPractica({ ...PRACTICAS[id], memoria: guardado.memoria }) };
-  ripio = SIN_ERROR[vuelta++ % SIN_ERROR.length];
+  ripio = crearRipios();
   preguntar();
 }
 
@@ -69,7 +69,7 @@ function preguntar() {
   pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
     <div class="papel">${dibujar(acorde)}${OIR}</div>
     <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${practica.aviso}</p>` : ""}
-      ${Object.keys(TIPOS).map((t) => `<button type="button" data-respuesta="${t}"><span>${TIPOS[t].respuesta ?? ripio}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
+      ${Object.keys(TIPOS).map((t) => `<button type="button" data-respuesta="${t}"><span>${TIPOS[t].respuesta ?? ripio()}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
   scrollTo(0, 0);
 }
 

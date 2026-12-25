@@ -100,9 +100,10 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
       await p.click("#ver-reglas"); await p.click("[data-cerrar]");
       for (const [practica, total] of [["unisono", 15], ["tesitura", 15], ["todas", 20]]) {
         await p.click(`[data-practica="${practica}"]`);
+        const ripios = [];
         for (let i = 0; i < total; i++) {
           const textos = await p.locator("[data-respuesta] > span").allTextContents();
-          assert.ok(SIN_ERROR.includes(textos[0]));
+          assert.ok(SIN_ERROR.includes(textos[0])); ripios.push(textos[0]);
           assert.deepEqual(textos.slice(1), ERRORES.map((t) => TIPOS[t].respuesta));
           await p.locator("[data-oir]").click();
           await p.locator("[data-respuesta]").nth(i % 7).click();
@@ -110,6 +111,8 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
           assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale por el lado");
           await p.click("[data-seguir]");
         }
+        assert.ok(ripios.every((r, i) => r !== ripios[i - 1]), "el ripio cambia en cada pregunta");
+        assert.equal(new Set(ripios).size, Math.min(total, 15), "y no se repite hasta que han salido todos");
         assert.match(await p.locator("h2").first().textContent(), new RegExp(`aciertos de ${total}`));
         await p.click("[data-inicio]");
       }
