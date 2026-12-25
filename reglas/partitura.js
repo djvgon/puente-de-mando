@@ -93,3 +93,11 @@ export function dibujarTesitura(v) {
   s += v < 2 ? signo(10, SOL - 10, G.sol) : signo(10, FA - 30, G.fa);
   return `<svg class="partitura" viewBox="0 ${arriba} ${ancho} ${barra + 26 - arriba}" role="img" aria-label="Tesitura ${DE_LA_VOZ[v]}: ${TEXTO_TESITURA[v]}">${s}${escala(v, 50, 21, barra, barra + 20)}</svg>`;
 }
+
+// Dos voces demasiado lejos: una flecha de una nota a la otra dice cuánto (Diego: los nombres de las notas no aportan).
+export function dibujarConDistancia(acorde) {
+  const [v, w] = acorde.voces, x = X + CABEZA + 16, de = y(v, acorde.notas[v].paso), a = y(w, acorde.notas[w].paso), medio = (de + a) / 2;
+  const punta = (yy, s) => `<path d="M${x - 4.5} ${yy + 8 * s}L${x} ${yy}L${x + 4.5} ${yy + 8 * s}" fill="none" stroke-width="2"/>`;
+  const texto = ["más de", v === 2 ? "dos octavas" : "una octava"].map((t, i) => `<text class="rotulo marcada" x="176" y="${medio - 3 + i * 14}">${t}</text>`).join("");
+  return dibujar(acorde, { marcar: [v, w], encima: `<g class="marcada">${linea(x, de + 1, x, a - 1, 2)}${punta(de, 1)}${punta(a, -1)}</g>${texto}`, titulo: `Acorde a cuatro voces: entre ${VOCES[v]} y ${VOCES[w]} hay más de ${v === 2 ? "dos octavas" : "una octava"}` });
+}
