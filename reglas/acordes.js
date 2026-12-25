@@ -36,16 +36,16 @@ export const TIPOS = {
     regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado.",
     aviso: "Aquí solo puede haberse colado una nota que no es del acorde. El bajo lleva la fundamental: di las tres notas y busca la intrusa." },
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
-    regla: "Cada voz tiene una nota más grave y otra más aguda, y no puede pasar de ahí. Llegar justo hasta ellas está bien.",
+    regla: "La tesitura son las notas que una voz puede cantar: ni más graves ni más agudas. La soprano canta de do3 a la4; el contralto, de fa2 a re4; el tenor, de do2 a la3; y el bajo, de fa1 a re3. Fuera de ahí no escribas nada.",
     aviso: "Aquí solo puede haber una voz fuera de su tesitura: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3." },
   distancia: { respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
-    regla: "Entre soprano y contralto, y entre contralto y tenor, como mucho una octava. Entre tenor y bajo, como mucho dos.",
-    aviso: "Aquí solo puede haber dos voces vecinas demasiado separadas. El máximo es una octava; entre tenor y bajo, dos." },
+    regla: "Entre soprano y contralto, y entre contralto y tenor, no puede haber más de una octava, porque quedaría un hueco. Entre tenor y bajo sí puede haberla: los armónicos del bajo rellenan el hueco.",
+    aviso: "Aquí solo puede haber dos voces vecinas demasiado separadas. El máximo es una octava. Entre tenor y bajo da igual: puede haber más." },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
-    regla: "Cada voz va por encima de la siguiente: soprano, contralto, tenor y bajo. Si dos cambian el orden, se han cruzado.",
+    regla: "De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la que va después, se han cruzado. Por ejemplo, si el contralto tiene sol2 y el tenor si2, el tenor suena más agudo que el contralto.",
     aviso: "Aquí solo puede haber dos voces cruzadas. Mira las plicas: hacia arriba, soprano y tenor; hacia abajo, contralto y bajo." },
   unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",
-    regla: "Dos voces no cantan la misma nota: sonaría como si faltara una.",
+    regla: "Hay unísono cuando dos voces cantan exactamente la misma nota. No está prohibido, pero hay que prepararlo y resolverlo de una manera concreta. Por ahora, mejor no usarlo; y si te sale uno, que sea dándote cuenta.",
     aviso: "Aquí solo puede haber dos voces en la misma nota. Búscala: una nota con dos plicas, o la misma nota escrita en los dos pentagramas." },
 };
 export const ERRORES = Object.keys(TIPOS).slice(1);
@@ -95,7 +95,7 @@ export function clasificar(triada, m) {
   if (!g.includes(0) || !g.includes(2)) f.push({ tipo: "incompleto", voces: [] });
   const fuera = [0, 1, 2, 3].filter((v) => m[v] < TESITURA[v][0] || m[v] > TESITURA[v][1]);
   if (fuera.length) f.push({ tipo: "tesitura", voces: fuera });
-  const pares = [0, 1, 2], lejos = pares.filter((v) => m[v] - m[v + 1] > (v === 2 ? 24 : 12));
+  const pares = [0, 1, 2], lejos = [0, 1].filter((v) => m[v] - m[v + 1] > 12);      // entre tenor y bajo, los armónicos del bajo llenan el hueco (Diego)
   if (lejos.length) f.push({ tipo: "distancia", voces: [lejos[0], lejos[0] + 1], cuantos: lejos.length });
   const cruzan = pares.filter((v) => m[v] < m[v + 1]);
   if (cruzan.length) f.push({ tipo: "cruce", voces: [cruzan[0], cruzan[0] + 1], cuantos: cruzan.length });
@@ -162,7 +162,7 @@ export function explicar(ac) {
     case "incompleto": return `A ${nombre} le falta la tercera: ${tres[1]}.`;
     case "alienigena": return `${mayuscula(LA_VOZ[v])} tiene ${n[v].sinOctava}, y ${nombre} es ${tres.join("–")}.`;
     case "tesitura": return `${mayuscula(LA_VOZ[v])} está en ${n[v].nombre} y ${ac.midi[v] > TESITURA[v][1] ? "no debe subir de" : "no debe bajar de"} ${TEXTO_TESITURA[v].split("–")[ac.midi[v] > TESITURA[v][1] ? 1 : 0]}.`;
-    case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay una ${intervalo(ac, v)}. El máximo ${v === 2 ? "son dos octavas" : "es una octava"}.`;
+    case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay una ${intervalo(ac, v)}. El máximo es una octava.`;
     case "cruce": return `${mayuscula(LA_VOZ[v])} (${n[v].nombre}) está por debajo ${w === 0 ? "de la" : "del"} ${VOCES[w]} (${n[w].nombre}).`;
     case "unisono": return `${mayuscula(LA_VOZ[v])} y ${LA_VOZ[w]} están en la misma nota: ${n[v].nombre}.`;
   }
@@ -175,7 +175,7 @@ export function descartar(ac, marcada) {
     case "incompleto": return ac.sinQuinta ? `Solo falta la quinta (${tres[2]}), y puede omitirse.` : `No falta ninguna nota: están ${tres[0]}, ${tres[1]} y ${tres[2]}.`;
     case "alienigena": return `Todas las notas son de ${ac.triada.nombre}: ${tres.join("–")}.`;
     case "tesitura": return "Las cuatro voces están dentro de su tesitura.";
-    case "distancia": return `Las distancias son correctas: ${intervalo(ac, 0)}, ${intervalo(ac, 1)} y ${intervalo(ac, 2)}, de arriba abajo.`;
+    case "distancia": return `Entre las tres voces de arriba no hay más de una octava: ${intervalo(ac, 0)} y ${intervalo(ac, 1)}.`;
     case "cruce": return "Ninguna voz está por debajo de la siguiente.";
     case "unisono": return "No hay dos voces en la misma nota.";
   }

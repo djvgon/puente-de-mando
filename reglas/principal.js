@@ -19,10 +19,10 @@ const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].t
 PRACTICAS.todas = { titulo: "Todas las reglas", tipos: ERRORES, total: PREGUNTAS_TODAS, aviso: "Ahora pueden fallar las seis reglas. Repásalas en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
 
 // Un ejemplo fijo de cada error para la portada.
-const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "DoM·72-64-67-48", unisono: "Lam·76-72-72-57" };
+const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "Lam·76-72-72-57" };
 function reconstruir(id) {
   const [nombre, alturas] = id.split("·"), triada = TRIADAS.find((t) => t.id === nombre), midi = alturas.split("-").map(Number);
-  return { triada, midi, notas: midi.map((m) => nota(triada, m)), voces: clasificar(triada, midi)[0]?.voces ?? [] };
+  return { triada, midi, notas: midi.map((m) => nota(triada, m)), ...clasificar(triada, midi)[0] };
 }
 
 let practica, acorde, ripio;
@@ -113,7 +113,9 @@ function muestra() {
       .map((a) => `<figure>${dibujarCorregido(a)}<figcaption>${explicar(a)}</figcaption></figure>`).join("")}</div>`).join("")}`;
 }
 
-reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las seis reglas</h2><ul>${ERRORES.map((t) => `<li><strong>${TIPOS[t].titulo}.</strong> ${TIPOS[t].regla} <small>${TIPOS[t].codigo}</small></li>`).join("")}</ul>
+// En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
+const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
+reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las seis reglas</h2><ul>${ERRORES.map((t) => `<li><div><strong>${TIPOS[t].titulo}.</strong> ${TIPOS[t].regla} <small>${TIPOS[t].codigo}</small></div>${enDibujo(t)}</li>`).join("")}</ul>
   <h3>La tesitura de cada voz</h3>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
   <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 

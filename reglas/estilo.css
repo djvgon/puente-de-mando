@@ -103,7 +103,7 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 
 dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 12px; padding: 1.25rem; color: inherit; background: var(--papel); }
 dialog::backdrop { background: rgb(36 22 48 / .6); }
-dialog li { margin-top: .7rem; } dialog ul { list-style: none; padding: 0; }
+dialog li { margin-top: .9rem; } dialog li:has(.partitura) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: center; gap: 0 1rem; } dialog li .partitura { max-width: 14rem; } dialog ul { list-style: none; padding: 0; }
 dialog small { color: var(--suave); white-space: nowrap; }
 dialog h3 { margin-top: 1.25rem; }
 dialog button { margin-top: 1rem; width: 100%; }
