@@ -1,0 +1,20 @@
+// El acorde, con un sonido sencillo hecho en el navegador.
+let contexto;
+export async function tocar(midi) {
+  contexto ??= new (window.AudioContext ?? window.webkitAudioContext)();
+  await contexto.resume();
+  const cuando = contexto.currentTime + 0.05, salida = contexto.createDynamicsCompressor();
+  salida.connect(contexto.destination);
+  for (const m of midi) {
+    const hz = 440 * 2 ** ((m - 69) / 12);
+    [1, 0.45, 0.22, 0.1, 0.05].forEach((fuerza, i) => {
+      const o = contexto.createOscillator(), g = contexto.createGain(), dura = 2.6 / (1 + i * 0.5);
+      o.frequency.value = hz * (i + 1);
+      g.gain.setValueAtTime(0, cuando);
+      g.gain.linearRampToValueAtTime(fuerza * 0.16, cuando + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0004, cuando + dura);
+      o.connect(g).connect(salida);
+      o.start(cuando); o.stop(cuando + dura);
+    });
+  }
+}

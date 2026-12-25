@@ -7,6 +7,7 @@ En construcción.
 |---|---|
 | `pieza/` | Lo que se añade a una aplicación para entrar y guardar. Se explica en su `LEEME.md` |
 | `demostracion/` | Una ficha de mentira que usa la pieza de principio a fin |
+| `reglas/` | Práctica de las reglas de escritura de un acorde (tema 4). Se explica en su `LEEME.md` |
 | `profesor/` | La vista de profesor. Se explica en su `LEEME.md` |
 | `puente/` | El guion de Google que lleva las fichas terminadas a la hoja. Se explica en su `LEEME.md` |
 | `armonizar/` | Lo que se pide a Armonizar para usar la pieza: petición, cambio listo para aplicar y comprobaciones |
