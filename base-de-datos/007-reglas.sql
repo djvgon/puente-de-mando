@@ -20,9 +20,10 @@ insert into privado.formatos (aplicacion, tipo, version, esquema) values
                   "total":    { "type": "integer", "minimum": 1, "maximum": 200 } } }$$)
 on conflict do nothing;
 
--- Lo que ha contestado quien pregunta, en orden, para saber qué le toca repasar. Quien es a la vez profesor y alumno
--- recibe solo lo suyo. Las mejores marcas se cuentan de las respuestas, no de lo que diga la página.
-create or replace function public.mi_historial_de_reglas() returns jsonb
+-- Lo que necesita la página del estudiante: sus respuestas en orden, para saber qué le toca repasar; sus mejores marcas;
+-- y, de cada tema y modo de Armonizar, su mejor nota (la del primer intento, como en la hoja) y el mínimo que tiene. Quien es a la vez profesor y alumno
+-- recibe solo lo suyo. Las marcas se cuentan de las respuestas, no de lo que diga la página.
+create or replace function public.mi_progreso() returns jsonb
 language sql stable security invoker set search_path = ''
 as $$
   with mias as (
@@ -34,13 +35,20 @@ as $$
            cardinality(p.fragmentos) as total
     from public.pasadas p
     where p.codigo = (select privado.alumno_actual()) and p.aplicacion = 'reglas' and p.terminada_en is not null
+  ), fichas as (
+    select lecciones[1] as leccion, modo, max(replace(valores ->> 'NOTA', ',', '.')::numeric) as nota
+    from public.pasadas
+    where codigo = (select privado.alumno_actual()) and aplicacion = 'armonizar' and tipo = 'ficha' and terminada_en is not null
+      and cardinality(lecciones) = 1 group by 1, 2
   )
   select jsonb_build_object(
     'respuestas', (select coalesce(jsonb_agg(jsonb_build_object('tipo', datos ->> 'tipo', 'marcada', datos ->> 'marcada', 'cuando', ocurrido_en)
                                              order by ocurrido_en, ejercicio), '[]') from mias),
     'marcas', (select coalesce(jsonb_object_agg(practica, jsonb_build_object('mejor', mejor, 'total', total)), '{}')
                from (select distinct on (practica) practica, aciertos as mejor, total from hechas
-                     where practica is not null order by practica, aciertos desc) m))
+                     where practica is not null order by practica, aciertos desc) m),
+    'fichas', (select coalesce(jsonb_agg(jsonb_build_object('leccion', leccion, 'modo', modo, 'nota', nota,
+                 'minimo', nullif(public.mi_liston('armonizar', modo, leccion), 0)) order by leccion, modo), '[]') from fichas))
 $$;
 
 -- El semáforo del profesor: de cada alumno y regla, cuántas acierta de las diez últimas. Ver un error donde no lo hay
@@ -101,7 +109,7 @@ as $$
   select coalesce(jsonb_agg(to_jsonb(cuentas)), '[]') from cuentas
 $$;
 
-revoke all on function public.mi_historial_de_reglas(), public.semaforo_de_reglas() from public, anon, authenticated;
-grant execute on function public.mi_historial_de_reglas(), public.semaforo_de_reglas() to authenticated;
+revoke all on function public.mi_progreso(), public.semaforo_de_reglas() from public, anon, authenticated;
+grant execute on function public.mi_progreso(), public.semaforo_de_reglas() to authenticated;
 
 commit;

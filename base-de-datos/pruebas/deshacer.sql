@@ -13,6 +13,6 @@ drop function public.entrar, public.abrir_pasada, public.guardar_registro, publi
               public.mi_curso, public.practica, public.uso_de_la_escucha, public.pasadas_de, public.resumen_de_alumnos,
               public.practicando_ahora, public.cargar_lista, public.borrar_alumno, public.dar_de_alta, public.descartar_entrada,
               public.puente_pendientes, public.puente_marcar, public.puente_anotar, public.leer_tabla,
-              public.mi_historial_de_reglas, public.semaforo_de_reglas, public.puente_entradas_nuevas, public.puente_entradas_avisadas;
+              public.mi_progreso, public.semaforo_de_reglas, public.puente_entradas_nuevas, public.puente_entradas_avisadas;
 drop schema privado cascade;
 commit;

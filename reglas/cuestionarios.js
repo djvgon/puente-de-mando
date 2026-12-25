@@ -1,5 +1,6 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
 import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES } from "./acordes.js";
+import { cuadricula } from "./fichas.js";
 import { monstruo } from "./monstruo.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
@@ -46,7 +47,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   // Manda el registro. La copia del aparato sirve sin conexión, y para quien practica sin cuenta.
   const llave = () => `reglas-escritura-3.${quien}`;
   function recordar(nuevos) {
-    datos = nuevos ?? { respuestas: [], marcas: {} };
+    datos = { respuestas: [], marcas: {}, fichas: [], ...nuevos };
     memoria = crearMemoria(datos.respuestas);
   }
   function leerDelAparato() {
@@ -66,7 +67,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
     }
     tapar(e);
     if (!e.alumno || e.pendientes || practica) return;
-    const r = await puente.pedir("rpc/mi_historial_de_reglas", {});
+    const r = await puente.pedir("rpc/mi_progreso", {});
     if (r.fin !== "bien" || quien !== ahoraEs || practica || puente.estado.pendientes) return;
     const antes = JSON.stringify(datos);
     recordar(r.datos);
@@ -81,7 +82,8 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   const tocanHoy = () => abiertos().filter((t) => memoria.toca(t, ahora()));
 
   // ---------- Portada ----------
-  const candado = (id) => { const c = superada(id) ? "verde" : datos.marcas[id] ? "amarillo" : "gris"; return `<img class="candado" src="${DIBUJOS}candado-${c}.png" alt="">`; };
+  const imagen = (color) => `<img class="candado" src="${DIBUJOS}candado-${color}.png" alt="">`;
+  const candado = (id) => imagen(superada(id) ? "verde" : datos.marcas[id] ? "amarillo" : "gris");
   const marca = (id) => {
     const m = datos.marcas[id];
     if (!m) return id === "jefe" ? "Aún no lo has intentado" : "Sin hacer";
@@ -102,8 +104,12 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
       <section class="mi-semaforo"><h3>Cómo llevas cada regla</h3>
       <ul>${ERRORES.map((t) => { const u = ultimas(datos.respuestas, t), luz = luzDe(u); return `<li><span class="luz ${luz}" aria-hidden="true">${SIGNOS[luz]}</span><span><strong>${TIPOS[t].titulo}</strong><small>${LUCES[luz]}${u.de ? `: ${u.aciertos} de ${u.de}` : ""}</small></span></li>`; }).join("")}</ul></section>`;
   }
-  function vacia(id) {
-    pagina.innerHTML = `${pestanas(id)}<div class="entrada"><h2>${PESTANAS[id]}</h2><p>Todavía no hay cuestionarios en esta pestaña.</p></div>`;
+  function lenguaje() {
+    pagina.innerHTML = `${pestanas("lenguaje")}<div class="entrada"><h2>${PESTANAS.lenguaje}</h2><p>Todavía no hay cuestionarios en esta pestaña.</p></div>`;
+  }
+  function sintaxis() {
+    pagina.innerHTML = `${pestanas("sintaxis")}<div class="entrada"><h2>Fragmentos para analizar y armonizar</h2>
+      <p>Elige un tema y cómo quieres practicarlo. Cada candado lleva a una ficha de Armonizar y se abre al llegar a la nota mínima.</p></div>${cuadricula(datos.fichas, imagen)}`;
   }
 
   // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
@@ -228,7 +234,8 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
     tapar();
     if (donde === "muestra") muestra();
     else if (Object.hasOwn(PRACTICAS, donde)) presentar(donde);
-    else if (donde === "lenguaje" || donde === "sintaxis") vacia(donde);
+    else if (donde === "lenguaje") lenguaje();
+    else if (donde === "sintaxis") sintaxis();
     else portada();
     scrollTo(0, 0);
   }

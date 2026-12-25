@@ -5,7 +5,8 @@ import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, ZONAS } from "../acordes.js";
 import { crearPractica } from "../practica.js";
-import { servir } from "./servir.mjs";
+import { crearMemoria, DESCANSO, luzDe, ultimas } from "../repaso.js";
+import { servir } from "../../pieza/pruebas/servidor.mjs";
 
 const alturas = (nombres) => nombres.split(" ").map((n) => { const [, l, a, o] = n.match(/^(do|re|mi|fa|sol|la|si)(#|b)?(\d)$/); return { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 }[l] + (a === "#" ? 1 : a === "b" ? -1 : 0) + (Number(o) + 2) * 12; });
 const triada = (id) => TRIADAS.find((t) => t.id === id);
@@ -62,14 +63,18 @@ test("las notas se nombran como en el libro", () => {
 });
 
 const azarFijo = (n) => () => ((n = (n * 16807) % 2147483647) / 2147483647);
+const DIA = 86400000, HOY = Date.UTC(2027, 0, 8);
+const contestar = (tipo, marcada, cuando, veces = 1) => Array.from({ length: veces }, (_, i) => ({ tipo, marcada, cuando: cuando + i * 1000 }));
 test("uno de cada tres está bien, no se repiten y lo que se falla sale más", () => {
   let sinQuinta = 0, correctos = 0, floja = 0, normal = 0;
+  const conFallo = () => crearMemoria(contestar("distancia", "cruce", HOY - DIA));
   for (let i = 1; i <= 400; i++) {
-    const p = crearPractica({ total: 20, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: 0 } } });
+    const p = crearPractica({ total: 20, azar: azarFijo(i), memoria: conFallo(), ahora: () => HOY });
     while (!p.terminada) { const a = p.siguiente(); sinQuinta += a.tipo === "correcto" && a.sinQuinta; p.responder("no-sabe"); }
     assert.equal(new Set(p.respuestas.map((r) => r.id)).size, 20);
     correctos += p.respuestas.filter((r) => r.tipo === "correcto").length;
-    const q = crearPractica({ total: 20, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: -99 } } });
+    const memoria = conFallo(), q = crearPractica({ total: 20, azar: azarFijo(i), memoria, ahora: () => HOY });
+    memoria.apuntar = () => {};                      // que siga tocando toda la práctica
     while (!q.terminada) q.responder(q.siguiente().tipo);
     floja += q.respuestas.filter((r) => r.tipo === "distancia").length;
     normal += q.respuestas.filter((r) => r.tipo === "cruce").length;
@@ -79,55 +84,97 @@ test("uno de cada tres está bien, no se repiten y lo que se falla sale más", (
   assert.ok(floja > 2 * normal, `${floja} frente a ${normal}`);
 });
 
-test("una regla deja de repasarse al acertarla tres veces seguidas", () => {
-  const memoria = {}, p = crearPractica({ tipos: ["cruce"], total: 60, memoria, azar: azarFijo(7) });
-  while (p.siguiente().tipo !== "cruce") p.responder("correcto");
-  p.responder("correcto");
-  assert.equal(memoria.cruce.flojo, true);
-  for (let aciertos = 0; aciertos < 3;) { const t = p.siguiente().tipo; assert.equal(memoria.cruce.flojo, true); p.responder(t); aciertos += t === "cruce"; }
-  assert.equal(memoria.cruce.flojo, false);
+test("en cada práctica entra una vez cada regla ya superada, y no al principio", () => {
+  for (let i = 1; i <= 300; i++) {
+    const p = crearPractica({ tipos: ["cruce"], total: 15, repasos: ["distancia", "tesitura", "unisono"], azar: azarFijo(i), ahora: () => HOY });
+    while (!p.terminada) p.responder(p.siguiente().tipo);
+    const tipos = p.respuestas.map((r) => r.tipo), cuantas = (t) => tipos.filter((x) => x === t).length;
+    for (const t of ["distancia", "tesitura", "unisono"]) assert.equal(cuantas(t), 1, tipos.join());
+    assert.ok(tipos.slice(0, 2).every((t) => ["cruce", "correcto"].includes(t)));
+    assert.ok(cuantas("cruce") >= 5 && cuantas("correcto") >= 3, tipos.join());
+  }
 });
 
-test("se hace una práctica entera, en ordenador y en móvil", async () => {
+test("lo que se domina vuelve cada vez más tarde, y lo que se falla vuelve ya", () => {
+  const m = crearMemoria();
+  assert.equal(m.toca("cruce", HOY), false, "lo que no se ha empezado no toca");
+  let cuando = HOY;
+  for (let nivel = 1; nivel < DESCANSO.length; nivel++) {
+    for (const r of contestar("cruce", "cruce", cuando, nivel === 1 ? 3 : 2)) m.apuntar(r);
+    const fin = cuando + (nivel === 1 ? 2000 : 1000), vuelve = fin + DESCANSO[nivel] * DIA;
+    assert.equal(m.toca("cruce", vuelve - 1), false); assert.equal(m.toca("cruce", vuelve), true);
+    for (const r of contestar("cruce", "cruce", fin + 1000, 9)) m.apuntar(r);       // acertar antes de tiempo no adelanta nada
+    assert.equal(m.reglas.cruce.vence, vuelve);
+    cuando = vuelve;
+  }
+  m.apuntar({ tipo: "correcto", marcada: "cruce", cuando });                          // ver un cruce donde no lo hay
+  assert.equal(m.toca("cruce", cuando), true);
+  assert.deepEqual(m.reglas.distancia, crearMemoria().reglas.distancia);
+});
+
+test("el semáforo mira las diez últimas de cada regla", () => {
+  assert.deepEqual([[4, 4], [5, 5], [9, 10], [8, 9], [6, 10], [5, 10], [0, 5]].map(([aciertos, de]) => luzDe({ aciertos, de })), ["gris", "verde", "verde", "ambar", "ambar", "rojo", "rojo"]);
+  assert.equal(luzDe(undefined), "gris");
+  const r = [...contestar("cruce", "correcto", 0, 8), ...contestar("cruce", "cruce", 0, 9), ...contestar("correcto", "cruce", 0), ...contestar("correcto", "correcto", 0, 5)];
+  assert.deepEqual(ultimas(r, "cruce"), { aciertos: 9, de: 10 });
+});
+
+// En el ejemplo, que usa las mismas pantallas con un registro de mentira.
+test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar y vencer al monstruo", async () => {
   const pedir = createRequire(import.meta.url);
   let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
-  const sitio = await servir(), navegador = await pw[process.env.NAVEGADOR ?? "chromium"].launch();
+  const sitio = await servir({}), navegador = await pw[process.env.NAVEGADOR ?? "chromium"].launch();
   try {
-    for (const viewport of [{ width: 1200, height: 800 }, { width: 360, height: 700 }]) {
+    await Promise.all([{ width: 1200, height: 800 }, { width: 360, height: 700 }].map(async (viewport) => {
       const p = await navegador.newPage({ viewport }), fallos = [];
+      p.setDefaultTimeout(15000);
       p.on("pageerror", (e) => fallos.push(e.message));
-      await p.goto(sitio.direccion);
-      await p.click("#ver-reglas"); await p.click("[data-cerrar]");
-      for (const [practica, total] of [["unisono", 15], ["tesitura", 15], ["todas", 20]]) {
-        await p.click(`[data-practica="${practica}"]`);
+      const cabe = async () => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale por el lado");
+      // Un enlace o un QR lleva directo a su cuestionario, y desde ahí se entra.
+      await p.goto(`${sitio.origen}/reglas/ejemplo/#unisono`);
+      assert.equal(await p.locator("#pagina h2").textContent(), "Unísono");
+      await p.click("#barra form button"); await p.locator("[name=codigo]").waitFor(); await p.click("#barra form button");
+      await p.getByText("Practicas como").waitFor();
+      await p.click("#ver-reglas"); await p.click("[data-cerrar]"); await cabe();
+
+      // Se contesta bien leyendo el acorde que se guarda: aquí basta con probar todas las respuestas.
+      const vuelta = async (total, elegir) => {
         for (let i = 0; i < total; i++) {
           const textos = await p.locator("[data-respuesta] > span").allTextContents();
           assert.ok(SIN_ERROR.includes(textos[0]));
           assert.deepEqual(textos.slice(1), ERRORES.map((t) => TIPOS[t].respuesta));
-          await p.locator("[data-oir]").click();
-          await p.locator("[data-respuesta]").nth(i % 7).click();
+          assert.equal(await p.locator("#barra").isVisible(), false, "la barra no estorba mientras se practica");
+          await p.locator(`[data-respuesta="${elegir(i)}"]`).click();
           assert.ok((await p.locator(".globo").textContent()).length > 25);
-          assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale por el lado");
+          const esTesitura = /no debe (subir|bajar) de/.test(await p.locator(".globo").textContent());
+          assert.equal(await p.locator(".papel .central").count() > 0, esTesitura, "la escala de la voz, solo si el error es de tesitura");
+          await cabe();
           await p.click("[data-seguir]");
         }
-        assert.match(await p.locator("h2").first().textContent(), new RegExp(`aciertos de ${total}`));
-        await p.click("[data-inicio]");
-      }
-      // La escala de la voz sale en el pentagrama cuando el error es de tesitura, y se supera con un 9.
-      await p.click('[data-practica="tesitura"]');
-      for (let i = 0; i < 15; i++) {
-        await p.locator('[data-respuesta="tesitura"]').click();
-        const esTesitura = /no debe (subir|bajar) de/.test(await p.locator(".globo").textContent());
-        assert.equal(await p.locator(".papel .central").count() > 0, esTesitura, "la escala de la voz, solo si el error es de tesitura");
-        await p.click("[data-seguir]");
-      }
+        assert.match(await p.locator("#pagina h2").textContent(), new RegExp(`aciertos de ${total}`));
+      };
+      await p.click('[data-empezar="unisono"]'); await vuelta(15, () => "unisono");
       await p.click("[data-inicio]");
-      await p.evaluate(() => { const g = JSON.parse(localStorage["reglas-escritura-2"]); g.marcas.cruce = { mejor: 14, total: 15 }; g.marcas.todas = { mejor: 17, total: 20 }; localStorage["reglas-escritura-2"] = JSON.stringify(g); });
-      await p.reload();
-      assert.match(await p.locator('[data-practica="cruce"]').textContent(), /Superada: 14 de 15/);
-      assert.match(await p.locator(".todas").textContent(), /Tu mejor marca: 17 de 20/);
-      assert.match(await p.locator('[data-practica="unisono"]').textContent(), /(Tu mejor marca|Superada): \d+ de 15/);
+      assert.match(await p.locator('a[href="#unisono"]').textContent(), /Tu mejor marca: \d+ de 15/);
+      assert.match(await p.locator('a[href="#jefe"]').textContent(), /Llevas 0 de 6/);
+      await p.click('a[href="#jefe"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor();
+      assert.equal(await p.locator("[data-empezar]").count(), 0);
+      await p.click('a[href="#inicio"] >> nth=-1');
+
+      await p.click("#mitad");
+      assert.deepEqual(await p.locator(".mi-semaforo .luz").evaluateAll((l) => l.map((x) => x.className.split(" ")[1])), ["verde", "verde", "rojo", "ambar", "gris", "gris"]);
+      assert.match(await p.locator(".repaso").textContent(), /Acorde incompleto y nota alienígena/);
+      await p.click('[data-empezar="repaso"]'); await vuelta(10, () => "incompleto"); await p.click("[data-inicio]");
+
+      await p.click("#seis"); await p.click('a[href="#jefe"]'); await p.click('[data-empezar="jefe"]');
+      assert.match(await p.locator(".combate").textContent(), /quedan 18 vidas/);
+      await vuelta(20, (i) => ERRORES[i % 6]);
+      assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/);
+      await p.click("#ver"); await p.getByText("Tú, en este ejemplo").waitFor(); await cabe();
+      await p.click("#mitad"); await p.locator(".pestanas").getByText("Sintaxis armónica").click();
+      await p.locator(".fichas").waitFor(); assert.equal(await p.locator(".fichas td a").count(), 40); await cabe();
+      assert.deepEqual(await p.locator('.fichas [aria-label^="Tema 6"] img').evaluateAll((l) => l.map((x) => /candado-(\w+)/.exec(x.src)[1])), ["verde", "gris", "verde", "amarillo"]);
       assert.deepEqual(fallos, []);
-    }
+    }));
   } finally { await navegador.close(); sitio.cerrar(); }
 });

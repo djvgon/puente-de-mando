@@ -4,6 +4,7 @@ import { h } from "../../profesor/piezas.js";
 import { leyenda, semaforo } from "../../profesor/semaforo.js";
 import { ERRORES } from "../acordes.js";
 import { montar } from "../cuestionarios.js";
+import { MODOS } from "../fichas.js";
 import { reglaDe } from "../repaso.js";
 
 const DIA = 86400000, $ = (id) => document.getElementById(id);
@@ -31,10 +32,12 @@ const app = montar({ pagina: $("pagina"), reglas: $("reglas"), barra: $("barra")
 // `como`: aciertos de las diez últimas de cada regla.
 const historial = (como, hace) => ERRORES.flatMap((t, i) => Array.from({ length: como[i] === null ? 0 : 10 }, (_, k) => ({ tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 })));
 const cuestionarios = (mejores) => Object.fromEntries(ERRORES.flatMap((t, i) => (mejores[i] ? [[t, { mejor: mejores[i], total: 15 }]] : [])));
+const FICHAS = [["A-5", 9.4, 8.1, 7.5, 6.8], ["A-6", 8.2, null, 6.3, 5.1], ["A-7", 9.2, null, 7.8, null], ["A-8", 6.5, null, null, null]].flatMap(([leccion, ...notas]) =>
+  notas.flatMap((nota, i) => (nota === null ? [] : [{ leccion, modo: MODOS[i][1], nota, minimo: ["A-5", "A-6"].includes(leccion) ? 6 : 9 }])));
 const irA = (datos) => { if (!e.dentro) cambiar({ dentro: true, alumno: true, nombre: "Estudiante de ejemplo" }); mostrar(false); history.replaceState(null, "", "#inicio"); app.poner(datos); };
 $("cero").onclick = () => { desfase = 0; irA({ respuestas: [], marcas: {} }); };
-$("mitad").onclick = () => irA({ respuestas: historial([10, 9, 5, 7, null, null], 2), marcas: cuestionarios([15, 14, 9, 12]) });
-$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15]) });
+$("mitad").onclick = () => irA({ respuestas: historial([10, 9, 5, 7, null, null], 2), marcas: cuestionarios([15, 14, 9, 12]), fichas: FICHAS });
+$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15]), fichas: FICHAS });
 $("dia").onclick = () => { desfase += 3 * DIA; mostrar(false); history.replaceState(null, "", "#inicio"); app.abrir(); };
 
 // La clase del profesor. La última fila es lo que se haya hecho en este ejemplo.

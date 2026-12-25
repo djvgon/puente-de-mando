@@ -75,6 +75,9 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
 .mi-semaforo { margin-top: 1.75rem; } .mi-semaforo ul { list-style: none; padding: 0; margin-top: .75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem 1.25rem; }
 .mi-semaforo li { display: flex; align-items: center; gap: .7rem; } .mi-semaforo strong, .mi-semaforo small { display: block; line-height: 1.25; } .mi-semaforo small { color: var(--suave); font-size: .875rem; }
+.fichas { width: 100%; margin-top: 1.25rem; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
+.fichas :is(th, td) { padding: .35rem .5rem; border-bottom: 1px solid var(--linea); text-align: center; } .fichas th:first-child { text-align: left; font-weight: 400; } .fichas thead th { font-size: .9rem; color: var(--suave); }
+.fichas a { display: inline-flex; flex-direction: column; align-items: center; min-width: 44px; padding: .2rem; color: inherit; text-decoration: none; border-radius: 8px; } .fichas a:hover { background: var(--lila); } .fichas small { line-height: 1.2; }
 /* El combate */
 .combate { display: flex; align-items: center; gap: .9rem; margin: .3rem 0 .6rem; padding: .3rem .9rem; color: #fff; background: var(--ciruela); border-radius: 10px; }
 .combate > div { flex: 1; } .combate p { font-size: .95rem; } .combate .monstruo { width: 4.6rem; }
@@ -107,7 +110,7 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .platillo .luz { fill: #ffe45c; }
 .platillo .rayo { opacity: .35; }
 
-@media (max-width: 43.99rem) { .practicas .candado { width: 1.8rem; height: 2.5rem; } .practicas a { padding: .5rem .6rem .7rem; } .practicas a > span { gap: .45rem; } .practicas strong { font-size: .95rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .pestanas a { flex: 1; padding-inline: .3rem; font-size: .93rem; line-height: 1.2; text-align: center; white-space: normal; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (max-width: 43.99rem) { .practicas .candado { width: 1.8rem; height: 2.5rem; } .practicas a { padding: .5rem .6rem .7rem; } .practicas a > span { gap: .45rem; } .practicas strong { font-size: .95rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas :is(th, td) { padding: .3rem .1rem; } .fichas th:first-child { padding-left: .5rem; width: 34%; line-height: 1.2; font-size: .93rem; } .fichas thead th { font-size: .8rem; } .fichas .candado { width: 1.9rem; height: 2.6rem; } .pestanas a { flex: 1; padding-inline: .3rem; font-size: .93rem; line-height: 1.2; text-align: center; white-space: normal; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
   .practicas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pregunta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

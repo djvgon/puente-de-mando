@@ -15,7 +15,10 @@ export function crearPractica({ tipos = ERRORES, total = 15, repasos = [], memor
   let correctosPorSalir = Math.round(total / 3) + (azar() < 0.5 ? 0 : 1), anterior = null, actual = null;
   // Cada repaso, en su tramo de la práctica, y nunca en los dos primeros acordes: primero, la regla nueva.
   const tramo = (total - 2) / Math.max(1, repasos.length);
-  const huecos = new Map(repasos.map((t, i) => [2 + Math.floor(tramo * (i + azar())), t]));
+  const huecos = new Map(repasos.map((t, i) => {
+    const de = Math.floor(tramo * i), a = Math.floor(tramo * (i + 1));
+    return [2 + de + Math.floor(azar() * (a - de)), t];
+  }));
 
   const elegirError = () => porPeso(tipos, (t) => (memoria.toca(t, ahora()) ? INSISTIR : 1 / (1 + (veces[t] ?? 0))) * (t === anterior ? 0.4 : 1), azar);
 
