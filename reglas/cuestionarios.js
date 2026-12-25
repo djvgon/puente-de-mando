@@ -43,7 +43,7 @@ const OIR = '<button type="button" data-oir>Escuchar</button>';
 const COLORES = `<ul class="zonas breve"><li class="extrema"><strong>Extremas</strong></li><li class="practicable"><strong>Practicable</strong></li><li class="central"><strong>Registro ducha</strong></li></ul>`;
 const LEYENDA = `<ul class="zonas"><li class="extrema"><strong>Notas extremas</strong>: de vez en cuando, y llegando por grado conjunto, nunca por salto.</li>
   <li class="practicable"><strong>Tesitura practicable</strong>.</li>
-  <li class="central"><strong>Registro central, o registro ducha</strong>: donde la voz se siente más cómoda.</li></ul>`;
+  <li class="central"><strong>Registro central, o registro ducha</strong>: una quinta, donde la voz se siente más cómoda.</li></ul>`;
 
 // La barra de entrada es de la pieza común y viene en azul; aquí lleva los colores de Armonizar.
 function vestir(barra) {
