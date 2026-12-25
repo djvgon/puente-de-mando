@@ -30,11 +30,15 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .partitura text { fill: currentColor; stroke: none; }
 .partitura .musica { font: 40px Bravura; }
 .partitura .rotulo { font: 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
+.partitura .toque { fill: var(--viva); fill-opacity: .1; stroke: var(--viva); stroke-width: 1; stroke-dasharray: 2.5 2.5; cursor: pointer; } .partitura .toque:hover { fill-opacity: .22; }
+.partitura .toque[aria-pressed="true"] { fill-opacity: .38; stroke-width: 2.2; stroke-dasharray: none; }
+.partitura .toque:focus { outline: none; } .partitura .toque:focus-visible { stroke: var(--ciruela); stroke-width: 2.6; }
+.senalar :is(h3, p, button) { grid-column: 1 / -1; } .respuestas.senalar button { text-align: center; } .senalar button:disabled { opacity: .45; cursor: default; }
 .partitura .marcada { color: var(--mal); font-weight: 700; }
 
 /* Las zonas de la tesitura */
 .extrema { color: #c62318; } .practicable { color: #1b7f43; } .central { color: #1d57c9; } .partitura .fuera { color: var(--marca); }
-.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, .fuera .rotulo { font-weight: 600; }
+.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada) .rotulo { font-weight: 600; }
 /* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
 .papel.ancho .partitura { max-width: none; }
 .papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }

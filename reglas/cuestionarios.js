@@ -2,7 +2,7 @@
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TIPOS, TRIADAS, VOCES } from "./acordes.js";
 import { cuadricula } from "./fichas.js";
 import { monstruo } from "./monstruo.js";
-import { dibujar, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
+import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
@@ -13,7 +13,7 @@ const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 14 de 15,
 const VIDA = paraSuperar(PREGUNTAS_JEFE);
 const LECCION = "A-4", MODO = "Reglas de escritura";
 const TODAS_LAS_VOCES = [0, 1, 2, 3];
-const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
+const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : a.tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 const DIBUJOS = new URL("dibujos/", import.meta.url).href;
 const PESTANAS = { lenguaje: "Lenguaje musical", inicio: "Reglas de escritura", sintaxis: "Sintaxis armónica" };
 const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todavía se te resiste" };
@@ -51,10 +51,12 @@ function vestir(barra) {
 }
 
 // `promesa`: el puente con el registro, cuando esté. Si no llega, se practica igual, sin guardar.
+// `senalar`: reglas en las que, además de decir qué falla, hay que pulsar las dos voces. A prueba, solo en el ejemplo: antes de
+// usarlo en la página de verdad, el registro tiene que guardar también si se han señalado bien.
 // `ahora`: la hora, para que el ejemplo pueda adelantar los días.
-export function montar({ cabecera, pagina, reglas, barra, promesa, ahora = Date.now }) {
+export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = [], ahora = Date.now }) {
   let puente = null, quien = null, datos, memoria;
-  let practica = null, acorde, ripio;
+  let practica = null, acorde, ripio, elegidas;
 
   // ---------- Lo que se sabe de quien practica ----------
   // Manda el registro. La copia del aparato sirve sin conexión, y para quien practica sin cuenta.
@@ -187,12 +189,30 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, ahora = Date.
     scrollTo(0, 0);
   }
 
-  function corregir(marcada) {
-    const { bien, id, tipo, cuando } = practica.motor.responder(marcada), r = TIPOS[tipo], ejercicio = practica.motor.respuestas.length;
+  // Ha acertado qué falla: ahora, dónde. El acorde no se mueve de su sitio; solo cambian las respuestas.
+  function pedirVoces() {
+    elegidas = [];
+    pagina.querySelector(".papel .partitura").outerHTML = dibujar(acorde, { tocables: true, titulo: "Pulsa las dos voces" });
+    pagina.querySelector(".respuestas").outerHTML = `<div class="respuestas senalar"><h3>Sí, hay demasiada distancia. ¿Entre qué dos voces?</h3>
+      <p>Pulsa las dos notas en el acorde.</p><button type="button" class="principal" data-comprobar disabled>Comprobar</button></div>`;
+    pagina.querySelector(".papel").scrollIntoView({ block: "nearest" });
+    pagina.querySelector(".toque").focus({ preventScroll: true, focusVisible: false });
+  }
+  function tocarVoz(v) {
+    elegidas = elegidas.includes(v) ? elegidas.filter((x) => x !== v) : [...elegidas, v].slice(-2);      // una tercera quita la más antigua
+    for (const t of pagina.querySelectorAll(".toque")) t.setAttribute("aria-pressed", elegidas.includes(Number(t.dataset.tocar)));
+    pagina.querySelector("[data-comprobar]").disabled = elegidas.length < 2;
+  }
+  // Si dos notas están muy juntas, sus círculos se pisan: vale la más cercana al dedo.
+  const masCercana = (e) => [...pagina.querySelectorAll(".toque")].map((t) => { const c = t.getBoundingClientRect(); return [Math.hypot(c.x + c.width / 2 - e.clientX, c.y + c.height / 2 - e.clientY), Number(t.dataset.tocar)]; }).sort((a, b) => a[0] - b[0])[0][1];
+
+  const responder = (marcada) => (marcada === acorde.tipo && senalar.includes(marcada) ? pedirVoces() : corregir(marcada));
+  function corregir(marcada, senaladas = true) {
+    const { bien, id, tipo, cuando } = practica.motor.responder(marcada, senaladas), r = TIPOS[tipo], ejercicio = practica.motor.respuestas.length;
     practica.ficha?.foto({ ejercicio, segundos: (performance.now() - practica.comienzo) / 1000, aciertos: Number(bien), total: 1, datos: { acorde: id, tipo, marcada } });
-    datos.respuestas.push({ tipo, marcada, cuando });
+    datos.respuestas.push({ tipo, marcada, cuando, ...(senaladas ? {} : { senaladas }) });
     guardarEnElAparato();
-    const titular = tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : "Este acorde está bien escrito.") : bien ? `Eso es: ${r.titulo.toLowerCase()}.` : marcada === "correcto" ? `Sí hay un error: ${r.titulo.toLowerCase()}.` : `El error es otro: ${r.titulo.toLowerCase()}.`;
+    const titular = tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : "Este acorde está bien escrito.") : !senaladas ? "Casi: no es entre esas dos voces." : bien ? `Eso es: ${r.titulo.toLowerCase()}.` : marcada === "correcto" ? `Sí hay un error: ${r.titulo.toLowerCase()}.` : `El error es otro: ${r.titulo.toLowerCase()}.`;
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
       <div class="papel ${tipo === "tesitura" ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
@@ -242,15 +262,23 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, ahora = Date.
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (e.target.closest("[data-salir]") && /^#?(inicio)?$/.test(location.hash)) return e.preventDefault(), abrir();
+    if (e.target.closest(".toque")) return tocarVoz(masCercana(e));
     if (!b) return e.target === reglas && reglas.close();
     if (b.id === "ver-reglas") reglas.showModal();
     else if ("cerrar" in b.dataset) reglas.close();
     else if (b.dataset.empezar) empezar(b.dataset.empezar, b);
-    else if (b.dataset.respuesta) corregir(b.dataset.respuesta);
+    else if (b.dataset.respuesta) responder(b.dataset.respuesta);
+    else if ("comprobar" in b.dataset) corregir(acorde.tipo, acorde.voces.every((v) => elegidas.includes(v)));
     else if ("seguir" in b.dataset) practica.motor.terminada ? terminar() : preguntar();
     else if ("oir" in b.dataset) tocar(acorde.midi).catch(() => {});
     else if ("muestra" in b.dataset) muestra();
     else if ("inicio" in b.dataset) { if (/^#?(inicio)?$/.test(location.hash)) abrir(); else location.hash = "inicio"; }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!e.target.matches?.(".toque") || ![" ", "Enter"].includes(e.key)) return;
+    e.preventDefault();
+    tocarVoz(Number(e.target.dataset.tocar));
   });
 
   function abrir() {

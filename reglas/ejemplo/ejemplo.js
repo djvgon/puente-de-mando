@@ -27,7 +27,7 @@ const puente = {
   abrirFicha: () => ({ foto() {}, terminar() {} }),
   pedir: async () => ({ fin: "sin_sesion", datos: null }),          // lo guardado está en el propio navegador
 };
-const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora });
+const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora, senalar: ["distancia"] });
 
 // `como`: aciertos de las diez últimas de cada regla.
 const historial = (como, hace) => ERRORES.flatMap((t, i) => Array.from({ length: como[i] === null ? 0 : 10 }, (_, k) => ({ tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 })));
