@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
-import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, ZONAS } from "../acordes.js";
+import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { CONCEPTOS, conceptoDe, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
+import { dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
 import { crearMemoria, DESCANSO, dominio, luzDe } from "../repaso.js";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
@@ -44,6 +45,18 @@ test("cada acorde rompe una regla como mucho, y es la que dice", () => {
       if (tipo === "correcto") for (const otra of ERRORES) assert.ok(!/undefined|NaN/.test(descartar(a, otra)) && descartar(a, otra).length <= 90);
     }
   }
+});
+
+test("en la solución se ven en color las voces culpables, y solo esas", () => {
+  for (const tipo of ["distancia", "unisono", "cruce"]) {
+    const a = banco()[tipo][7], dibujo = tipo === "distancia" ? dibujarConDistancia(a) : tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces });
+    const conColor = [...dibujo.matchAll(/<g class="(marcada|fuera)" data-voz="(\w+)"/g)].map((m) => VOCES.indexOf(m[2]));
+    assert.deepEqual(conColor.sort(), a.voces, tipo);
+  }
+});
+test("entre tenor y bajo puede haber más de una octava, o de dos", () => {
+  assert.deepEqual(clasificar(triada("DoM"), alturas("mi4 do4 sol3 do1")).map((f) => f.tipo), ["tesitura"]);
+  assert.deepEqual(clasificar(triada("SolM"), alturas("re4 si3 sol3 sol1")).map((f) => f.tipo), []);
 });
 
 test("una nota alienígena no forma otro acorde conocido", () => {

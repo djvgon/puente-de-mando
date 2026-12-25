@@ -30,12 +30,12 @@ const PROXIMOS = [["XS", "Al enlazar, lo que sí", ["Notas comunes", "Movimiento
   ["M", "La melodía", ["Dirección y punto culminante", "Sexto y séptimo grado en menor", "Saltos", "Extremos melódicos"]]];
 
 // Un ejemplo fijo de cada error, para su primera pantalla.
-const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "DoM·72-64-67-48", unisono: "Lam·76-72-72-57",
+const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "Lam·76-72-72-57",
   "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·69-65-60-41·72-67-64-48", "directas-coro": "XN·coro·DoM·67-64-59-52·64-60-57-45" };
 function reconstruir(id) {
   if (id.startsWith("XN")) return reconstruirEnlace(id);
   const [nombre, alturas] = id.split("·"), triada = TRIADAS.find((t) => t.id === nombre), midi = alturas.split("-").map(Number);
-  return { triada, midi, notas: midi.map((m) => nota(triada, m)), voces: clasificar(triada, midi)[0]?.voces ?? [] };
+  return { triada, midi, notas: midi.map((m) => nota(triada, m)), ...clasificar(triada, midi)[0] };
 }
 
 const OIR = '<button type="button" data-oir>Escuchar</button>';
@@ -155,7 +155,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = [],
   function presentar(id) {
     const p = PRACTICAS[id], jefe = id === "jefe", regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, que = p.textura ? "enlaces" : "acordes", faltan = 6 - abiertos().length;
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
-      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? monstruo(superada(id) ? "vencido" : "") : `<div class="ejemplo">${p.textura ? dibujarEnlace(ejemploDe(id), { corregido: true, titulo: "Ejemplo del error" }) : dibujar(ejemploDe(id), { marcar: ejemploDe(id).voces, titulo: "Ejemplo del error" })}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>
+      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? monstruo(superada(id) ? "vencido" : "") : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>
       ${jefe ? `<p>Saldrán ${p.total} acordes con las seis reglas mezcladas. Cada acierto le quita una vida, y tiene ${VIDA}.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
       <p class="marca">${marca(id)}</p>
       ${jefe && faltan ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan === 1 ? "falta un candado" : `faltan ${faltan} candados`}: ${enLista(ERRORES.filter((t) => !superada(t)).map((t) => CONCEPTOS[t].titulo.toLowerCase()))}.</p>`
@@ -278,8 +278,10 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = [],
         .map((pedido) => grupo(`Enlaces, ${textura}. ${TITULOS[pedido.tipo]}${pedido.excepcion ? `: excepción ${pedido.excepcion}` : ""}`, ocho(() => generarEnlace({ ...pedido, textura })))).join("")).join("")}`;
   }
 
+  // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
+  const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XN", "Al enlazar, lo que no"]].map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.map((c) => CONCEPTOS[c]).filter((c) => c.familia === f).map((c) => `<li><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></li>`).join("")}</ul>`).join("")}
+    ${[["Y", "El acorde"], ["XN", "Al enlazar, lo que no"]].map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.filter((t) => CONCEPTOS[t].familia === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${f === "Y" ? enDibujo(t) : dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true })}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 

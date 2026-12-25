@@ -57,7 +57,7 @@ export function acordeDeCoro(notas, x0, { clase = {}, tocables = false }) {
 // lado su nombre y su nota. `tocables`: cada nota lleva encima un círculo que se puede pulsar.
 // `ancho`, `debajo` y `encima` dejan sitio y dibujo para la tesitura.
 export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", ancho = ANCHO, debajo = "", encima = "", titulo = "Acorde a cuatro voces", tocables = false } = {}) {
-  const color = Object.fromEntries(marcar.map((v) => [v, clase[v] ?? clase]));
+  const color = Object.fromEntries(marcar.map((v) => [v, typeof clase === "string" ? clase : clase[v]]));
   const { s, toques, cabezas } = acordeDeCoro(acorde.notas, X, { clase: color, tocables });
   let hasta = -99, rotulos = "";
   for (const v of [...nombres].sort((p, q) => cabezas[p].y - cabezas[q].y || p - q)) {
@@ -114,8 +114,8 @@ export function dibujarTesitura(v) {
 export function dibujarConDistancia(acorde) {
   const [v, w] = acorde.voces, x = X + CABEZA + 16, de = y(v, acorde.notas[v].paso), a = y(w, acorde.notas[w].paso), medio = (de + a) / 2;
   const punta = (yy, s) => `<path d="M${x - 4.5} ${yy + 8 * s}L${x} ${yy}L${x + 4.5} ${yy + 8 * s}" fill="none" stroke-width="2"/>`;
-  const texto = ["más de", v === 2 ? "dos octavas" : "una octava"].map((t, i) => `<text class="rotulo marcada" x="176" y="${medio - 3 + i * 14}">${t}</text>`).join("");
-  return dibujar(acorde, { marcar: [v, w], encima: `<g class="marcada">${linea(x, de + 1, x, a - 1, 2)}${punta(de, 1)}${punta(a, -1)}</g>${texto}`, titulo: `Acorde a cuatro voces: entre ${VOCES[v]} y ${VOCES[w]} hay más de ${v === 2 ? "dos octavas" : "una octava"}` });
+  const texto = ["más de", "una octava"].map((t, i) => `<text class="rotulo marcada" x="176" y="${medio - 3 + i * 14}">${t}</text>`).join("");
+  return dibujar(acorde, { marcar: [v, w], encima: `<g class="marcada">${linea(x, de + 1, x, a - 1, 2)}${punta(de, 1)}${punta(a, -1)}</g>${texto}`, titulo: `Acorde a cuatro voces: entre ${VOCES[v]} y ${VOCES[w]} hay más de una octava` });
 }
 
 // Dos voces cruzadas: sus nombres, a la derecha, en el orden en que deberían estar, y una línea de cada nombre a su nota.
