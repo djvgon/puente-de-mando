@@ -17,11 +17,30 @@ function porPeso(lista, peso, azar) {
   return lista.find((e) => (x -= peso(e)) < 0) ?? lista.at(-1);
 }
 
+// ---------- Cuándo está superada ----------
+// Cuentan las últimas respuestas, no la práctica entera: así un mal comienzo nunca deja sin opciones (Diego).
+export const paraSuperar = (tramo) => Math.ceil(tramo * 0.9);        // un 9: 14 de 15, o 18 de 20 (decisión de Diego)
+const cuantas = (l) => l.filter(Boolean).length;
+// `bien`: cada respuesta, acertada o no. Lo mejor que se ha llegado a tener en un tramo seguido; el registro hace la misma cuenta (privado.mejor_tramo).
+export const mejorTramo = (bien, tramo) => Math.max(0, ...bien.map((_, i) => cuantas(bien.slice(Math.max(0, i + 1 - tramo), i + 1))));
+// Cuántos aciertos seguidos faltan para lograrlo. Un acierto siempre quita uno.
+export function faltan(bien, tramo, minimo = tramo) {
+  for (let k = 0; ; k++) {
+    const l = [...bien, ...Array(k).fill(true)];
+    if (l.length >= minimo && cuantas(l.slice(-tramo)) >= paraSuperar(tramo)) return k;
+  }
+}
+// Pasadas estas, el primer fallo termina la práctica: hora de descansar. Quien va en racha no se corta nunca.
+export const DESCANSAR = 40;
+export const COMO_MUCHO = DESCANSAR + 20;
+
+// `hastaLograrlo`: sigue hasta que en las últimas `total` haya un 9, con al menos `minimo` preguntas. Sin él, son `total` y ya está.
 // `conceptos`: las reglas de la práctica. `repasos`: reglas ya superadas que se mezclan, en ese orden, una vez cada una.
 // `textura`: en los enlaces, piano o coro; sin ella, de las dos.
-export function crearPractica({ conceptos = ERRORES, textura = null, total = 15, repasos = [], memoria = crearMemoria(), azar = Math.random, ahora = Date.now }) {
+export function crearPractica({ conceptos = ERRORES, textura = null, total = 15, hastaLograrlo = false, minimo = total, repasos = [], memoria = crearMemoria(), azar = Math.random, ahora = Date.now }) {
   const tipos = conceptos.flatMap((c) => CONCEPTOS[c].tipos), vistos = new Set(), veces = {}, respuestas = [];
-  let correctosPorSalir = Math.round(total / 3) + (azar() < 0.5 ? 0 : 1), anterior = null, actual = null;
+  const correctos = () => Math.round(total / 3) + (azar() < 0.5 ? 0 : 1);     // en cada `total` preguntas
+  let correctosPorSalir = correctos(), anterior = null, actual = null;
   // Cada repaso, en su tramo de la práctica, y nunca en los dos primeros acordes: primero, la regla nueva.
   const tramo = (total - 2) / Math.max(1, repasos.length);
   const huecos = new Map(repasos.map((t, i) => {
@@ -35,7 +54,8 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
   // El tope evita lo contrario: que se repitan los dos únicos acordes con el tenor y el bajo demasiado lejos.
   function acordeDe(tipo) {
     const sinQuinta = tipo === "correcto" && azar() < SIN_QUINTA;
-    const libres = banco()[tipo].filter((a) => !vistos.has(a.id) && (tipo !== "correcto" || a.sinQuinta === sinQuinta));
+    const suyos = banco()[tipo].filter((a) => tipo !== "correcto" || a.sinQuinta === sinQuinta), nuevos = suyos.filter((a) => !vistos.has(a.id));
+    const libres = nuevos.length ? nuevos : suyos;           // en una práctica muy larga se pueden acabar
     // La mitad de los cruces son de contralto y tenor: en pentagramas distintos son los que más cuesta ver (Diego).
     const cuantos = {};
     for (const a of libres) cuantos[a.voces.join()] = (cuantos[a.voces.join()] ?? 0) + 1;
@@ -62,9 +82,14 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
   return {
     total, respuestas, repasos,
     get numero() { return respuestas.length + 1; },
-    get terminada() { return respuestas.length >= total; },
+    get faltan() { return faltan(respuestas.map((r) => r.bien), total, minimo); },
+    get terminada() {
+      if (!hastaLograrlo) return respuestas.length >= total;
+      return respuestas.length > 0 && (this.faltan === 0 || (respuestas.length >= DESCANSAR && !respuestas.at(-1).bien));
+    },
     siguiente() {
-      const repaso = huecos.get(respuestas.length), quedan = total - respuestas.length - [...huecos.keys()].filter((h) => h >= respuestas.length).length;
+      if (respuestas.length && respuestas.length % total === 0) correctosPorSalir = correctos();
+      const repaso = huecos.get(respuestas.length), quedan = total - (respuestas.length % total) - [...huecos.keys()].filter((h) => h >= respuestas.length).length;
       const tipo = repaso ? alguno(CONCEPTOS[repaso].tipos, azar) : (azar() < correctosPorSalir / quedan ? "correcto" : elegirError());
       if (tipo === "correcto") correctosPorSalir--;
       const familia = familiaDe(tipo === "correcto" ? alguno(conceptos, azar) : tipo);

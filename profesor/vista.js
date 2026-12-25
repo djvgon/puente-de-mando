@@ -88,11 +88,11 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     const grupos = clase.grupos.map((g) => [g, ahora.filter((x) => g.alumnos.some((a) => a.codigo === x.codigo))]).filter(([, x]) => x.length);
     return h("section.ahora", {}, h("h2", {}, "Practicando ahora"),
       grupos.length ? grupos.map(([g, suyos]) => h("div", {}, h("h3", {}, g.rotulo), h("ul", {}, suyos.map((x) => h("li", {}, enlace(`ficha-${x.pasada_id}`, clase.quien(x.codigo).nombre), " ",
-          h("small", {}, [x.modo, x.titulo, x.ejercicio && x.de > 1 && `ejercicio ${x.ejercicio} de ${x.de}`, hace(x.ultimo, fuente.ahora())].filter(Boolean).join(" · "))))))) : h("p.vacio", {}, "Nadie en los últimos diez minutos."));
+          h("small", {}, [x.modo, x.titulo, x.ejercicio && x.de > 1 && `ejercicio ${x.ejercicio}${x.modo === "Reglas de escritura" ? "" : ` de ${x.de}`}`, hace(x.ultimo, fuente.ahora())].filter(Boolean).join(" · "))))))) : h("p.vacio", {}, "Nadie en los últimos diez minutos."));
   }
 
   // ---------- Un alumno ----------
-  const estadoDe = (p) => (p.terminada_en ? "Terminada" : p.tipo === "ejercicio" ? (p.hechos ? "Hecho" : "Sin comprobar") : `Sin terminar: ${p.hechos} de ${p.fragmentos.length}`);
+  const estadoDe = (p) => (p.terminada_en ? "Terminada" : p.tipo === "ejercicio" ? (p.hechos ? "Hecho" : "Sin comprobar") : `Sin terminar: ${p.aplicacion === "reglas" ? `${p.hechos} preguntas` : `${p.hechos} de ${p.fragmentos.length}`}`);
   const notaDe = (p) => (p.nota ? [h("strong", {}, p.nota), p.nota_final !== p.nota && h("small.debajo", {}, `${p.nota_final} tras corregir`)] : "—");
 
   async function pantallaAlumno(codigo) {
@@ -151,7 +151,8 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       h("p.datos", {}, [a.nombre, f.modo, f.tipo === "ejercicio" ? "ejercicio suelto" : f.repartida ? "ficha repartida" : "ficha de práctica libre", `${fechaLarga(f.empezada_en)}, ${hora(f.empezada_en)}`, tiempo(f.segundos), estadoDe(f)].join(" · ")),
       f.nota && h("p.nota", {}, "Nota al primer intento: ", h("strong", {}, f.nota), f.nota_final !== f.nota && ` · tras corregir: ${f.nota_final}`, minimo !== null && h("small", {}, numero(f.nota) >= minimo ? ` ✓ llega al mínimo, que es ${coma(minimo)}` : ` no llega al mínimo, que es ${coma(minimo)}`)),
       aviso && h("p.mal", {}, "⚠ Los datos con que se terminó esta ficha no cuadran con los intentos guardados", aviso.nota_enviada !== aviso.nota_segun_intentos && aviso.nota_segun_intentos !== null && `: de ellos sale un ${coma(aviso.nota_segun_intentos)}`, "."),
-      f.fragmentos.map((fragmento, i) => ejercicio(i + 1, fragmento, registros.filter((r) => r.ejercicio === i + 1), app)),
+      // En las reglas, la práctica se abre con sitio para más preguntas de las que suelen hacer falta.
+      (f.aplicacion === "reglas" ? f.fragmentos.slice(0, f.hechos) : f.fragmentos).map((fragmento, i) => ejercicio(i + 1, fragmento, registros.filter((r) => r.ejercicio === i + 1), app)),
       registros.some((r) => r.ejercicio === null) && h("section", {}, h("h2", {}, "Fuera de los ejercicios"), h("ol.sucesos", {}, sucesos(registros.filter((r) => r.ejercicio === null))))];
   }
   async function registrosDe(id) {

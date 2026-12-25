@@ -12,7 +12,7 @@ import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reco
 import { REPERTORIO } from "../repertorio.js";
 import { dibujarEnlace } from "../dibujo-enlaces.js";
 import { armadura, dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
-import { crearPractica } from "../practica.js";
+import { COMO_MUCHO, crearPractica, DESCANSAR, faltan, mejorTramo, paraSuperar } from "../practica.js";
 import { crearMemoria, DESCANSO, dominio, luzDe } from "../repaso.js";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 
@@ -112,6 +112,29 @@ test("en cada práctica entra una vez cada regla ya superada, y no al principio"
     for (const t of ["distancia", "tesitura", "unisono"]) assert.equal(cuantas(t), 1, tipos.join());
     assert.ok(tipos.slice(0, 2).every((t) => ["cruce", "correcto"].includes(t)));
     assert.ok(cuantas("cruce") >= 5 && cuantas("correcto") >= 3, tipos.join());
+  }
+});
+
+test("cuentan las últimas respuestas: un mal comienzo no deja sin opciones, y nadie se eterniza", () => {
+  const no = [false, false], si = (n) => Array(n).fill(true);
+  assert.deepEqual([paraSuperar(15), paraSuperar(20)], [14, 18]);
+  assert.deepEqual([faltan([], 15), faltan(no, 15), faltan([...no, ...si(13)], 15), faltan([...no, ...si(14)], 15)], [15, 14, 1, 0]);
+  assert.deepEqual([faltan(si(14), 15), faltan([...si(7), false, ...si(7)], 15)], [1, 0], "al menos quince, con un fallo como mucho");
+  assert.deepEqual([faltan([], 20, 0), faltan(no, 20, 0), faltan(si(18), 20, 0)], [18, 18, 0], "el monstruo cae en cuanto se queda sin vidas");
+  assert.deepEqual([mejorTramo([...no, ...si(14), ...no], 15), mejorTramo([], 15), mejorTramo(si(9), 15)], [14, 0, 9]);
+  const azar = azarFijo(3);
+  for (const [id, p] of Object.entries(PRACTICAS)) for (const tino of [0.5, 0.8, 0.95]) {
+    const m = crearPractica({ ...p, hastaLograrlo: true, minimo: id.startsWith("jefe") ? 0 : p.total, azar, ahora: () => HOY });
+    while (!m.terminada) {
+      const a = m.siguiente(), antes = m.faltan, bien = azar() < tino;
+      m.responder(bien ? a.tipo : "no-sabe");
+      if (bien) assert.equal(m.faltan, antes - 1, "cada acierto acerca un paso");
+    }
+    const r = m.respuestas.map((x) => x.bien), logrado = mejorTramo(r, p.total) >= paraSuperar(p.total);
+    assert.equal(logrado, m.faltan === 0);
+    assert.ok(r.length <= COMO_MUCHO && (logrado || (r.length >= DESCANSAR && !r.at(-1))), `${id}: ${r.length}`);
+    const bien = m.respuestas.filter((x) => x.tipo === "correcto").length / r.length;
+    assert.ok(bien > 0.2 && bien < 0.55, `${id}: ${bien} sin error`);
   }
 });
 
@@ -421,10 +444,11 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.click("#ver-reglas"); await p.click("[data-cerrar]"); await cabe();
 
       // Se contesta bien leyendo el acorde que se guarda: aquí basta con probar todas las respuestas.
+      // `total`: cuántas preguntas son, si se sabe; si no, hasta que la página diga basta.
       const vuelta = async (total, elegir) => {
         const ripios = [];
         let senaladas = 0;
-        for (let i = 0; i < total; i++) {
+        for (let i = 0; !(await p.locator(".final").count()); i++) {
           const enlace = await p.locator('[data-respuesta="quinta_directa"]').count() > 0;
           const textos = await p.locator("[data-respuesta] > span").allTextContents();
           assert.ok(SIN_ERROR.includes(enlace ? textos[0].replaceAll("enlace", "acorde") : textos[0]), `${enlace}: ${textos}`); ripios.push(textos[0]);
@@ -433,6 +457,11 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
           await p.locator(`[data-respuesta="${elegir(i)}"]`).click();
           if (await p.locator(".senalar").count()) {             // ha acertado qué falla: ahora, dónde
             assert.equal(await p.locator("[data-comprobar]").isDisabled(), true);
+            if (/alienígena/.test(await p.locator(".senalar h3").textContent())) {       // solo es una
+              for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`);
+              assert.deepEqual(await p.locator('.voces [aria-pressed="true"]').allTextContents(), ["Bajo"]); await cabe();
+              await p.click("[data-comprobar]"); assert.match(await p.locator(".globo h3").textContent(), /^(Eso es: nota alienígena|Hay una, pero no es esa)\.$/); await p.click("[data-seguir]"); continue;
+            }
             for (const v of [0, 3]) await p.locator(`.toque[data-tocar="${v}"]`).first().focus().then(() => p.keyboard.press("Enter"));
             assert.equal(await p.locator('.toque[aria-pressed="true"]').count(), enlace ? 4 : 2); await cabe();
             for (const v of [0, 3, 1, 2]) await p.click(`.voces [data-tocar="${v}"]`);       // y con los botones: se quitan dos y entran otras dos
@@ -446,11 +475,12 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
           await p.click("[data-seguir]");
         }
         assert.ok(ripios.every((r, i) => r !== ripios[i - 1]), "el ripio cambia en cada pregunta");
-        assert.equal(new Set(ripios).size, Math.min(total, 15), "y no se repite hasta que han salido todos");
-        assert.match(await p.locator("#pagina h2").textContent(), new RegExp(`aciertos de ${total}`));
+        assert.equal(new Set(ripios).size, Math.min(ripios.length, 15), "y no se repite hasta que han salido todos");
+        if (total) { assert.equal(ripios.length, total); assert.match(await p.locator("#pagina h2").textContent(), new RegExp(`aciertos de ${total}`)); }
+        else { assert.ok(ripios.length >= DESCANSAR); assert.equal(await p.locator("#pagina h2").textContent(), "Descansa y vuelve luego"); }
         return senaladas;
       };
-      await p.click('[data-empezar="unisono"]'); await vuelta(15, () => "unisono");
+      await p.click('[data-empezar="unisono"]'); await vuelta(null, () => "unisono");
       await p.click("[data-inicio]");
       assert.doesNotMatch(await p.locator('a[href="#unisono"]').textContent(), /Sin hacer/);
       // Solo se ve el grupo por el que se va: los seis candados y el monstruo. El de los enlaces, cerrado hasta vencerlo.
@@ -464,7 +494,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.locator("details.grupo").first().waitFor(); await p.waitForTimeout(100);
       await p.evaluate(() => { location.hash = "directas-coro"; }); await p.locator('[data-empezar="directas-coro"]').waitFor(); await cabe();     // como quien llega por un QR
       await p.click('[data-empezar="directas-coro"]');
-      assert.ok(await vuelta(15, () => "quinta_directa") > 0); await p.click("[data-inicio]");
+      assert.ok(await vuelta(null, () => "quinta_directa") > 0); await p.click("[data-inicio]");
 
       await p.click("#mitad");
       assert.deepEqual(await p.locator(".barra").evaluateAll((l) => l.map((x) => x.className.split(" ")[1])), ["verde", "verde", "rojo", "ambar", "gris", "gris"]);
@@ -473,14 +503,14 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
 
       await p.click("#seis"); await p.click('a[href="#jefe"]'); await p.click('[data-empezar="jefe"]');
       assert.match(await p.locator(".combate").textContent(), /quedan 18 vidas/);
-      await vuelta(20, (i) => ERRORES[i % 6]);
+      await vuelta(null, (i) => ERRORES[i % 6]);
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/);
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo").count(), 2);
       assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XS"); assert.equal(await p.locator('a[href="#jefe-xs"]').isVisible(), true); await p.getByText("Se abre al vencer al monstruo de los enlaces").waitFor();
       assert.equal(await p.locator('a[href="#cruce"]').isVisible(), false); await p.locator("summary").first().click(); assert.equal(await p.locator('a[href="#cruce"]').isVisible(), true); await cabe();
       // Las tendenciales: primero se pulsan en el acorde y luego se dice qué pasa. Un toque de más las da por no encontradas.
       await p.click('a[href="#tendenciales"]'); await p.click('[data-empezar="tendenciales"]');
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; !(await p.locator(".final").count()); i++) {
         if (await p.locator("[data-respuesta]").count()) { await p.click('[data-respuesta="correcto"]'); await p.click("[data-seguir]"); continue; }       // un repaso sin dominante
         assert.equal(await p.locator(".toque").count(), 8); await cabe();
         if (i % 2) {              // las busca como lo haría un estudiante: por la altura de las notas y el nombre de la tonalidad
@@ -499,21 +529,21 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
         assert.equal(await p.locator(".globo h3").textContent(), "Las notas tendenciales eran otras."); await cabe();
         await p.click("[data-seguir]");
       }
-      assert.match(await p.locator("#pagina h2").textContent(), /^\d+ aciertos de 15/); await p.click("[data-inicio]");
+      await p.getByText("Descansa y vuelve luego").waitFor(); await p.click("[data-inicio]");
       // El de los enlaces, igual que el primero: con sus candados abiertos, a por él; y al vencerlo, el grupo siguiente con el suyo.
       await p.click('a[href="#jefe-xs"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor(); await p.click("#seis"); await p.click('a[href="#jefe-xs"]'); await p.click('[data-empezar="jefe-xs"]');
       assert.match(await p.locator(".combate").textContent(), /quedan 18 vidas/); await cabe(); await p.click("[data-salir]");
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XN"); await cabe();
-      await p.click("#seis"); await p.click('a[href="#jefe-xn"]'); await p.click('[data-empezar="jefe-xn"]'); await vuelta(20, () => "octava_directa");
-      assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?.*enlaces/); await p.click("[data-inicio]");
+      await p.click("#seis"); await p.click('a[href="#jefe-xn"]'); await p.click('[data-empezar="jefe-xn"]'); await vuelta(null, () => "octava_directa");
+      assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?.*cabeza fresca/); await p.click("[data-inicio]");
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "M"); assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6); await cabe();
       await p.click("#seis"); await p.click('a[href="#jefe-m"]'); await p.click('[data-empezar="jefe-m"]');
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; !(await p.locator(".final").count()); i++) {
         assert.equal(await p.locator(".papel .melodia").count(), 1); assert.equal(await p.locator("[data-respuesta]").count(), 7); await cabe();
         assert.match(await p.locator("[data-respuesta] > span").first().textContent(), /fragmento|cada nota/);
         await p.click(`[data-respuesta="${Object.keys(TIPOS_M)[i % 7]}"]`); assert.ok((await p.locator(".globo p").textContent()).length > 15); await cabe(); await p.click("[data-seguir]");
       }
-      assert.match(await p.locator(".final").textContent(), /melodías serán distintas|Has vencido al monstruo de la melodía/); await p.click("[data-inicio]");
+      assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/); await p.click("[data-inicio]");
       await p.click("#ver"); await p.getByText("Tú, en este ejemplo").waitFor(); await cabe();
       assert.equal(await p.locator("#profesor tbody tr").count(), 19);
       await p.selectOption("#profesor select", "A4"); assert.equal(await p.locator("#profesor tbody tr").count(), 8);

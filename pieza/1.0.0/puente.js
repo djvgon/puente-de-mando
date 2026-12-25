@@ -223,10 +223,11 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
         return { guardada: true };
       },
 
-      terminar({ valores }) {
+      // `hechos`: solo en las que se abren con sitio de sobra, cuántos ejercicios ha habido al final. La base de datos decide a quién se lo admite.
+      terminar({ valores, hechos }) {
         const por = impedimento(), f = almacen.leer(clave);
         if (por || f.terminada) return { ...NO_GUARDADA, por: por ?? "ficha_terminada" };
-        if (f.fragmentos.some((_, i) => !f.intentos[i + 1])) return { ...NO_GUARDADA, por: "faltan_ejercicios" };
+        if (f.fragmentos.slice(0, hechos).some((_, i) => !f.intentos[i + 1])) return { ...NO_GUARDADA, por: "faltan_ejercicios" };
         almacen.escribir(clave, { ...f, terminada: true });
         guardar("terminar_pasada", { p_id: id, p_terminada_en: hora(), p_formato: formatos.pasada ?? 1, p_valores: valores });
         return { guardada: true };

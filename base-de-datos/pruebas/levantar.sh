@@ -45,6 +45,8 @@ sql < 007-reglas.sql
 sql < 007-reglas.sql
 sql < 008-sin-reglas.sql
 sql < 008-sin-reglas.sql
+sql < 009-ultimas-respuestas.sql
+sql < 009-ultimas-respuestas.sql
 sed "s/__CLAVE__/$CLAVE/" pruebas/datos-inventados.sql | sql
 # La cuenta que en el proyecto de pruebas es la de Diego, aquí inventada.
 sql -c "insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, last_sign_in_at, confirmation_token, recovery_token, email_change, email_change_token_new) values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'docente@murciaeduca.es', extensions.crypt('$CLAVE', extensions.gen_salt('bf')), now(), '{}', '{}', now(), now(), now(), '', '', '', '')"
