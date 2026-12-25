@@ -23,7 +23,9 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Candados**: se abren con un 9 (14 de 15). Con los seis abiertos se puede ir a por el monstruo: 18 de 20.
 - **Enlaces**: como mucho una pareja de voces en falta. La mitad de los correctos llevan algo que parece un error y que la
   pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
-- **Señalar las voces**: a prueba, solo en el ejemplo (`senalar` en `cuestionarios.js`). El registro ya puede guardarlo.
+- **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien
+  las dos cosas. En «distancia», a prueba solo en el ejemplo (`senalar` en `cuestionarios.js`).
+- **Grupos**: el de los enlaces se despliega al vencer al monstruo. Por un enlace o un QR se entra en cualquiera.
 - **Repaso**: tres aciertos seguidos y la regla descansa 1 día; después 3, 7, 16 y 35. Un fallo la devuelve al principio.
   En cada práctica entran hasta tres acordes de reglas ya superadas.
 - **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia

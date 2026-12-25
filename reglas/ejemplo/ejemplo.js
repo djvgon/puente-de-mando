@@ -36,8 +36,9 @@ const FICHAS = [["A-5", 9.4, 8.1, 7.5, 6.8], ["A-6", 8.2, null, 6.3, 5.1], ["A-7
   notas.flatMap((nota, i) => (nota === null ? [] : [{ leccion, modo: MODOS[i][1], nota, minimo: ["A-5", "A-6"].includes(leccion) ? 6 : 9 }])));
 const irA = (datos) => { if (!e.dentro) cambiar({ dentro: true, alumno: true, nombre: "Estudiante de ejemplo" }); mostrar(false); history.replaceState(null, "", "#inicio"); app.poner(datos); };
 $("cero").onclick = () => { desfase = 0; irA({ respuestas: [], marcas: {} }); };
-$("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null, 6], 2), marcas: cuestionarios([15, 14, 9, 12, 0, 0, 11]), fichas: FICHAS });
-$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10, 9, 5], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15, 14, 10]), fichas: FICHAS });
+$("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null], 2), marcas: cuestionarios([15, 14, 9, 12]), fichas: FICHAS });
+$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15]), fichas: FICHAS });
+$("vencido").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10, 6], 0.1), marcas: { ...cuestionarios([15, 14, 14, 14, 15, 15, 11]), jefe: { mejor: 18, total: 20 } }, fichas: FICHAS });
 $("dia").onclick = () => { desfase += 3 * DIA; mostrar(false); history.replaceState(null, "", "#inicio"); app.abrir(); };
 
 // La clase del profesor. La última fila es lo que se haya hecho en este ejemplo.

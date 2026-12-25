@@ -44,7 +44,11 @@ const fotosDe = (correo) => json(`select coalesce(json_agg(r order by r.ocurrido
 
 // Contesta mirando el acorde que se acaba de dibujar: el tipo lo sabe el motor, y aquí se lee de lo que dice el globo.
 async function vuelta(p, total, elegir) {
-  for (let i = 0; i < total; i++) { await p.locator(`[data-respuesta="${elegir(i)}"]`).click(); await p.click("[data-seguir]"); }
+  for (let i = 0; i < total; i++) {
+    await p.locator(`[data-respuesta="${elegir(i)}"]`).click();
+    if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+    await p.click("[data-seguir]");
+  }
   await p.locator(".final").waitFor();
 }
 // Da por hechas prácticas enteras y perfectas, como si las hubiera guardado la página hace unos días.
@@ -92,12 +96,14 @@ test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en
   for (const f of fotos) assert.match(f.datos.acorde, /^XN·coro·/);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
   assert.deepEqual(json(`select json_agg(distinct privado.concepto_de(datos)) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and datos ->> 'tipo' <> 'correcto'`), ["seguidas"]);
-  // Señalar mal las voces también se puede guardar.
-  assert.equal(dentro(`update public.registros set datos = datos || '{"senaladas": false}', aciertos = 0 where id = '${fotos[0].id}' returning 1`), "1");
+  // Acertar el error y señalar otras voces es un fallo, y así queda guardado.
+  for (const f of fotos) assert.equal(f.aciertos === 1, f.datos.tipo === f.datos.marcada && f.datos.senaladas !== false);
+  assert.ok(fotos.some((f) => f.datos.tipo === f.datos.marcada && f.datos.tipo !== "correcto"));
   hecha(correo, "directas-piano", quince("quinta_directa"), "9 days");
   const otro = await abrir();
   await entrar(otro, correo);
   await otro.locator('a[href="#directas-piano"] .candado[src*="verde"]').waitFor();
+  assert.equal(await otro.locator("details.grupo[open] summary b").textContent(), "XN", "quien ya ha empezado los enlaces los ve abiertos");
   assert.equal(await otro.locator('a[href="#directas-coro"] .candado[src*="gris"]').count(), 1);
   await otro.locator(".repaso").getByText("Quintas y octavas directas").waitFor();
   assert.deepEqual([...p.fallos, ...otro.fallos], []);

@@ -61,19 +61,23 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .entrada { max-width: 42rem; }
 .entrada p { margin-top: .5rem; color: var(--suave); }
 .nota { margin-top: 1rem; font-size: .9rem; color: var(--suave); max-width: 46rem; }
-.bloques { display: grid; gap: .75rem; align-items: start; }
-.bloque { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .7rem .6rem .5rem; }
-.bloque h2 { font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .45rem; padding: 0 .3rem .45rem; font-size: 1rem; line-height: 1.25; }
-.bloque h2 b { padding: .1rem .45rem; border-radius: 6px; background: var(--marca); color: #fff; } .bloque h2 small { font-weight: 400; color: var(--suave); font-size: .85rem; }
-.bloque ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem; }
+.grupos { display: grid; gap: .75rem; max-width: 52rem; margin: 0 auto; }
+.grupo { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .4rem .6rem; }
+.grupo summary { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .2rem .3rem; cursor: pointer; list-style: none; border-radius: 8px; } .grupo summary::-webkit-details-marker { display: none; } .grupo summary:hover { background: var(--lila); }
+.grupo summary::after { content: ""; width: .5rem; height: .5rem; margin: 0 .4rem 0 auto; border: solid var(--marca); border-width: 0 2px 2px 0; transform: rotate(45deg); } .grupo[open] summary::after { transform: rotate(225deg); }
+.grupo summary b { min-width: 2.4rem; padding: .1rem .45rem; border-radius: 6px; background: var(--marca); color: #fff; text-align: center; }
+.grupo summary strong, .grupo.cerrado strong { display: block; font: 700 1.05rem/1.25 Georgia, "Times New Roman", serif; } .grupo summary small, .grupo.cerrado small { color: var(--suave); font-size: .85rem; }
+.grupo ul { list-style: none; margin-top: .3rem; padding: 0 0 .2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .5rem; } .grupo li:has(.jefe), .grupo .doble { grid-column: 1 / -1; }
+.grupo.cerrado { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; background: none; border-style: dashed; } .grupo.cerrado .candado { width: 1.6rem; height: 2.2rem; }
+.grupos + .nota { max-width: 52rem; margin-inline: auto; } .grupos .nota { margin-top: 0; }
+.mas { margin-top: .8rem; } .fichas.corta { display: block; max-width: 34rem; }
 .regla { display: flex; align-items: center; gap: .5rem; height: 100%; min-height: 44px; padding: .35rem .3rem; color: inherit; text-decoration: none; border-radius: 8px; } a.regla:hover { background: var(--lila); }
 .regla > span { flex: 1; } .regla strong { display: block; font-size: .93rem; line-height: 1.2; } .regla small { display: block; color: var(--suave); font-size: .8rem; line-height: 1.25; margin-top: .15rem; }
 .regla .candado { width: 1.75rem; height: 2.4rem; } .regla .monstruo { width: 2.6rem; }
 .regla.jefe { background: var(--ciruela); color: #fff; } .regla.jefe small { color: #d8cbe4; } a.regla.jefe:hover { background: #38244a; } .regla.cerrada .monstruo { filter: brightness(.45) saturate(.4); }
 /* Una regla del enlace: su nombre y sus puntos, y al lado los candados de piano y de coro */
-.bloque .doble { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .2rem .4rem; padding: .3rem; } .doble strong { display: block; font-size: .93rem; line-height: 1.2; } .doble small { display: block; color: var(--suave); font-size: .8rem; }
+.doble { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .2rem .4rem; padding: .3rem; } .doble strong { display: block; font-size: .93rem; line-height: 1.2; } .doble small { display: block; color: var(--suave); font-size: .8rem; }
 .doble .regla { flex-direction: column; gap: 0; min-width: 3.6rem; font-size: .8rem; text-align: center; }
-.proximo { background: none; border-style: dashed; } .proximo h2 b { background: #8b8196; } .proximo .regla { color: var(--suave); } .proximo .regla strong { font-weight: 400; }
 .candado { flex: none; width: 2.3rem; height: 3.1rem; object-fit: contain; }
 .candado.grande { width: 6rem; height: 8rem; }
 .repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }
@@ -130,10 +134,10 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .platillo .luz { fill: #ffe45c; }
 .platillo .rayo { opacity: .35; }
 
-@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .bloque li:has(.jefe) { grid-column: 1 / -1; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
-  .fichas { display: grid; grid-template-columns: 1fr 1fr; } .fichas table + table { border-left: 1px solid var(--linea); }
-  .bloques { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bloque ul { grid-template-columns: 1fr; }
+  .fichas:not(.corta) { display: grid; grid-template-columns: 1fr 1fr; } .fichas table + table { border-left: 1px solid var(--linea); }
+  .grupo ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .doble { max-width: 30rem; }
   .pregunta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .pregunta > .cabeza { grid-column: 1 / -1; }
   .papel .partitura { max-width: 23rem; }
