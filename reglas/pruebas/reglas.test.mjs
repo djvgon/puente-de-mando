@@ -258,7 +258,9 @@ function contarM({ tono, compases, notas }) {
   if (menor && g.some((x, i) => x === 8 && d[i] === 3)) f.push("segunda_aumentada");
   if (d.some((x) => [10, 11].includes(Math.abs(x)) || Math.abs(x) > 12)) f.push("salto_grande");
   if (d.some((x, i) => Math.abs(x) > 4 && !(d[i + 1] * x < 0 && Math.abs(d[i + 1]) <= 2))) f.push("sin_compensar");
-  for (let i = 0; i < n - 1;) { let j = i + 1; while (j < n - 1 && d[j] * d[i] > 0) j++; if (j - i > 1 && [6, 10, 11].includes(Math.abs(m[j] - m[i])) && !(Math.abs(d[j]) <= 2)) f.push("extremos"); i = j; }
+  // Con una nota por medio, resuelve: el tritono y la sensible, por semitono; las demás séptimas, volviendo un grado.
+  const luego = (m, i, j) => { const h = m[j + 2] - m[j], fue = m[j] - m[i]; return g[j] === 11 ? h === 1 : Math.abs(fue) === 6 ? Math.abs(h) === 1 : h * fue < 0 && Math.abs(h) <= 2; };
+  for (let i = 0; i < n - 1;) { let j = i + 1; while (j < n - 1 && d[j] * d[i] > 0) j++; if (j - i > 1 && [6, 10, 11].includes(Math.abs(m[j] - m[i])) && !(Math.abs(d[j]) <= 2 || luego(m, i, j))) f.push("extremos"); i = j; }
   return f;
 }
 for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho, y es la que dice (modo ${modo})`, () => {
@@ -296,6 +298,12 @@ test("los acordes y los enlaces llevan la armadura en los dos pentagramas, y cad
     sueltas += leer(dibujarEnlace(e), e.tono, e.acordes.map((notas) => ({ notas, dos: textura === "coro" ? 2 : 3 })));
   }
   assert.ok(sueltas > 0);
+});
+test("la disonancia también se resuelve con otra nota por medio", () => {
+  const e = reconstruirMelodia("M·SolM·22-1111-4·67-72-71-69-66-69-67");          // la captura de Diego: do, si, la, fa♯, la, sol
+  assert.equal(e.tipo, "correcto");
+  assert.deepEqual(e.resueltos, [[1, 4, 6]]);
+  assert.equal(explicarMelodia({ ...e, foco: "extremas" }), "De do a fa♯ hay una quinta disminuida, pero se resuelve: el fa♯ acaba subiendo a sol, después del la.");
 });
 test("la solución dice adónde debía ir la disonancia, y yendo allí ya no hay error", () => {
   const azar = azarFijo(9);

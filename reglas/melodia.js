@@ -27,7 +27,7 @@ export const REGLAS_M = {
     regla: "Los saltos, como mucho de sexta; la octava también vale. Después de un salto mayor que una tercera, la melodía vuelve en sentido contrario, mejor por grado conjunto.",
     aviso: "Aquí solo pueden fallar los saltos. ¿Hay alguno mayor que una sexta? ¿Se compensan los que pasan de una tercera?" },
   extremas: { titulo: "Los extremos melódicos", codigo: "MP3", tipos: ["extremos"],
-    regla: "Mira cada tramo en el que la melodía sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva.",
+    regla: "Mira cada tramo en el que la melodía sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva: enseguida, o con una nota por medio.",
     aviso: "Aquí solo pueden fallar los extremos. Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
 };
 const RITMOS = ["1111", "1111", "211", "112", "22"];
@@ -96,9 +96,11 @@ export function analizarM(tono, compases, notas) {
       tramos.push([de, a]);
       if (s.raro) dudoso = true;
       else if (disonante) {
-        const vuelve = a < n - 1 && saltos[a].p === 1;
-        if (a === n - 1 || (vuelve && ((s.tritono && s.p === 3) || (notas[a].g === 6 && notas[a + 1].g !== 0)))) dudoso = true;      // la cuarta aumentada se abre, y la sensible sube: volver no las resuelve
-        else if (vuelve) resueltos.push([de, a, a + 1]);
+        // Resuelve si va a su nota enseguida o con otra por medio (Diego: do–fa♯–la–sol). Si llega más tarde, o vuelve por otro camino, se podría discutir.
+        const r = resolucion({ tono, compases, notas, marcadas: [de, a] }), llega = [a + 1, a + 2].find((k) => notas[k]?.midi === r.midi);
+        if (a === n - 1) dudoso = true;
+        else if (llega) resueltos.push([de, a, llega]);
+        else if (saltos[a].p === 1 || notas.slice(a + 1).some((x) => x.midi % 12 === r.midi % 12)) dudoso = true;
         else errores.push({ tipo: "extremos", notas: [de, a] });
       }
     }
@@ -134,7 +136,7 @@ const PASOS = [1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5], CON_SALTOS = [1, 1, 1, 1, 2,
 // Una melodía al azar del tipo pedido. `modo`: "M" o "m"; las alteraciones, siempre en menor.
 export function generarMelodia({ tipo, foco = null, modo = null, vistos = new Set(), azar = Math.random }) {
   const regla = tipo === "correcto" ? foco ?? alguno(Object.keys(REGLAS_M), azar) : reglaDeTipo(tipo), suyo = regla === "menor" ? "m" : modo ?? "M", lista = TONALIDADES.filter((t) => t.modo === suyo);
-  const resuelta = regla === "extremas" && azar() < 0.5, conSexto = azar() < 0.5, haciaSensible = tipo === "segunda_aumentada" || (tipo === "correcto" && regla === "menor" && conSexto);                    // de las correctas, la mitad con una disonancia que sí se resuelve
+  const resuelta = regla === "extremas" && azar() < 0.5, porMedio = resuelta && azar() < 0.3, conSexto = azar() < 0.5, haciaSensible = tipo === "segunda_aumentada" || (tipo === "correcto" && regla === "menor" && conSexto);                    // de las correctas, la mitad con una disonancia que sí se resuelve
   const tope = suyo === "m" && regla !== "menor" ? 15000 : 60000;           // en menor, de alguna hay muy pocas: no merece la pena seguir buscando
   for (let vez = 0; vez < tope; vez++) {
     const tono = alguno(lista, azar), sexta = escala(tono).grados, compases = [...Array.from({ length: suyo === "m" || azar() < 0.6 ? 2 : 3 }, () => alguno(RITMOS, azar)), "4"], n = compases.join("").length;
@@ -159,7 +161,7 @@ export function generarMelodia({ tipo, foco = null, modo = null, vistos = new Se
     });
     const notas = midis.map((m) => nota(tono, m)), r = analizarM(tono, compases, notas);
     if (r.dudoso || r.errores.length > 1 || (r.errores[0]?.tipo ?? "correcto") !== tipo || !musical(tono, compases, notas, tipo)) continue;
-    if (tipo === "correcto" && (!sirve[regla](r) || (vez < tope / 2 && regla === "extremas" && resuelta !== r.resueltos.length > 0) || (vez < tope / 2 && regla === "menor" && conSexto !== r.alteradas.length > 1))) continue;
+    if (tipo === "correcto" && (!sirve[regla](r) || (vez < tope / 2 && regla === "extremas" && (resuelta !== r.resueltos.length > 0 || (porMedio && r.resueltos[0][2] === r.resueltos[0][1] + 1))) || (vez < tope / 2 && regla === "menor" && conSexto !== r.alteradas.length > 1))) continue;
     if (tipo === "sin_compensar" && r.errores[0].notas[2] === n - 1) continue;                    // junto a la barra final no cabe lo que dicen las flechas
     if (suyo === "m" && tipo === "final" && notas.at(-1).g !== 4) continue;
     const hallada = montar(tono, compases, notas, r, regla);
@@ -211,7 +213,7 @@ export function explicarMelodia(e) {
         : `El 7.º grado (${sin(sensible)}) sube medio tono, a ${con(sensible)}: es la sensible y va a la tónica.`; }
     case "saltos": { const s = e.grandes[0]; return `Salta ${una(e, s, s + 1)} hacia ${sube(s, s + 1) ? "arriba" : "abajo"} (${di(s)}–${di(s + 1)}) y lo compensa: enseguida ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.`; }
     case "extremas": { if (!e.resueltos.length) return "Ninguna subida ni bajada tiene los extremos disonantes."; const [a, b, c] = e.resueltos[0];
-      return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${sube(b, c) ? "sube" : "baja"} a ${di(c)}.`; }
+      return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${c > b + 1 ? `acaba ${sube(b, c) ? "subiendo" : "bajando"} a ${di(c)}, después del ${di(b + 1)}` : `${sube(b, c) ? "sube" : "baja"} a ${di(c)}`}.`; }
   }
   return "Cumple todas las reglas de la melodía.";
 }
