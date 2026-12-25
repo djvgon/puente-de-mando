@@ -1,0 +1,212 @@
+// Las reglas M: la melodía. Escribe melodías breves que las cumplen, o que incumplen una sola, y lo explica.
+// De la Pauta de corrección de Diego quedan fuera la dirección (MG1b) y la variedad (MG1c), que no tienen una respuesta segura.
+import { nota as notaDe } from "./acordes.js";
+import { alguno, TONALIDADES } from "./enlaces.js";
+
+export const TIPOS_M = {
+  correcto: { respuesta: null },
+  final: { respuesta: "No acaba en la tónica ni en su tercera.", titulo: "No acaba en la tónica ni en su tercera" },
+  cima: { respuesta: "No tiene un punto culminante claro.", titulo: "No tiene un punto culminante claro" },
+  sin_alterar: { respuesta: "Falta alterar la sensible.", titulo: "Falta alterar la sensible" },
+  segunda_aumentada: { respuesta: "Hay una segunda aumentada.", titulo: "Hay una segunda aumentada" },
+  salto_grande: { respuesta: "Hay un salto demasiado grande.", titulo: "Hay un salto demasiado grande" },
+  sin_compensar: { respuesta: "Un salto no se compensa.", titulo: "Un salto no se compensa" },
+  extremos: { respuesta: "Los extremos forman una disonancia.", titulo: "Los extremos forman una disonancia" },
+};
+export const REGLAS_M = {
+  reposo: { titulo: "El final", codigo: "MG1d", tipos: ["final"],
+    regla: "La melodía acaba en la tónica o en la tercera de la tónica. En otra nota se queda en el aire.",
+    aviso: "Aquí solo puede fallar la última nota. ¿Es la tónica o su tercera?" },
+  culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"],
+    regla: "La nota más aguda es la cima de la frase. Si vuelves a ella una y otra vez, ya no hay cima.",
+    aviso: "Aquí solo puede fallar el punto culminante. Busca la nota más aguda: ¿cuántas veces sale?" },
+  menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"],
+    regla: "La sensible se altera cuando forma parte de la dominante. Y si la melodía sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
+    aviso: "Aquí solo pueden fallar las alteraciones. Mira el compás de la dominante: ¿están bien el sexto y el séptimo grado?" },
+  saltos: { titulo: "Los saltos", codigo: "MP2", tipos: ["salto_grande", "sin_compensar"],
+    regla: "Los saltos, como mucho de sexta; la octava también vale. Después de un salto mayor que una tercera, la melodía vuelve en sentido contrario, mejor por grado conjunto.",
+    aviso: "Aquí solo pueden fallar los saltos. ¿Hay alguno mayor que una sexta? ¿Se compensan los que pasan de una tercera?" },
+  extremas: { titulo: "Los extremos melódicos", codigo: "MP3", tipos: ["extremos"],
+    regla: "Mira cada tramo en el que la melodía sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva.",
+    aviso: "Aquí solo pueden fallar los extremos. Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
+};
+const RITMOS = ["1111", "1111", "211", "112", "22"];
+const abs = Math.abs;
+
+// En menor, los grados sexto y séptimo pueden ir alterados.
+const alterables = new Map(TONALIDADES.filter((t) => t.modo === "m").map((t) => {
+  const seis = t.grados[5], siete = t.grados[6], arriba = (g) => ({ ...g, clase: (g.clase + 1) % 12, alteracion: g.alteracion + 1, alterada: true });
+  return [t, { grados: [...t.grados.slice(0, 7), arriba(seis), arriba(siete)] }];
+}));
+const escala = (tono) => alterables.get(tono) ?? tono;
+const grado = (tono, midi) => { const i = escala(tono).grados.findIndex((g) => g.clase === midi % 12); return { g: i < 7 ? i : i - 2, alterada: i > 6 }; };
+const nota = (tono, midi) => ({ ...notaDe(escala(tono), midi), ...grado(tono, midi) });
+
+const NOMBRES = ["", "segunda", "tercera", "cuarta", "quinta", "sexta", "séptima", "octava"], JUSTAS = [[0], [1, 2], [3, 4], [5], [7], [8, 9], [10, 11], [12]];
+// Lo que hay entre dos notas: cuántos grados, y si forman tritono o algún otro intervalo raro.
+function intervalo(a, b) {
+  const p = abs(b.paso - a.paso), s = abs(b.midi - a.midi), tritono = s === 6;
+  return { p, tritono, raro: p > 7 || !(JUSTAS[p].includes(s) || tritono), nombre: tritono ? (p === 3 ? "cuarta aumentada" : "quinta disminuida") : NOMBRES[p] };
+}
+
+// Todo lo que incumple una melodía. `dudoso`: algo que se podría discutir, y que no debe salir en una pregunta.
+// `compases`: las duraciones de cada compás («1111», «211»…). En menor, el penúltimo compás es la dominante.
+export function analizarM(tono, compases, notas) {
+  const errores = [], n = notas.length, menor = tono.modo === "m", va = notas.slice(1).map((x, i) => Math.sign(x.paso - notas[i].paso)), saltos = notas.slice(1).map((x, i) => intervalo(notas[i], x));
+  const donde = compases.flatMap((c, i) => [...c].map(() => i)), dominante = (i) => menor && donde[i] === compases.length - 2;
+  let dudoso = va.includes(0);
+
+  // MG1d y MG1a
+  if (![0, 2].includes(notas[n - 1].g)) errores.push({ tipo: "final", notas: [n - 1] });
+  const alto = Math.max(...notas.map((x) => x.midi)), cimas = notas.flatMap((x, i) => (x.midi === alto ? [i] : []));
+  if (cimas.length > 2) errores.push({ tipo: "cima", notas: cimas });
+  else if (cimas.length === 2 || cimas[0] === 0 || cimas[0] === n - 1) dudoso = true;
+
+  // MP1. Fuera de la dominante, el séptimo grado sin alterar solo pasa si va bajando por grados.
+  const alteradas = [];
+  if (menor) notas.forEach((x, i) => {
+    const sig = notas[i + 1], ant = notas[i - 1];
+    if (x.alterada) alteradas.push(i);
+    if (x.g === 6 && dominante(i) && !x.alterada) { if (ant.g === 5 || sig.g === 5) dudoso = true; errores.push({ tipo: "sin_alterar", notas: [i] }); }
+    if (x.g === 6 && !dominante(i) && (x.alterada || !(ant?.g === 0 && va[i - 1] < 0 && sig?.g === 5 && va[i] < 0))) dudoso = true;
+    if (x.g === 6 && dominante(i) && sig.g !== 0) dudoso = true;                                 // la sensible sube a la tónica
+    if (x.g === 5 && x.alterada && !(sig?.g === 6 && sig.alterada && va[i] > 0)) dudoso = true;
+    if (x.g === 5 && !x.alterada && sig?.g === 6 && sig.alterada) { if (va[i] > 0 && saltos[i].p === 1 && dominante(i)) errores.push({ tipo: "segunda_aumentada", notas: [i, i + 1] }); else dudoso = true; }
+  });
+
+  // MP2
+  const grandes = [];
+  saltos.forEach((s, i) => {
+    if ((s.raro && !(s.p === 1 && errores.some((e) => e.tipo === "segunda_aumentada" && e.notas[0] === i))) || (s.tritono && s.p > 2)) dudoso = true;
+    if (s.p < 3) return;
+    grandes.push(i);
+    if (s.p === 6) errores.push({ tipo: "salto_grande", notas: [i, i + 1] });
+    if (i === n - 2) dudoso = true;
+    else if (va[i + 1] === va[i]) errores.push({ tipo: "sin_compensar", notas: [i, i + 1, i + 2] });
+    else if (saltos[i + 1].p > 1) dudoso = true;                        // vuelve, pero también de salto
+  });
+
+  // MP2c y MP3a. Los tramos en una sola dirección, de tres notas o más.
+  const resueltos = [], tramos = [];
+  for (let de = 0; de < n - 1;) {
+    let a = de + 1;
+    while (a < n - 1 && va[a] === va[de]) a++;
+    if (a - de > 1) {
+      const s = intervalo(notas[de], notas[a]), disonante = s.p === 6 || s.tritono;
+      tramos.push([de, a]);
+      if (s.raro) dudoso = true;
+      else if (disonante) {
+        const vuelve = a < n - 1 && saltos[a].p === 1;
+        if (a === n - 1 || (vuelve && s.tritono && s.p === 3)) dudoso = true;      // la cuarta aumentada se abre: volver no la resuelve
+        else if (vuelve) resueltos.push([de, a, a + 1]);
+        else errores.push({ tipo: "extremos", notas: [de, a] });
+      }
+    }
+    de = a;
+  }
+  return { errores, dudoso, cima: cimas[0], alteradas, grandes, resueltos, tramos };
+}
+
+// Que además se pueda cantar: sin dar vueltas a lo mismo, dentro de los acordes si los lleva y con un final por grado conjunto.
+function musical(tono, compases, notas, tipo) {
+  const n = notas.length, p = notas.map((x) => x.paso);
+  if (abs(p[n - 1] - p[n - 2]) !== 1 || new Set(p).size < 5) return false;
+  if (tipo !== "cima" && p.some((x, i) => i > 2 && x === p[i - 2] && p[i - 1] === p[i - 3])) return false;
+  if (tono.modo === "M") return notas.every((x, i) => x.g !== 6 || i === n - 1 || notas[i + 1].g === 0 || (notas[i + 1].g === 5 && p[i + 1] < p[i]) || tipo === "extremos");
+  const donde = compases.flatMap((c, i) => [...c].map(() => i));
+  return notas.every((x, i) => {
+    const suyas = donde[i] === compases.length - 2 ? [4, 6, 1] : [0, 2, 4];
+    if (suyas.includes(x.g)) return true;
+    const primera = !i || donde[i] !== donde[i - 1];                    // una nota de paso o un floreo, y nunca al empezar el compás
+    return !primera && i < n - 1 && abs(p[i] - p[i - 1]) === 1 && abs(p[i + 1] - p[i]) === 1;
+  });
+}
+
+const montar = (tono, compases, notas, r, foco = null) => ({ familia: "M", id: `M·${tono.id}·${compases.join("-")}·${notas.map((x) => x.midi).join("-")}`, tono, compases, notas,
+  acordes: null, cifras: tono.modo === "m" ? compases.map((_, i) => (i === compases.length - 2 ? { grado: "V", cifra: "♯" } : { grado: "I", cifra: "" })) : [],
+  tipo: r.errores[0]?.tipo ?? "correcto", voces: [], marcadas: r.errores[0]?.notas ?? [], cima: r.cima, alteradas: r.alteradas, grandes: r.grandes, resueltos: r.resueltos, tramos: r.tramos, foco });
+
+const reglaDeTipo = (tipo) => Object.keys(REGLAS_M).find((c) => REGLAS_M[c].tipos.includes(tipo));
+// ¿Enseña algo de su regla una melodía correcta?
+const sirve = { reposo: () => true, culminante: () => true, menor: (r) => r.alteradas.length > 0, saltos: (r) => r.grandes.length > 0, extremas: (r) => r.tramos.length > 0 };
+const PASOS = [1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5], CON_SALTOS = [1, 1, 1, 1, 2, 3, 4, 5, 6, 7];
+
+// Una melodía al azar del tipo pedido. `modo`: "M" o "m"; las alteraciones, siempre en menor.
+export function generarMelodia({ tipo, foco = null, modo = null, vistos = new Set(), azar = Math.random }) {
+  const regla = tipo === "correcto" ? foco ?? alguno(Object.keys(REGLAS_M), azar) : reglaDeTipo(tipo), suyo = regla === "menor" ? "m" : modo ?? "M", lista = TONALIDADES.filter((t) => t.modo === suyo);
+  const resuelta = regla === "extremas" && azar() < 0.5, conSexto = azar() < 0.5, haciaSensible = tipo === "segunda_aumentada" || (tipo === "correcto" && regla === "menor" && conSexto);                    // de las correctas, la mitad con una disonancia que sí se resuelve
+  const tope = suyo === "m" && regla !== "menor" ? 15000 : 60000;           // en menor, de alguna hay muy pocas: no merece la pena seguir buscando
+  for (let vez = 0; vez < tope; vez++) {
+    const tono = alguno(lista, azar), sexta = escala(tono).grados, compases = [...Array.from({ length: suyo === "m" || azar() < 0.6 ? 2 : 3 }, () => alguno(RITMOS, azar)), "4"], n = compases.join("").length;
+    if (n < 7 || n > 10) continue;
+    const donde = compases.flatMap((c, i) => [...c].map(() => i)), base = tono.grados[0].letra, pasos = [21 + base + alguno([0, 2, 4], azar) - (base > 4 ? 7 : 0)];
+    let sentido = azar() < 0.6 ? 1 : -1;
+    while (pasos.length < n) {
+      const i = pasos.length, previo = (pasos.at(-1) - base + 70) % 7;
+      // Para que salga el paso del quinto grado a la sensible, dentro de la dominante, se le empuja un poco.
+      if (haciaSensible && donde[i] === compases.length - 2 && donde[i - 1] === donde[i] && (previo === 5 || (previo === 4 && azar() < 0.8))) { sentido = 1; pasos.push(pasos.at(-1) + 1); continue; }
+      if (azar() < 0.35) sentido = -sentido;
+      const antes = pasos.length > 1 ? pasos.at(-1) - pasos.at(-2) : 0, cuanto = alguno(regla === "saltos" ? CON_SALTOS : PASOS, azar);
+      if (abs(antes) > 2) { sentido = -Math.sign(antes); if (tipo === "sin_compensar" && azar() < 0.5) sentido = -sentido; pasos.push(pasos.at(-1) + sentido); } else pasos.push(pasos.at(-1) + sentido * cuanto);
+      if (pasos.at(-1) < 22 || pasos.at(-1) > 32) break;
+    }
+    if (pasos.length < n || pasos.at(-1) < 22 || pasos.at(-1) > 32) continue;
+    const g = pasos.map((p) => (p - base + 70) % 7), midis = pasos.map((p, i) => {
+      const enV = suyo === "m" && donde[i] === compases.length - 2;
+      const alto = (enV && g[i] === 6 && tipo !== "sin_alterar") || (enV && g[i] === 5 && g[i + 1] === 6 && pasos[i + 1] > p && tipo !== "segunda_aumentada");
+      const x = alto ? sexta[g[i] + 2] : tono.grados[g[i]];
+      return Math.floor((p + 14) / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][x.letra] + x.alteracion;
+    });
+    const notas = midis.map((m) => nota(tono, m)), r = analizarM(tono, compases, notas);
+    if (r.dudoso || r.errores.length > 1 || (r.errores[0]?.tipo ?? "correcto") !== tipo || !musical(tono, compases, notas, tipo)) continue;
+    if (tipo === "correcto" && (!sirve[regla](r) || (vez < tope / 2 && regla === "extremas" && resuelta !== r.resueltos.length > 0) || (vez < tope / 2 && regla === "menor" && conSexto !== r.alteradas.length > 1))) continue;
+    if (suyo === "m" && tipo === "final" && notas.at(-1).g !== 4) continue;
+    const hallada = montar(tono, compases, notas, r, regla);
+    if (!vistos.has(hallada.id)) return hallada;
+  }
+  return null;
+}
+
+export function reconstruirMelodia(id) {
+  const [, nombre, ritmo, alturas] = id.split("·"), tono = TONALIDADES.find((t) => t.id === nombre), compases = ritmo.split("-"), notas = alturas.split("-").map((m) => nota(tono, Number(m))), r = analizarM(tono, compases, notas);
+  return montar(tono, compases, notas, r, reglaDeTipo(r.errores[0]?.tipo) ?? null);
+}
+
+// ---------- Lo que dice el globo ----------
+const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
+export const nombreEntre = (e, i, j) => intervalo(e.notas[i], e.notas[j]).nombre;
+const una = (e, i, j) => `una ${nombreEntre(e, i, j)}`;
+
+export function explicarMelodia(e) {
+  const { notas, tono } = e, di = (i) => notas[i].sinOctava, [i, j] = e.marcadas, sube = (a, b) => notas[b].paso > notas[a].paso, delGrado = (g) => notaDe(tono, 60 + tono.grados[g].clase).sinOctava;
+  switch (e.tipo) {
+    case "final": return `Acaba en ${di(i)}. Debía acabar en ${delGrado(0)}, que es la tónica, o en ${delGrado(2)}, su tercera.`;
+    case "cima": return `La nota más aguda (${di(i)}) sale ${{ 3: "tres", 4: "cuatro", 5: "cinco" }[e.marcadas.length]} veces, así que ninguna destaca.`;
+    case "sin_alterar": return `Está en la dominante, y ahí el ${di(i)} es la sensible: tiene que ser ${masAlta(tono, notas[i])}.`;
+    case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como sube a la sensible, tiene que ser ${masAlta(tono, notas[i])}.`;
+    case "salto_grande": return `De ${di(i)} a ${di(j)} hay una séptima. Los saltos, como mucho de sexta; la octava también vale.`;
+    case "sin_compensar": return `Salta ${una(e, i, j)}, de ${di(i)} a ${di(j)}, y sigue ${sube(i, j) ? "subiendo" : "bajando"}. Lo correcto era ${sube(i, j) ? "bajar" : "subir"} después, mejor por grado conjunto.`;
+    case "extremos": return `${sube(i, j) ? "Sube" : "Baja"} de ${di(i)} a ${di(j)}: entre los extremos hay ${una(e, i, j)}, y no se resuelve.`;
+  }
+  const fin = notas.at(-1);
+  switch (e.foco) {
+    case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera de la tónica" : "la tónica"}.`;
+    case "culminante": return `La nota más aguda (${di(e.cima)}) sale una sola vez.`;
+    case "menor": { const sexta = e.alteradas.find((x) => notas[x].g === 5), sensible = e.alteradas.find((x) => notas[x].g === 6);
+      return sexta === undefined ? `El ${di(sensible)} es la sensible, y está alterado.` : `El ${di(sensible)} es la sensible, y está alterado. El ${di(sexta)}${notas[sexta].alteracion ? "" : " natural"} también, para no hacer una segunda aumentada.`; }
+    case "saltos": { const s = e.grandes[0]; return `Salta ${una(e, s, s + 1)}, de ${di(s)} a ${di(s + 1)}, y luego ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.`; }
+    case "extremas": { if (!e.resueltos.length) return "Ninguna subida ni bajada tiene los extremos disonantes."; const [a, b, c] = e.resueltos[0];
+      return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${sube(b, c) ? "sube" : "baja"} a ${di(c)}.`; }
+  }
+  return "Cumple todas las reglas de la melodía.";
+}
+const masAlta = (tono, x) => nota(tono, x.midi + 1).sinOctava + (nota(tono, x.midi + 1).alteracion ? "" : " natural");
+
+// En una melodía correcta, lo que hay que mirar para ver que no está el error marcado.
+export const enfocarMelodia = (e, marcada) => { const c = reglaDeTipo(marcada); return e.tipo === "correcto" && c ? { ...e, foco: sirve[c](e) ? c : null } : e; };
+export function descartarMelodia(e, marcada) {
+  const c = reglaDeTipo(marcada);
+  if (sirve[c](e)) return explicarMelodia({ ...e, foco: c });
+  if (c === "menor") return e.tono.modo === "M" ? "Está en modo mayor: no hay nada que alterar." : "Aquí no aparece la sensible.";
+  return c === "saltos" ? "No hay ningún salto mayor que una tercera." : "Ninguna subida ni bajada tiene los extremos disonantes.";
+}

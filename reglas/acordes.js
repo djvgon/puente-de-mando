@@ -68,16 +68,16 @@ export const SIN_ERROR = [
   "De eso nada, Inmaculada: este acorde no esconde ninguna trastada.",
   "Qué pillín, Valentín: este acorde está bien de principio a fin.",
 ];
-// Un ripio distinto en cada pregunta: salen todos, barajados, antes de repetir ninguno. En los enlaces dicen «enlace».
+// Un ripio distinto en cada pregunta: salen todos, barajados, antes de repetir ninguno. `cosa`: de qué hablan (acorde, enlace o fragmento).
 export function crearRipios() {
   let quedan = [], ultimo;
-  return (enlace = false) => {
+  return (cosa = "acorde") => {
     if (!quedan.length) {
       quedan = SIN_ERROR.map((r) => [Math.random(), r]).sort(([a], [b]) => a - b).map(([, r]) => r);
       if (quedan.at(-1) === ultimo) quedan.unshift(quedan.pop());
     }
     ultimo = quedan.pop();
-    return enlace ? ultimo.replaceAll("acorde", "enlace") : ultimo;
+    return ultimo.replaceAll("acorde", cosa).replace("cada voz", cosa === "fragmento" ? "cada nota" : "cada voz");
   };
 }
 

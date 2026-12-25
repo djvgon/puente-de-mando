@@ -43,9 +43,9 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 /* Las zonas de la tesitura */
 .extrema { color: #c62318; } .practicable { color: #1b7f43; } .central { color: #1d57c9; } .partitura .fuera { color: var(--marca); }
 .partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada) .rotulo { font-weight: 600; }
-.papel:has(.grado) button { bottom: auto; top: .4rem; }
+.papel:not(.ancho):has(.grado) button { bottom: auto; top: .4rem; }
 /* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
-.papel.ancho .partitura { max-width: none; }
+.papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; }
 .papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }
 .superada { color: var(--bien); }
 .zonas { list-style: none; padding: 0; margin-top: .4rem; font-size: .9rem; }
@@ -95,7 +95,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .volver { margin-bottom: .8rem; } .volver a { color: var(--marca); }
 .presentacion { display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.25rem; }
 .presentacion:not(.guarida) { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
-.presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion .monstruo { width: 11rem; }
+.presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion > .ejemplo:has(.melodia) { flex-basis: 20rem; } .presentacion .monstruo { width: 11rem; }
 .presentacion > div { display: grid; gap: .7rem; justify-items: start; max-width: 34rem; } .marca { color: var(--suave); }
 a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
 .fichas { margin-top: .9rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }

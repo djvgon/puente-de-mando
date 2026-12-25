@@ -1,7 +1,7 @@
 // El acorde, con un sonido sencillo hecho en el navegador.
 let contexto;
-// `despues`: segundos de espera, para el segundo acorde de un enlace.
-export async function tocar(midi, despues = 0) {
+// `despues`: segundos de espera, para el segundo acorde de un enlace o las notas de una melodía. `largo`: lo que dura, si no es un acorde.
+export async function tocar(midi, despues = 0, largo = 2.6) {
   contexto ??= new (window.AudioContext ?? window.webkitAudioContext)();
   await contexto.resume();
   const cuando = contexto.currentTime + 0.05 + despues, salida = contexto.createDynamicsCompressor();
@@ -9,7 +9,7 @@ export async function tocar(midi, despues = 0) {
   for (const m of midi) {
     const hz = 440 * 2 ** ((m - 69) / 12);
     [1, 0.45, 0.22, 0.1, 0.05].forEach((fuerza, i) => {
-      const o = contexto.createOscillator(), g = contexto.createGain(), dura = 2.6 / (1 + i * 0.5);
+      const o = contexto.createOscillator(), g = contexto.createGain(), dura = largo / (1 + i * 0.5);
       o.frequency.value = hz * (i + 1);
       g.gain.setValueAtTime(0, cuando);
       g.gain.linearRampToValueAtTime(fuerza * 0.16, cuando + 0.012);

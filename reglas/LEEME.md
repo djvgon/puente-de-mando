@@ -9,7 +9,8 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 |---|---|
 | `acordes.js` | Las reglas: genera los acordes, dice qué regla rompe cada uno y redacta la explicación |
 | `enlaces.js` | Lo mismo con los enlaces de dos acordes: quintas y octavas, seguidas y directas |
-| `enlaces-xs.js` | Las XS: nota común, voces que se mueven poco, bajo en movimiento contrario y notas tendenciales |
+| `enlaces-xs.js` | Las XS: nota común, movimientos pequeños, movimiento contrario con el bajo y notas tendenciales |
+| `melodia.js` · `dibujo-melodia.js` | Las M: final, punto culminante, alteraciones en menor, saltos y extremos · cómo se dibujan |
 | `catalogo.js` | Qué se puede practicar: las reglas, sus prácticas y a qué regla cuenta cada error |
 | `practica.js` | Qué acorde sale después |
 | `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |
@@ -20,13 +21,15 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
-  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#contrario`, `#tendenciales`, `#jefe-xs`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
+  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#contrario`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
 - **Candados**: se abren con un 9 (14 de 15). Con todos los de un grupo abiertos se puede ir a por su monstruo, que lo mezcla todo: 18 de 20.
 - **Enlaces**: como mucho una pareja de voces en falta y, si la hay, ninguna otra que lo parezca, aunque se admita. La mitad de los correctos llevan algo que parece un error y que la
   pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
 - **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
   bajo, la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
 - **Resolución indirecta**: si la sensible no sube pero otra voz da la tónica a esa misma altura, está bien; en otra octava, es un error.
+- **Melodías (M)**: en modo mayor sin acordes; en menor, tres compases cifrados I–V–I, porque la sensible solo se altera si es de la dominante. Fuera quedan la dirección
+  (MG1b) y la variedad (MG1c), que no tienen una respuesta segura. Lo discutible no sale: la cima dos veces, volver de un salto con otro salto, una cuarta aumentada seguida de un grado conjunto.
 - **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien
   las dos cosas. En «distancia», a prueba solo en el ejemplo (`senalar` en `cuestionarios.js`).
 - **Grupos**: cada uno acaba en su monstruo, y vencerlo abre el siguiente (`GRUPOS` en `catalogo.js`). Por un enlace o un QR se entra en cualquiera.

@@ -41,7 +41,7 @@ $("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null]
 function avanzar(vencer) {
   const claves = Object.keys(GRUPOS), marcas = app.datos.marcas, va = claves.findIndex((f) => !(marcas[GRUPOS[f].jefe]?.mejor >= 18)), hasta = claves.slice(0, va < 0 ? claves.length : va + 1);
   const nuevas = Object.fromEntries(hasta.flatMap((f, i) => [...GRUPOS[f].candados.map((id) => [id, { mejor: 14, total: 15 }]), ...(vencer || i < hasta.length - 1 || va < 0 ? [[GRUPOS[f].jefe, { mejor: 18, total: 20 }]] : [])]));
-  irA({ respuestas: historial(TODOS.map((c, i) => (hasta.includes(CONCEPTOS[c].familia) ? [10, 9, 9, 8, 10, 10, 9, 10, 9, 8, 9, 10][i] : null)), 0.1), marcas: nuevas, fichas: FICHAS });
+  irA({ respuestas: historial(TODOS.map((c, i) => (hasta.includes(CONCEPTOS[c].familia) ? [10, 9, 9, 8, 10, 10, 9, 10, 9, 8, 9, 10, 10, 9, 8, 9, 10][i] : null)), 0.1), marcas: nuevas, fichas: FICHAS });
 }
 $("seis").onclick = () => avanzar(false);
 $("vencido").onclick = () => avanzar(true);

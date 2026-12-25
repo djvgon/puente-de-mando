@@ -42,10 +42,10 @@ function acordeDePiano(notas, x0, { clase = {}, tocables = false }) {
 }
 
 // El cifrado, debajo de cada acorde: el grado y, a su derecha, las cifras una sobre otra.
-function cifrado({ grado, cifra }, x) {
-  const xc = x + { I: 11, II: 20, III: 29, IV: 26, V: 17, VI: 26, VII: 35 }[grado], c = (t, yy) => `<text class="cifra" x="${xc}" y="${yy}">${t}</text>`;
-  const cifras = { "7+": c("7", 304) + c("+", 317), "65d": c("6", 304) + c("5", 319) + linea(xc - 2, 317, xc + 11, 310, 1.1), 64: c("6", 304) + c("4", 319) }[cifra] ?? (cifra && c(cifra, 306));
-  return `<text class="grado" x="${x}" y="316">${grado}</text>${cifras}`;
+export function cifrado({ grado, cifra }, x, suelo = 316) {
+  const xc = x + { I: 11, II: 20, III: 29, IV: 26, V: 17, VI: 26, VII: 35 }[grado], c = (t, yy) => `<text class="cifra" x="${xc}" y="${yy + suelo - 316}">${t}</text>`;
+  const cifras = { "7+": c("7", 304) + c("+", 317), "65d": c("6", 304) + c("5", 319) + linea(xc - 2, suelo + 1, xc + 11, suelo - 6, 1.1), 64: c("6", 304) + c("4", 319) }[cifra] ?? (cifra && c(cifra, 306));
+  return `<text class="grado" x="${x}" y="${suelo}">${grado}</text>${cifras}`;
 }
 const DONDE = [", primer acorde", ", segundo acorde"];
 const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };

@@ -156,6 +156,18 @@ test("sin conexión se sigue practicando, y al volver llega todo", async () => {
   assert.equal(fotosDe(ALBA).length, antes + 15);
 });
 
+test("las melodías también se guardan, y el registro las reparte igual que la página", async () => {
+  const correo = "clase.emma@example.com", p = await abrir({ donde: "reglas/#menor" });
+  await entrar(p, correo);
+  await p.click('[data-empezar="menor"]');
+  const tipos = ["correcto", "final", "cima", "sin_alterar", "segunda_aumentada", "salto_grande", "sin_compensar", "extremos"];
+  await vuelta(p, 15, (i) => tipos[i % 8]); await alDia(p);
+  assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
+  const fotos = fotosDe(correo).slice(-15); for (const f of fotos) assert.match(f.datos.acorde, /^M·(La|Mi|Re|Sol)m·/); assert.equal(new Set(fotos.map((f) => f.datos.marcada)).size, 8);
+  const suyas = json(`select json_agg(json_build_array(datos, privado.concepto_de(datos))) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and tipo = 'foto'`);
+  for (const [datos, concepto] of suyas) assert.equal(concepto, reglaDe(datos) ?? "correcto");
+});
+
 test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los seis candados despiertan al monstruo", async () => {
   hecha(BRUNO, "incompleto", quince("incompleto"), "9 days");
   let p = await abrir();

@@ -2,6 +2,7 @@
 import { banco, ERRORES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, familiaDe } from "./catalogo.js";
 import { generarEnlaceXS } from "./enlaces-xs.js";
+import { generarMelodia } from "./melodia.js";
 import { EXCEPCIONES, generarEnlace, TEXTURAS } from "./enlaces.js";
 import { acertada, crearMemoria } from "./repaso.js";
 
@@ -41,6 +42,11 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     return alguno(deVoces.filter((a) => a.triada === triada), azar);
   }
   const enlaceXSDe = (tipo) => generarEnlaceXS({ tipo, foco: tipo === "correcto" ? alguno(conceptos.filter((c) => CONCEPTOS[c].familia === "XS"), azar) : null, textura, vistos, azar });
+  // En una sola regla, melodías en modo mayor, que no llevan nada más que mirar; mezcladas, de los dos modos, para que el modo no dé pistas.
+  function melodiaDe(tipo) {
+    const suyas = conceptos.filter((c) => CONCEPTOS[c].familia === "M"), pedido = { tipo, foco: tipo === "correcto" ? alguno(suyas, azar) : null, vistos, azar };
+    return (suyas.length > 1 && azar() < 0.5 && generarMelodia({ ...pedido, modo: "m" })) || generarMelodia(pedido);
+  }
   function enlaceDe(tipo) {
     const pedido = { tipo, textura: textura ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
     const posibles = conceptos.flatMap((c) => EXCEPCIONES[c] ?? []);
@@ -59,7 +65,7 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
       veces[tipo] = (veces[tipo] ?? 0) + 1;
       anterior = tipo;
       const familia = familiaDe(tipo === "correcto" ? alguno(conceptos, azar) : tipo);
-      actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe }[familia](tipo);
+      actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe, M: melodiaDe }[familia](tipo);
       vistos.add(actual.id);
       return actual;
     },

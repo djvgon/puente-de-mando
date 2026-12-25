@@ -5,17 +5,19 @@ begin;
 insert into privado.aplicaciones values ('reglas', 'Reglas de escritura') on conflict do nothing;
 insert into privado.modos values ('reglas', 'Reglas de escritura') on conflict do nothing;
 
--- Cada foto es un acorde, o un enlace de dos: cuál era, qué regla rompía y qué se contestó. Al abrir la práctica no se sabe qué acordes van
+-- Cada foto es un acorde, un enlace de dos o una melodía: cuál era, qué regla rompía y qué se contestó. Al abrir la práctica no se sabe qué acordes van
 -- a salir (dependen de lo que se vaya fallando), así que los fragmentos son «1», «2»… y el acorde va aquí.
 insert into privado.formatos (aplicacion, tipo, version, esquema) values
 ('reglas', 'foto', 1, $${
   "type": "object", "additionalProperties": false, "required": ["acorde", "tipo", "marcada"],
   "properties": {
-    "acorde":  { "type": "string", "pattern": "^(Y|X[NS]·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}$" },
+    "acorde":  { "type": "string", "pattern": "^((Y|X[NS]·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}|M·[A-Za-z]{3,5}·[124]{1,4}(-[124]{1,4}){1,3}·[0-9]{2}(-[0-9]{2}){5,11})$" },
     "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
-                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"] },
+                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada",
+                           "final", "cima", "sin_alterar", "segunda_aumentada", "salto_grande", "sin_compensar", "extremos"] },
     "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
-                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"] },
+                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada",
+                           "final", "cima", "sin_alterar", "segunda_aumentada", "salto_grande", "sin_compensar", "extremos"] },
     "senaladas": { "type": "boolean" } } }$$),
 ('reglas', 'pasada', 1, $${
   "type": "object", "additionalProperties": false, "required": ["aciertos", "total"],
@@ -32,7 +34,10 @@ as $$
   select case x when 'quintas_seguidas' then 'seguidas' when 'octavas_seguidas' then 'seguidas'
                 when 'quinta_directa' then 'directas' when 'octava_directa' then 'directas'
                 when 'comun_perdida' then 'comunes' when 'salto' then 'cercanas' when 'bajo_directo' then 'contrario'
-                when 'sin_resolver' then 'tendenciales' when 'duplicada' then 'tendenciales' else x end
+                when 'sin_resolver' then 'tendenciales' when 'duplicada' then 'tendenciales'
+                when 'final' then 'reposo' when 'cima' then 'culminante' when 'extremos' then 'extremas'
+                when 'sin_alterar' then 'menor' when 'segunda_aumentada' then 'menor'
+                when 'salto_grande' then 'saltos' when 'sin_compensar' then 'saltos' else x end
   from (select case when p_datos ->> 'tipo' = 'correcto' and p_datos ->> 'marcada' = 'correcto' and p_datos ->> 'senaladas' = 'false' then 'tendenciales'
                     when p_datos ->> 'tipo' = 'correcto' then p_datos ->> 'marcada' else p_datos ->> 'tipo' end) c(x)
 $$;
