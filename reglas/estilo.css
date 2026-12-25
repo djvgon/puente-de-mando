@@ -38,6 +38,7 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .zonas li { color: var(--tinta); } .zonas li::before, .zonas strong { color: var(--zona); }
 .zonas .extrema { --zona: #c62318; } .zonas .practicable { --zona: #1b7f43; } .zonas .central { --zona: #1d57c9; }
 .zonas .extrema { --grueso: 3px; } .zonas .practicable { --grueso: 7px; } .zonas .central { --grueso: 12px; }
+.zonas.breve { display: flex; flex-wrap: wrap; gap: .1rem 1rem; } .zonas.breve li { padding-left: 1.4rem; }
 .tesituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .5rem 1.5rem; margin-top: .75rem; }
 .tesituras figure { margin: 0; } .tesituras figcaption { font-weight: 600; }
 
@@ -75,7 +76,6 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .globo.mal { --color-globo: var(--mal); --fondo-globo: var(--mal-suave); }
 .globo h3 { color: var(--color-globo); font-size: 1.15rem; line-height: 1.25; }
 .globo p { margin-top: .5rem; }
-.globo .fuente { font-size: .9rem; color: var(--suave); }
 .globo button { margin-top: .9rem; width: 100%; }
 /* El platillo de la nota alienígena */
 .respuestas button:has(.platillo) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: 0; }

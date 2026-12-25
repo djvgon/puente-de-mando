@@ -29,22 +29,22 @@ export const TRIADAS = [
 // Los siete tipos, en el orden de las respuestas. No se barajan nunca (decisión de Diego).
 export const TIPOS = {
   correcto: { respuesta: null },
-  incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1", donde: "Tema 4, p. 30",
+  incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1",
     regla: "El acorde lleva fundamental, tercera y quinta. La quinta puede omitirse; la tercera, no.",
     aviso: "Aquí solo puede faltar una nota del acorde. Comprueba si están la fundamental y la tercera." },
-  alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1", donde: "Tema 4, p. 30",
+  alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1",
     regla: "Todas las notas pertenecen al acorde: ninguna es ajena a su fundamental, su tercera y su quinta.",
     aviso: "Aquí solo puede haber una nota que no pertenezca al acorde. Di primero cuáles son sus tres notas: el bajo lleva la fundamental." },
-  tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2", donde: "Tema 4, p. 30",
+  tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
     regla: "Cada voz se queda dentro de su tesitura. Tocar el extremo es correcto; rebasarlo, no.",
     aviso: "Aquí solo puede haber una voz fuera de su tesitura: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3." },
-  distancia: { respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3", donde: "Tema 4, p. 30",
+  distancia: { respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
     regla: "Entre soprano y contralto, y entre contralto y tenor, no hay más de una octava. Entre tenor y bajo, no más de dos.",
     aviso: "Aquí solo puede haber demasiada distancia entre dos voces contiguas. Entre tenor y bajo se admiten hasta dos octavas; entre las demás, una." },
-  cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a", donde: "Tema 4, p. 32",
+  cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
     regla: "Ninguna voz está por debajo de la que debería tener debajo. Las plicas dicen qué voz es cada una.",
     aviso: "Aquí solo puede haber un cruzamiento. Fíjate en las plicas: hacia arriba, soprano y tenor; hacia abajo, contralto y bajo." },
-  unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5", donde: "Tema 4, p. 32",
+  unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",
     regla: "Dos voces no comparten la misma nota: al hacerlo se pierde una voz. Es siempre la última opción.",
     aviso: "Aquí solo puede haber dos voces en la misma nota. En un pentagrama se ve como una nota con dos plicas; entre pentagramas, como la misma nota escrita en los dos." },
 };
@@ -132,32 +132,30 @@ export function banco() {
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const intervalo = (ac, v) => `${Math.abs(ac.notas[v].paso - ac.notas[v + 1].paso) + 1}ª`;
 const tresNotas = (ac) => [0, 2, 4].map((g) => { const x = ac.triada.grados[g]; return LETRAS[x.letra] + { "-1": "♭", 0: "", 1: "♯" }[x.alteracion]; });
-const tiene = (ac, g) => ac.midi.some((x) => grado(ac.triada, x) === g);
 
-// Qué le pasa al acorde, con la voz y la nota por su nombre. Redacción tomada de las 32 explicaciones aprobadas por Diego.
+// Lo que dice el globo: una frase y al grano, con la voz y la nota por su nombre (Diego: si es largo, no se lee).
 export function explicar(ac) {
-  const [v, w] = ac.voces, n = ac.notas, tres = tresNotas(ac), acorde = `${ac.triada.nombre} es ${tres.join("–")}`;
+  const [v, w] = ac.voces, n = ac.notas, tres = tresNotas(ac), nombre = ac.triada.nombre;
   switch (ac.tipo) {
-    case "correcto": if (ac.sinQuinta) return `Es ${ac.triada.nombre} (${tres.join("–")}) sin la quinta, el ${tres[2]}. La quinta puede omitirse sin que el acorde se resienta: están la fundamental y la tercera, y no hay nada más que corregir.`;
-      return `Es ${ac.triada.nombre} (${tres.join("–")}), con las cuatro voces en su tesitura, las distancias correctas y sin cruces ni unísonos.`;
-    case "incompleto": return `Falta la tercera del acorde. ${acorde}, y el ${tres[1]} no aparece en ninguna voz.`;
-    case "alienigena": return `${mayuscula(LA_VOZ[v])} tiene ${n[v].nombre}, que no pertenece al acorde: ${acorde}.`;
-    case "tesitura": return `${mayuscula(LA_VOZ[v])} está en ${n[v].nombre}, fuera de su tesitura (${TEXTO_TESITURA[v]}).`;
-    case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay una ${intervalo(ac, v)}. ${v === 2 ? "Entre tenor y bajo no se pasa de dos octavas." : "Entre esas dos voces no se pasa de la octava."}`;
+    case "correcto": return ac.sinQuinta ? `Es ${nombre} sin la quinta (${tres[2]}), que puede omitirse.` : `Es ${nombre}: ${tres.join("–")}.`;
+    case "incompleto": return `A ${nombre} le falta la tercera: ${tres[1]}.`;
+    case "alienigena": return `${mayuscula(LA_VOZ[v])} tiene ${n[v].sinOctava}, y ${nombre} es ${tres.join("–")}.`;
+    case "tesitura": return `${mayuscula(LA_VOZ[v])} está en ${n[v].nombre} y ${ac.midi[v] > TESITURA[v][1] ? "no debe subir de" : "no debe bajar de"} ${TEXTO_TESITURA[v].split("–")[ac.midi[v] > TESITURA[v][1] ? 1 : 0]}.`;
+    case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay una ${intervalo(ac, v)}. El máximo ${v === 2 ? "son dos octavas" : "es una octava"}.`;
     case "cruce": return `${mayuscula(LA_VOZ[v])} (${n[v].nombre}) está por debajo ${w === 0 ? "de la" : "del"} ${VOCES[w]} (${n[w].nombre}).`;
-    case "unisono": return `${mayuscula(LA_VOZ[v])} y ${LA_VOZ[w]} están en la misma nota, ${n[v].nombre}: se oyen tres voces en lugar de cuatro.`;
+    case "unisono": return `${mayuscula(LA_VOZ[v])} y ${LA_VOZ[w]} están en la misma nota: ${n[v].nombre}.`;
   }
 }
 
-// Por qué no vale la respuesta que ha marcado.
+// Cuando el acorde está bien y se ha marcado un error: por qué ese error no está.
 export function descartar(ac, marcada) {
+  const tres = tresNotas(ac);
   switch (marcada) {
-    case "correcto": return "";
-    case "incompleto": return tiene(ac, 4) ? `No falta ninguna nota: están ${tresNotas(ac).join(", ").replace(/, ([^,]*)$/, " y $1")}.` : `La que no puede faltar es la tercera, y está: el ${tresNotas(ac)[1]}.`;
-    case "alienigena": return `Todas las notas son del acorde: ${ac.triada.nombre} es ${tresNotas(ac).join("–")}.`;
-    case "tesitura": return "Las cuatro voces están dentro de su tesitura. Tocar el extremo es correcto; rebasarlo, no.";
-    case "distancia": return `Las distancias están bien: de soprano a contralto, ${intervalo(ac, 0)}; de contralto a tenor, ${intervalo(ac, 1)}; de tenor a bajo, ${intervalo(ac, 2)}.`;
-    case "cruce": return "No hay voces cruzadas: ninguna está por debajo de la que debería tener debajo.";
+    case "incompleto": return ac.sinQuinta ? `Solo falta la quinta (${tres[2]}), y puede omitirse.` : `No falta ninguna nota: están ${tres[0]}, ${tres[1]} y ${tres[2]}.`;
+    case "alienigena": return `Todas las notas son de ${ac.triada.nombre}: ${tres.join("–")}.`;
+    case "tesitura": return "Las cuatro voces están dentro de su tesitura.";
+    case "distancia": return `Las distancias son correctas: ${intervalo(ac, 0)}, ${intervalo(ac, 1)} y ${intervalo(ac, 2)}, de arriba abajo.`;
+    case "cruce": return "Ninguna voz está por debajo de la siguiente.";
     case "unisono": return "No hay dos voces en la misma nota.";
   }
 }

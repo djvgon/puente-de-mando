@@ -37,7 +37,8 @@ test("cada acorde rompe una regla como mucho, y es la que dice", () => {
       if (!["alienigena", "correcto"].includes(tipo)) assert.ok(clases.has(quinta), `${a.id}: en un error no falta además la quinta`);
       assert.equal(a.sinQuinta, !clases.has(quinta));
       assert.ok(!/undefined|NaN/.test(explicar(a)), explicar(a));
-      for (const otra of Object.keys(TIPOS)) if (otra !== tipo) assert.ok(typeof descartar(a, otra) === "string");
+      assert.ok(explicar(a).length <= 90, `demasiado largo para el globo: ${explicar(a)}`);
+      if (tipo === "correcto") for (const otra of ERRORES) assert.ok(!/undefined|NaN/.test(descartar(a, otra)) && descartar(a, otra).length <= 90);
     }
   }
 });
@@ -105,7 +106,7 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
           assert.deepEqual(textos.slice(1), ERRORES.map((t) => TIPOS[t].respuesta));
           await p.locator("[data-oir]").click();
           await p.locator("[data-respuesta]").nth(i % 7).click();
-          assert.ok((await p.locator(".globo").textContent()).length > 40);
+          assert.ok((await p.locator(".globo").textContent()).length > 25);
           assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale por el lado");
           await p.click("[data-seguir]");
         }
@@ -116,7 +117,7 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
       await p.click('[data-practica="tesitura"]');
       for (let i = 0; i < 10; i++) {
         await p.locator('[data-respuesta="tesitura"]').click();
-        const esTesitura = (await p.locator(".globo").textContent()).includes("Regla Y2");
+        const esTesitura = /no debe (subir|bajar) de/.test(await p.locator(".globo").textContent());
         assert.equal(await p.locator(".papel .central").count() > 0, esTesitura, "la escala de la voz, solo si el error es de tesitura");
         await p.click("[data-seguir]");
       }

@@ -1,4 +1,4 @@
-import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES, ZONAS } from "./acordes.js";
+import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES } from "./acordes.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
@@ -57,15 +57,11 @@ const cabeza = (ahora) => {
 };
 const OIR = '<button type="button" data-oir>Escuchar</button>';
 
-// Los tres colores, con lo que Diego explica en clase de cada zona. Con `v`, además, sus notas.
-function leyenda(v) {
-  const z = v === undefined ? null : ZONAS[v], n = nombrePaso;
-  const de = (texto) => (z ? ` (${texto()})` : "");
-  return `<ul class="zonas">
-    <li class="extrema"><strong>Notas extremas</strong>${de(() => `${n(z.extremas[0])}, ${n(z.extremas[0] + 1)}, ${n(z.extremas[1] - 1)} y ${n(z.extremas[1])}`)}: de vez en cuando, y llegando por grado conjunto, nunca por salto.</li>
-    <li class="practicable"><strong>Tesitura practicable</strong>${de(() => `de ${n(z.practicable[0])} a ${n(z.practicable[1])}`)}.</li>
-    <li class="central"><strong>Registro central, o registro ducha</strong>${de(() => `de ${n(z.central[0])} a ${n(z.central[1])}`)}: donde la voz se siente más cómoda.</li></ul>`;
-}
+// Los tres colores: en el globo, solo los nombres; en «Las seis reglas», con lo que Diego explica en clase.
+const COLORES = `<ul class="zonas breve"><li class="extrema"><strong>Extremas</strong></li><li class="practicable"><strong>Practicable</strong></li><li class="central"><strong>Registro ducha</strong></li></ul>`;
+const LEYENDA = `<ul class="zonas"><li class="extrema"><strong>Notas extremas</strong>: de vez en cuando, y llegando por grado conjunto, nunca por salto.</li>
+  <li class="practicable"><strong>Tesitura practicable</strong>.</li>
+  <li class="central"><strong>Registro central, o registro ducha</strong>: donde la voz se siente más cómoda.</li></ul>`;
 
 function preguntar() {
   acorde = practica.motor.siguiente();
@@ -81,15 +77,12 @@ function corregir(marcada) {
   const bien = practica.motor.responder(marcada), r = TIPOS[acorde.tipo], ultima = practica.motor.terminada;
   guardar();
   const titular = acorde.tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : "Este acorde está bien escrito.") : bien ? `Eso es: ${r.titulo.toLowerCase()}.` : `El error es otro: ${r.titulo.toLowerCase()}.`;
-  const porque = bien ? "" : marcada === "correcto" ? "" : descartar(acorde, marcada);
   pagina.innerHTML = `<div class="pregunta">${cabeza(practica.motor.numero - 1)}
     <div class="papel ${acorde.tipo === "tesitura" ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
     <div class="globo ${bien ? "bien" : "mal"}" role="status">
       <h3>${bien || acorde.tipo === "correcto" || marcada !== "correcto" ? titular : `Sí hay un error: ${r.titulo.toLowerCase()}.`}</h3>
-      <p>${explicar(acorde)}</p>
-      ${porque ? `<p>Habías marcado «${TIPOS[marcada].respuesta.replace(/\.$/, "")}». ${porque}</p>` : ""}
-      ${acorde.tipo === "tesitura" ? leyenda(acorde.voces[0]) : ""}
-      ${r.codigo ? `<p class="fuente">Regla ${r.codigo}. Está en el libro: ${r.donde}.</p>` : ""}
+      <p>${acorde.tipo === "correcto" && !bien ? descartar(acorde, marcada) : explicar(acorde)}</p>
+      ${acorde.tipo === "tesitura" ? COLORES : ""}
       <button type="button" class="principal" data-seguir>${ultima ? "Ver el resultado" : "Siguiente"}</button></div></div>`;
   document.querySelector("[data-seguir]").focus({ preventScroll: true });
   scrollTo(0, 0);
@@ -120,8 +113,8 @@ function muestra() {
       .map((a) => `<figure>${dibujarCorregido(a)}<figcaption>${explicar(a)}</figcaption></figure>`).join("")}</div>`).join("")}`;
 }
 
-reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las seis reglas</h2><ul>${ERRORES.map((t) => `<li><strong>${TIPOS[t].titulo}.</strong> ${TIPOS[t].regla} <small>${TIPOS[t].codigo} · ${TIPOS[t].donde}</small></li>`).join("")}</ul>
-  <h3>La tesitura de cada voz</h3>${leyenda()}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
+reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las seis reglas</h2><ul>${ERRORES.map((t) => `<li><strong>${TIPOS[t].titulo}.</strong> ${TIPOS[t].regla} <small>${TIPOS[t].codigo}</small></li>`).join("")}</ul>
+  <h3>La tesitura de cada voz</h3>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
   <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 
 document.addEventListener("click", (e) => {
