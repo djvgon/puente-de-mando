@@ -8,7 +8,8 @@ import { coma, h } from "./piezas.js";
 const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", comunes: "Comunes", cercanas: "Cercanas", contrario: "Contrario", tendenciales: "Tendenciales", seguidas: "Seguidas", directas: "Directas", reposo: "Final", culminante: "Cima", menor: "Menor", saltos: "Saltos", extremas: "Extremos" };
 // Todo el curso, tenga ya cuestionarios o no: [concepto, cabecera, nombre entero]. Sin concepto, está en preparación.
 const BLOQUES = [["Lenguaje musical", ["1", "2", "3"].map((n) => [null, n, `Tema ${n}`])],
-  ["Reglas de escritura", TODOS.map((t) => [t, CORTOS[t], REGLAS[t].titulo])],
+  // Las reglas de escritura, por grupos, para que se encuentren antes (Diego).
+  ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => REGLAS[t].familia === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, l.slice(2), `Tema ${l.slice(2)}: ${nombre}`])]];
 const CONCEPTOS = BLOQUES.flatMap(([, c]) => c).filter(([id]) => id);
 
