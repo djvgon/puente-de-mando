@@ -5,8 +5,8 @@ import { crearPractica } from "./practica.js";
 import { tocar } from "./sonido.js";
 
 const pagina = document.querySelector("#pagina"), reglas = document.querySelector("#reglas");
-const LLAVE = "reglas-escritura-1", PREGUNTAS = 10, PREGUNTAS_TODAS = 15;
-const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 9 de 10, o 14 de 15 (decisión de Diego)
+const LLAVE = "reglas-escritura-2", PREGUNTAS = 15, PREGUNTAS_TODAS = 20;
+const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 14 de 15, o 18 de 20 (decisión de Diego)
 const TODAS_LAS_VOCES = [0, 1, 2, 3];
 const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 

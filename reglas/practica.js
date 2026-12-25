@@ -9,7 +9,7 @@ function porPeso(lista, peso, azar) {
 }
 
 // `memoria`: { tipo: { flojo, seguidas } }. Se conserva entre prácticas.
-export function crearPractica({ tipos = ERRORES, total = 10, memoria = {}, azar = Math.random }) {
+export function crearPractica({ tipos = ERRORES, total = 15, memoria = {}, azar = Math.random }) {
   const vistos = new Set(), veces = {}, respuestas = [];
   let correctosPorSalir = Math.round(total / 3) + (azar() < 0.5 ? 0 : 1), anterior = null, actual = null;
 

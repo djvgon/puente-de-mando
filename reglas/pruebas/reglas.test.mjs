@@ -65,16 +65,16 @@ const azarFijo = (n) => () => ((n = (n * 16807) % 2147483647) / 2147483647);
 test("uno de cada tres está bien, no se repiten y lo que se falla sale más", () => {
   let sinQuinta = 0, correctos = 0, floja = 0, normal = 0;
   for (let i = 1; i <= 400; i++) {
-    const p = crearPractica({ total: 15, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: 0 } } });
+    const p = crearPractica({ total: 20, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: 0 } } });
     while (!p.terminada) { const a = p.siguiente(); sinQuinta += a.tipo === "correcto" && a.sinQuinta; p.responder("no-sabe"); }
-    assert.equal(new Set(p.respuestas.map((r) => r.id)).size, 15);
+    assert.equal(new Set(p.respuestas.map((r) => r.id)).size, 20);
     correctos += p.respuestas.filter((r) => r.tipo === "correcto").length;
-    const q = crearPractica({ total: 15, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: -99 } } });
+    const q = crearPractica({ total: 20, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: -99 } } });
     while (!q.terminada) q.responder(q.siguiente().tipo);
     floja += q.respuestas.filter((r) => r.tipo === "distancia").length;
     normal += q.respuestas.filter((r) => r.tipo === "cruce").length;
   }
-  assert.ok(correctos / 6000 > 0.3 && correctos / 6000 < 0.4, String(correctos / 6000));
+  assert.ok(correctos / 8000 > 0.3 && correctos / 8000 < 0.4, String(correctos / 8000));
   assert.ok(sinQuinta / correctos > 0.2 && sinQuinta / correctos < 0.3, `sin quinta: ${sinQuinta} de ${correctos}`);
   assert.ok(floja > 2 * normal, `${floja} frente a ${normal}`);
 });
@@ -98,7 +98,7 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
       p.on("pageerror", (e) => fallos.push(e.message));
       await p.goto(sitio.direccion);
       await p.click("#ver-reglas"); await p.click("[data-cerrar]");
-      for (const [practica, total] of [["unisono", 10], ["tesitura", 10], ["todas", 15]]) {
+      for (const [practica, total] of [["unisono", 15], ["tesitura", 15], ["todas", 20]]) {
         await p.click(`[data-practica="${practica}"]`);
         for (let i = 0; i < total; i++) {
           const textos = await p.locator("[data-respuesta] > span").allTextContents();
@@ -115,18 +115,18 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
       }
       // La escala de la voz sale en el pentagrama cuando el error es de tesitura, y se supera con un 9.
       await p.click('[data-practica="tesitura"]');
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 15; i++) {
         await p.locator('[data-respuesta="tesitura"]').click();
         const esTesitura = /no debe (subir|bajar) de/.test(await p.locator(".globo").textContent());
         assert.equal(await p.locator(".papel .central").count() > 0, esTesitura, "la escala de la voz, solo si el error es de tesitura");
         await p.click("[data-seguir]");
       }
       await p.click("[data-inicio]");
-      await p.evaluate(() => { const g = JSON.parse(localStorage["reglas-escritura-1"]); g.marcas.cruce = { mejor: 9, total: 10 }; g.marcas.todas = { mejor: 13, total: 15 }; localStorage["reglas-escritura-1"] = JSON.stringify(g); });
+      await p.evaluate(() => { const g = JSON.parse(localStorage["reglas-escritura-2"]); g.marcas.cruce = { mejor: 14, total: 15 }; g.marcas.todas = { mejor: 17, total: 20 }; localStorage["reglas-escritura-2"] = JSON.stringify(g); });
       await p.reload();
-      assert.match(await p.locator('[data-practica="cruce"]').textContent(), /Superada: 9 de 10/);
-      assert.match(await p.locator(".todas").textContent(), /Tu mejor marca: 13 de 15/);
-      assert.match(await p.locator('[data-practica="unisono"]').textContent(), /(Tu mejor marca|Superada): \d+ de 10/);
+      assert.match(await p.locator('[data-practica="cruce"]').textContent(), /Superada: 14 de 15/);
+      assert.match(await p.locator(".todas").textContent(), /Tu mejor marca: 17 de 20/);
+      assert.match(await p.locator('[data-practica="unisono"]').textContent(), /(Tu mejor marca|Superada): \d+ de 15/);
       assert.deepEqual(fallos, []);
     }
   } finally { await navegador.close(); sitio.cerrar(); }
