@@ -175,6 +175,8 @@ export function reconstruirMelodia(id) {
 // ---------- Lo que dice el globo ----------
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 export const nombreEntre = (e, i, j) => intervalo(e.notas[i], e.notas[j]).nombre;
+// La sensible y, si se llega a ella desde el sexto grado, también ese: los que la melodía eleva al subir.
+export const sensibleYSexto = (e) => { const s = e.alteradas.find((i) => e.notas[i].g === 6), par = e.alteradas.find((i) => e.notas[i].g === 5); return par === undefined ? [s] : [par, par + 1]; };
 const una = (e, i, j) => `una ${nombreEntre(e, i, j)}`;
 
 export function explicarMelodia(e) {
@@ -182,8 +184,8 @@ export function explicarMelodia(e) {
   switch (e.tipo) {
     case "final": return `Acaba en ${di(i)}. Debía acabar en ${delGrado(0)}, que es la tónica, o en ${delGrado(2)}, su tercera.`;
     case "cima": return `La nota más aguda (${di(i)}) sale ${{ 3: "tres", 4: "cuatro", 5: "cinco" }[e.marcadas.length]} veces, así que ninguna destaca.`;
-    case "sin_alterar": return `Está en la dominante, y ahí el ${di(i)} es la sensible: tiene que ser ${masAlta(tono, notas[i])}.`;
-    case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como sube a la sensible, tiene que ser ${masAlta(tono, notas[i])}.`;
+    case "sin_alterar": return `En la dominante, el 7.º grado (${di(i)}) sube medio tono, porque es la sensible: tiene que ser ${masAlta(tono, notas[i])}.`;
+    case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como la melodía sube, el 6.º grado también tiene que subir medio tono: ${masAlta(tono, notas[i])}.`;
     case "salto_grande": return `De ${di(i)} a ${di(j)} hay una séptima. Los saltos, como mucho de sexta; la octava también vale.`;
     case "sin_compensar": return `Salta ${una(e, i, j)}, de ${di(i)} a ${di(j)}, y sigue ${sube(i, j) ? "subiendo" : "bajando"}. Lo correcto era ${sube(i, j) ? "bajar" : "subir"} después, mejor por grado conjunto.`;
     case "extremos": return `${sube(i, j) ? "Sube" : "Baja"} de ${di(i)} a ${di(j)}: entre los extremos hay ${una(e, i, j)}, y no se resuelve.`;
@@ -192,8 +194,9 @@ export function explicarMelodia(e) {
   switch (e.foco) {
     case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera de la tónica" : "la tónica"}.`;
     case "culminante": return `La nota más aguda (${di(e.cima)}) sale una sola vez.`;
-    case "menor": { const sexta = e.alteradas.find((x) => notas[x].g === 5), sensible = e.alteradas.find((x) => notas[x].g === 6);
-      return sexta === undefined ? `El ${di(sensible)} es la sensible, y está alterado.` : `El ${di(sensible)} es la sensible, y está alterado. El ${di(sexta)}${notas[sexta].alteracion ? "" : " natural"} también, para no hacer una segunda aumentada.`; }
+    case "menor": { const suyas = sensibleYSexto(e), sensible = suyas.at(-1), sin = (i) => nota(tono, notas[i].midi - 1).sinOctava, con = (i) => di(i) + (notas[i].alteracion ? "" : " natural");
+      return suyas.length > 1 ? `La melodía sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
+        : `El 7.º grado (${sin(sensible)}) sube medio tono, a ${con(sensible)}: es la sensible y va a la tónica.`; }
     case "saltos": { const s = e.grandes[0]; return `Salta ${una(e, s, s + 1)}, de ${di(s)} a ${di(s + 1)}, y luego ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.`; }
     case "extremas": { if (!e.resueltos.length) return "Ninguna subida ni bajada tiene los extremos disonantes."; const [a, b, c] = e.resueltos[0];
       return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${sube(b, c) ? "sube" : "baja"} a ${di(c)}.`; }

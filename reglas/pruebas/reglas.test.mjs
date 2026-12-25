@@ -7,6 +7,7 @@ import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_
 import { CONCEPTOS, conceptoDe, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
+import { accidentales, armadura } from "../dibujo-melodia.js";
 import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, TIPOS_M } from "../melodia.js";
 import { dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
@@ -276,6 +277,16 @@ for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho
     }
     if (modo === "M") assert.ok(distintas.size >= (caso.tipo === "segunda_aumentada" ? 25 : 40), `${JSON.stringify(caso)}: ${distintas.size}`);
   }
+});
+test("cada melodía lleva su armadura, y delante de las notas solo lo que no está en ella", () => {
+  const cuantas = { DoM: 0, SolM: 1, ReM: 2, FaM: 1, SibM: 2, Lam: 0, Mim: 1, Rem: 1, Solm: 2 }, azar = azarFijo(6);
+  for (let i = 0; i < 200; i++) {
+    const e = generarMelodia({ tipo: i % 2 ? "correcto" : "segunda_aumentada", foco: "menor", modo: "m", azar }), { suyas, pasos } = armadura(e.tono), escritos = accidentales(e);
+    assert.equal(pasos.length, cuantas[e.tono.id]);
+    let k = 0;                                     // se lee como lo leería cualquiera, y tienen que salir las mismas notas
+    for (const c of e.compases) { const van = { }; for (const _ of c) { const n = e.notas[k], s = escritos[k++]; if (s) van[n.paso] = { "\ue262": 1, "\ue260": -1, "\ue261": 0 }[s]; assert.equal(van[n.paso] ?? suyas[n.paso % 7] ?? 0, n.alteracion, e.id); } }
+  }
+  for (const id of ["M·SolM·22-1111-4·67-69-71-72-67-66-67", "M·ReM·1111-1111-4·66-71-69-74-76-78-76-73-74"]) assert.ok(accidentales(reconstruirMelodia(id)).every((s) => s === null), "en mayor no hace falta ninguna");
 });
 test("en las prácticas de la melodía no se repite ninguna, y en la mezclada salen las cinco reglas", () => {
   for (const conceptos of [...Object.keys(REGLAS_M).map((c) => [c]), Object.keys(REGLAS_M)]) for (let i = 1; i <= 3; i++) {
