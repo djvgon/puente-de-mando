@@ -23,7 +23,7 @@ export const REGLAS_XS = {
     regla: "Si la soprano sube, procura que el bajo baje, y al revés. No siempre se puede, pero el enlace gana mucho.",
     aviso: "Aquí solo puede fallar el bajo. Compáralo con la soprano: ¿van en direcciones contrarias?" },
   tendenciales: { titulo: "Notas tendenciales", codigo: "XS4", tipos: ["sin_resolver", "duplicada", "sin_preparar"],
-    regla: "La sensible y la séptima del acorde de dominante piden ir a otra nota: la sensible sube a la tónica y la séptima baja un grado. No se duplican nunca.",
+    regla: "La sensible y la séptima del acorde de dominante tienen movimiento melódico obligado: la sensible sube a la tónica y la séptima baja una segunda. No se duplican nunca.",
     salvo: "Se preparan: se llega a ellas por grado conjunto, o ya estaban en esa voz.",
     aviso: "Aquí solo pueden fallar las notas tendenciales. ¿Están preparadas? ¿Hay alguna duplicada? ¿Resuelven?" },
 };
