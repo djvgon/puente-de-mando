@@ -2,7 +2,7 @@
 import { ponerBarra } from "../../pieza/1.0.0/barra.js";
 import { h } from "../../profesor/piezas.js";
 import { leyenda, semaforo } from "../../profesor/semaforo.js";
-import { CONCEPTOS, TODOS } from "../catalogo.js";
+import { CONCEPTOS, GRUPOS, TODOS } from "../catalogo.js";
 import { DE_ENLACE, montar } from "../cuestionarios.js";
 import { MODOS, TEMAS } from "../fichas.js";
 import { crearMemoria, dominio, paraRepasar } from "../repaso.js";
@@ -37,8 +37,14 @@ const FICHAS = [["A-5", 9.4, 8.1, 7.5, 6.8], ["A-6", 8.2, null, 6.3, 5.1], ["A-7
 const irA = (datos) => { if (!e.dentro) cambiar({ dentro: true, alumno: true, nombre: "Estudiante de ejemplo" }); mostrar(false); history.replaceState(null, "", "#inicio"); app.poner(datos); };
 $("cero").onclick = () => { desfase = 0; irA({ respuestas: [], marcas: {} }); };
 $("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null], 2), marcas: cuestionarios([15, 14, 9, 12]), fichas: FICHAS });
-$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15]), fichas: FICHAS });
-$("vencido").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10, 6], 0.1), marcas: { ...cuestionarios([15, 14, 14, 14, 15, 15, 11]), jefe: { mejor: 18, total: 20 } }, fichas: FICHAS });
+// Los dos mandos siguientes van sobre el grupo por el que se vaya: abrir sus candados y vencer a su monstruo.
+function avanzar(vencer) {
+  const claves = Object.keys(GRUPOS), marcas = app.datos.marcas, va = claves.findIndex((f) => !(marcas[GRUPOS[f].jefe]?.mejor >= 18)), hasta = claves.slice(0, va < 0 ? claves.length : va + 1);
+  const nuevas = Object.fromEntries(hasta.flatMap((f, i) => [...GRUPOS[f].candados.map((id) => [id, { mejor: 14, total: 15 }]), ...(vencer || i < hasta.length - 1 || va < 0 ? [[GRUPOS[f].jefe, { mejor: 18, total: 20 }]] : [])]));
+  irA({ respuestas: historial(TODOS.map((c, i) => (hasta.includes(CONCEPTOS[c].familia) ? [10, 9, 9, 8, 10, 10, 9, 10, 9, 8, 9, 10][i] : null)), 0.1), marcas: nuevas, fichas: FICHAS });
+}
+$("seis").onclick = () => avanzar(false);
+$("vencido").onclick = () => avanzar(true);
 $("dia").onclick = () => { desfase += 3 * DIA; mostrar(false); history.replaceState(null, "", "#inicio"); app.abrir(); };
 
 // La clase del profesor. La última fila es lo que se haya hecho en este ejemplo.

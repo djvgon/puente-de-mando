@@ -20,15 +20,15 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
-  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#mezcla-piano`, `#mezcla-coro`, `#comunes`, `#cercanas`, `#contrario`, `#tendenciales`, `#mezcla-xs`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
-- **Candados**: se abren con un 9 (14 de 15). Con los seis abiertos se puede ir a por el monstruo: 18 de 20.
+  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#contrario`, `#tendenciales`, `#jefe-xs`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
+- **Candados**: se abren con un 9 (14 de 15). Con todos los de un grupo abiertos se puede ir a por su monstruo, que lo mezcla todo: 18 de 20.
 - **Enlaces**: como mucho una pareja de voces en falta y, si la hay, ninguna otra que lo parezca, aunque se admita. La mitad de los correctos llevan algo que parece un error y que la
   pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
 - **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
   bajo, la sensible cuya tónica da la soprano en otra octava (a la misma altura es resolución indirecta, y está bien), la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
 - **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien
   las dos cosas. En «distancia», a prueba solo en el ejemplo (`senalar` en `cuestionarios.js`).
-- **Grupos**: el de los enlaces se despliega al vencer al monstruo. Por un enlace o un QR se entra en cualquiera.
+- **Grupos**: cada uno acaba en su monstruo, y vencerlo abre el siguiente (`GRUPOS` en `catalogo.js`). Por un enlace o un QR se entra en cualquiera.
 - **Repaso**: tres aciertos seguidos y la regla descansa 1 día; después 3, 7, 16 y 35. Un fallo la devuelve al principio.
   En cada práctica entran hasta tres acordes de reglas ya superadas.
 - **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia

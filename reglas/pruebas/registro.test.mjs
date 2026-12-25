@@ -110,9 +110,11 @@ test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en
 });
 
 test("las XS también: la mezclada, y las notas tendenciales sin encontrar", async () => {
-  const correo = "clase.ines@example.com", p = await abrir({ donde: "reglas/#mezcla-xs" });
+  const correo = "clase.ines@example.com", antes = 60;
+  for (const [c, t] of [["comunes", "comun_perdida"], ["cercanas", "salto"], ["contrario", "bajo_directo"], ["tendenciales", "sin_resolver"]]) hecha(correo, c, quince(t), "1 minute");       // sus cuatro candados
+  const p = await abrir({ donde: "reglas/#jefe-xs" });
   await entrar(p, correo);
-  await p.click('[data-empezar="mezcla-xs"]');
+  await p.click('[data-empezar="jefe-xs"]');
   const tipos = ["comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"];
   for (let i = 0; i < 20; i++) {
     await p.click(`[data-respuesta="${tipos[i % 5]}"]`);
@@ -128,7 +130,7 @@ test("las XS también: la mezclada, y las notas tendenciales sin encontrar", asy
   }
   await p.locator(".final").waitFor(); await alDia(p);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
-  const fotos = fotosDe(correo), perdidas = fotos.filter((f) => f.datos.senaladas === false && f.datos.tipo === "correcto");
+  const fotos = fotosDe(correo).slice(antes), perdidas = fotos.filter((f) => f.datos.senaladas === false && f.datos.tipo === "correcto");
   assert.equal(fotos.length, 35); for (const f of fotos) assert.match(f.datos.acorde, /^XS·(piano|coro)·/);
   assert.ok(perdidas.length && perdidas.every((f) => f.aciertos === 0));
   // El registro y la página reparten las respuestas entre las reglas de la misma manera.

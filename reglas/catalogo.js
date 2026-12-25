@@ -20,13 +20,20 @@ export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIP
 PRACTICAS.jefe = { titulo: "El monstruo de las cuatro voces", conceptos: ERRORES, total: MEZCLADAS, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las cuatro.
 for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.aviso };
-PRACTICAS["mezcla-xs"] = { titulo: "Las cuatro reglas, mezcladas", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las cuatro reglas. Mira en orden: nota común, saltos, bajo y notas tendenciales." };
+PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las cuatro reglas. Mira en orden: nota común, saltos, bajo y notas tendenciales." };
 
 const DEL_ENLACE = Object.keys(REGLAS_XN);
-// Cada fila de la portada, con su candado de piano y su candado de coro: `seguidas-piano`, `mezcla-coro`…
-export const FILAS_XN = [...DEL_ENLACE.map((c) => [c, REGLAS_XN[c].titulo]), ["mezcla", "Todas mezcladas"]];
-for (const [fila, titulo] of FILAS_XN) for (const textura of Object.keys(TEXTURAS)) {
-  const mezcla = fila === "mezcla";
-  PRACTICAS[`${fila}-${textura}`] = { titulo: `${mezcla ? "Seguidas y directas, mezcladas" : titulo} (${textura})`, conceptos: mezcla ? DEL_ENLACE : [fila], total: mezcla ? MEZCLADAS : PREGUNTAS, familia: "XN", textura,
-    aviso: mezcla ? "Puede haber quintas u octavas, seguidas o directas. Compara las voces de dos en dos." : REGLAS_XN[fila].aviso };
-}
+// Cada fila de la portada, con su candado de piano y su candado de coro: `seguidas-piano`, `directas-coro`…
+export const FILAS_XN = DEL_ENLACE.map((c) => [c, REGLAS_XN[c].titulo]);
+for (const [c, titulo] of FILAS_XN) for (const textura of Object.keys(TEXTURAS)) PRACTICAS[`${c}-${textura}`] = { titulo: `${titulo} (${textura})`, conceptos: [c], total: PREGUNTAS, familia: "XN", textura, aviso: REGLAS_XN[c].aviso };
+PRACTICAS["jefe-xn"] = { titulo: "El monstruo de las quintas y octavas", conceptos: DEL_ENLACE, total: MEZCLADAS, familia: "XN", aviso: "Puede haber quintas u octavas, seguidas o directas. Compara las voces de dos en dos." };
+
+// Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
+export const GRUPOS = {
+  Y: { titulo: "El acorde", jefe: "jefe", mezcla: "acordes con las seis reglas mezcladas" },
+  XS: { titulo: "Al enlazar acordes, lo que sí", jefe: "jefe-xs", mezcla: "enlaces con las cuatro reglas mezcladas" },
+  XN: { titulo: "Al enlazar acordes, lo que no", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, de piano y de coro" },
+};
+export const grupoDe = (id) => PRACTICAS[id]?.familia ?? "Y";
+export const esJefe = (id) => Object.values(GRUPOS).some((g) => g.jefe === id);
+for (const [f, g] of Object.entries(GRUPOS)) g.candados = Object.keys(PRACTICAS).filter((id) => grupoDe(id) === f && !esJefe(id));
