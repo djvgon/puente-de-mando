@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 import { ERRORES } from "../acordes.js";
-import { dominio } from "../repaso.js";
+import { crearMemoria, dominio, paraRepasar } from "../repaso.js";
 
 const { ENTRADA, DATOS, CLAVE, PG, BUZON, NAVEGADOR = "chromium" } = process.env;
 let playwright;
@@ -48,15 +48,15 @@ async function vuelta(p, total, elegir) {
   await p.locator(".final").waitFor();
 }
 // Da por hechas prácticas enteras y perfectas, como si las hubiera guardado la página hace unos días.
-function hecha(correo, practica, tipos, hace) {
+function hecha(correo, practica, tipos, hace, fallos = [0]) {      // `fallos`: en qué ejercicios se dice que está bien, y no
   dentro(`with p as (insert into public.pasadas (id, codigo, aplicacion, version_aplicacion, tipo, repartida, modo, titulo, lecciones, filtro, fragmentos, empezada_en, terminada_en, formato, valores)
       values (gen_random_uuid(), '${codigoDe(correo)}', 'reglas', 'p', 'ficha', false, 'Reglas de escritura', 'Reglas de escritura · x', '{A-4}', '{"practica":"${practica}"}', array(select g::text from generate_series(1, ${tipos.length}) g), now() - interval '${hace}', now() - interval '${hace}', 1, '{"aciertos":1,"total":1}') returning id, codigo)
     insert into public.registros (id, pasada_id, codigo, aplicacion, version_aplicacion, tipo, ejercicio, intento, fragmento, segundos, aciertos, total, ocurrido_en, formato, datos)
-      select gen_random_uuid(), p.id, p.codigo, 'reglas', 'p', 'foto', n, 1, n::text, n, 1, 1, now() - interval '${hace}' + n * interval '1 second', 1, jsonb_build_object('acorde', 'Y·DoM·72-67-60-48', 'tipo', t, 'marcada', t)
+      select gen_random_uuid(), p.id, p.codigo, 'reglas', 'p', 'foto', n, 1, n::text, n, (n not in (${fallos}))::int, 1, now() - interval '${hace}' + n * interval '1 second', 1, jsonb_build_object('acorde', 'Y·DoM·72-67-60-48', 'tipo', t, 'marcada', case when n in (${fallos}) then 'correcto' else t end)
       from p, unnest(array['${tipos.join("','")}']) with ordinality u(t, n)`);
 }
 const quince = (t) => [...Array(10).fill(t), ...Array(5).fill("correcto")];
-const ALBA = "clase.alba@example.com", BRUNO = "clase.bruno@example.com", HECTOR = "clase.hector@example.com", DOCENTE = "docente@murciaeduca.es";
+const ALBA = "clase.alba@example.com", BRUNO = "clase.bruno@example.com", HECTOR = "clase.hector@example.com", DAVID = "clase.david@example.com", DOCENTE = "docente@murciaeduca.es";
 
 test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async () => {
   const p = await abrir({ donde: "reglas/#cruce" });
@@ -176,13 +176,18 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
       values (gen_random_uuid(), '${codigoDe(HECTOR)}', 'armonizar', 'p', 'ficha', true, 'Análisis', 'Tema 11', '{A-11}', array(select g::text from generate_series(1, 20) g), now()) returning id, codigo)
     insert into public.registros (id, pasada_id, codigo, aplicacion, version_aplicacion, tipo, ejercicio, intento, fragmento, segundos, aciertos, total, ocurrido_en, formato, datos)
       select gen_random_uuid(), p.id, p.codigo, 'armonizar', 'p', 'foto', g, i, g::text, g, case when i = 2 or g > 10 then 4 else 0 end, 4, now() + (g * 2 + i) * interval '1 second', 1, '{}' from p, generate_series(1, 20) g, generate_series(1, 2) i`);
+  // Superada hace nueve días: hoy toca. Superada hace un minuto: descansa. Con 13 de 15 no está superada: aún no es un repaso.
+  hecha(DAVID, "cruce", quince("cruce"), "9 days"); hecha(DAVID, "unisono", quince("unisono"), "1 minute"); hecha(DAVID, "distancia", quince("distancia"), "9 days", [3, 6]); hecha(DAVID, "incompleto", quince("incompleto"), "20 days", [6]);
   const p = await abrir({ donde: "profesor/#semaforo" });
   await p.locator("[name=correo]").fill(DOCENTE); await p.locator("[name=clave]").fill(CLAVE); await p.locator("form button").click();
   await p.locator(".cuadro-de-luces").waitFor();
   const fila = (nombre) => p.locator(".cuadro-de-luces tbody tr", { hasText: nombre });
   const columna = await p.locator(".cuadro-de-luces thead tr:nth-child(2) th").allTextContents().then((x) => x.lastIndexOf("11"));
-  assert.equal(await fila("Héctor").locator("td").nth(columna + 1).textContent(), "7,4");
+  assert.equal(await fila("Héctor").locator("td").nth(columna + 2).textContent(), "7,4");
   assert.equal(await fila("Héctor").locator("td").first().textContent(), "7,4", "su media");
+  assert.equal(await fila("David").locator("td.repasos").textContent(), "2");
+  assert.match(await fila("David").locator("td.luz.toca").last().getAttribute("title"), /^Voces cruzadas.*Hoy le toca/);
+  assert.equal(await fila("Héctor").locator("td.repasos").textContent(), "");
   const todos = await p.locator(".cuadro-de-luces tbody tr").count();
   await p.selectOption(".mandos select", "A4");
   assert.equal(await fila("Bruno").count(), 0);
@@ -199,6 +204,16 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   assert.deepEqual([...new Set(deAlba.map((f) => f.codigo))], [codigoDe(ALBA)]);
   // La página del estudiante y el registro hacen la misma cuenta.
   for (const f of deAlba.filter((x) => x.respuestas >= 5)) assert.ok(Math.abs(dominio(respuestas, f.concepto).nota - f.nota) < 0.11, f.concepto);
+  // Y la misma cuenta de lo que toca repasar.
+  const deDavid = await llamar(DAVID, "mi_progreso"), suyo = await llamar(DAVID, "repasos_de_la_clase");
+  assert.deepEqual(suyo.map((f) => f.codigo), [codigoDe(DAVID)]);
+  assert.ok(suyo[0].respuestas.length < deDavid.respuestas.length, "lo anterior al último fallo no hace falta");
+  const superadas = Object.keys(deDavid.marcas).filter((t) => deDavid.marcas[t].mejor >= 14);
+  for (const dias of [0, 2, 40]) {
+    const cuando = Date.now() + dias * 86400000, toca = paraRepasar(superadas, crearMemoria(deDavid.respuestas), cuando);
+    assert.deepEqual(paraRepasar(suyo[0].superadas, crearMemoria(suyo[0].respuestas), cuando), toca);
+    assert.deepEqual(toca, dias ? ["incompleto", "cruce", "unisono"] : ["incompleto", "cruce"]);
+  }
   assert.deepEqual(await llamar("clase.emma@example.com", "mi_progreso"), { respuestas: [], marcas: {}, fichas: [] });
   assert.equal((await llamar(DOCENTE, "mi_progreso")).respuestas.length, 0, "a quien es profesor no le llega lo de sus alumnos");
   assert.equal((await fetch(`${DATOS}/rpc/dominio_por_concepto`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).ok, false, "sin entrar, nada");

@@ -75,6 +75,33 @@ as $$
   ) x
 $$;
 
+-- Para que el profesor vea a quién le toca repasar. La cuenta del repaso la hace la página, la misma que ve el estudiante
+-- (reglas/repaso.js); aquí van las reglas que tiene superadas (14 de 15) y sus respuestas. Un fallo devuelve al principio, así
+-- que de cada regla basta con lo que hay desde el último.
+create or replace function public.repasos_de_la_clase() returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  with respuestas as (
+    select codigo, pasada_id, case when datos ->> 'tipo' = 'correcto' then datos ->> 'marcada' else datos ->> 'tipo' end as regla,
+           aciertos, ocurrido_en, ejercicio
+    from public.registros where aplicacion = 'reglas' and tipo = 'foto'
+  ), superadas as (
+    select distinct p.codigo, p.filtro ->> 'practica' as regla
+    from public.pasadas p
+    where p.aplicacion = 'reglas' and p.terminada_en is not null and p.filtro ->> 'practica' not in ('jefe', 'repaso')
+      and (select sum(r.aciertos) from respuestas r where r.pasada_id = p.id) >= 0.9 * cardinality(p.fragmentos)
+  ), utiles as (
+    select r.*, max(ocurrido_en) filter (where aciertos = 0) over (partition by codigo, regla) as ultimo_fallo
+    from respuestas r join superadas using (codigo, regla)
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('codigo', codigo, 'superadas', superadas, 'respuestas', suyas)), '[]') from (
+    select codigo, jsonb_agg(distinct regla) as superadas,
+           jsonb_agg(jsonb_build_object('tipo', regla, 'marcada', case when aciertos = 0 then 'correcto' else regla end, 'cuando', ocurrido_en)
+                     order by ocurrido_en, ejercicio) as suyas
+    from utiles where ultimo_fallo is null or ocurrido_en >= ultimo_fallo group by codigo
+  ) x
+$$;
+
 -- «En conjunto» mide la escucha de Armonizar. Aquí no se escucha igual: sin esto, bajaría sin motivo.
 create or replace function public.uso_de_la_escucha(p_desde date default null) returns jsonb
 language sql stable security invoker set search_path = ''
@@ -107,7 +134,7 @@ as $$
   select coalesce(jsonb_agg(to_jsonb(cuentas)), '[]') from cuentas
 $$;
 
-revoke all on function public.mi_progreso(), public.dominio_por_concepto() from public, anon, authenticated;
-grant execute on function public.mi_progreso(), public.dominio_por_concepto() to authenticated;
+revoke all on function public.mi_progreso(), public.dominio_por_concepto(), public.repasos_de_la_clase() from public, anon, authenticated;
+grant execute on function public.mi_progreso(), public.dominio_por_concepto(), public.repasos_de_la_clase() to authenticated;
 
 commit;

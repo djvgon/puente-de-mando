@@ -5,7 +5,7 @@ import { monstruo } from "./monstruo.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
-import { barra as puntos, crearMemoria, dominio, luzDe } from "./repaso.js";
+import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
 import { tocar } from "./sonido.js";
 
 const PREGUNTAS = 15, PREGUNTAS_JEFE = 20, PREGUNTAS_REPASO = 10, MEZCLAR = 3;   // MEZCLAR: repasos dentro de cada práctica
@@ -84,7 +84,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
 
   const superada = (id) => { const m = datos.marcas[id]; return !!m && m.mejor >= paraSuperar(m.total); };
   const abiertos = () => ERRORES.filter(superada);
-  const tocanHoy = () => abiertos().filter((t) => memoria.toca(t, ahora()));
+  const tocanHoy = () => paraRepasar(abiertos(), memoria, ahora());
 
   // ---------- Portada ----------
   const imagen = (color) => `<img class="candado" src="${DIBUJOS}candado-${color}.png" alt="">`;

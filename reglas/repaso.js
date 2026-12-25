@@ -31,6 +31,9 @@ export function crearMemoria(respuestas = []) {
   return memoria;
 }
 
+// Lo que toca repasar: de las reglas ya superadas, las que han vencido. Lo usan la página del estudiante y la vista de profesor.
+export const paraRepasar = (superadas, memoria, ahora) => ERRORES.filter((t) => superadas.includes(t) && memoria.toca(t, ahora));
+
 // Cómo se lleva cada regla, de 0 a 10. Es una media en la que lo reciente pesa más: la última respuesta cuenta 1 y cada
 // una hacia atrás, un 10 % menos que la siguiente. Hacia la séptima, la mitad; hacia la vigésima, casi nada. Se mira el orden y
 // no el calendario: unas vacaciones no suben ni bajan a nadie. El registro hace la misma cuenta (dominio_por_concepto).

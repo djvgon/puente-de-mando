@@ -2,7 +2,7 @@
 import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, hora, diaDe, masDias, nombreEscucha, nombreAyuda, nombreControl, nombreInstrumento, nombreFalla, valorControl } from "./piezas.js";
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
-import { leyenda, semaforo } from "./semaforo.js";
+import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { TIPOS } from "../reglas/acordes.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
@@ -235,7 +235,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   // ---------- El semáforo ----------
   let cursoVisto = "todos";
   async function pantallaSemaforo() {
-    const [clase, filas] = await Promise.all([cargarClase(), rpc("dominio_por_concepto")]);
+    const [clase, filas, repasos] = await Promise.all([cargarClase(), rpc("dominio_por_concepto"), rpc("repasos_de_la_clase").then((x) => repasosDeHoy(x))]);
     const grupos = clase.grupos.filter((g) => g.alumnos.length), asignaturas = [...new Set(grupos.map((g) => g.asignatura))];
     // Un curso entero y, si tiene varios grupos, también cada uno.
     const opciones = [["todos", "Todos"], ...asignaturas.flatMap((x) => { const suyos = grupos.filter((g) => g.asignatura === x); return [[x, x], ...(suyos.length > 1 ? suyos.map((g) => [String(g.id), `\u2003${g.rotulo}`]) : [])]; })];
@@ -243,13 +243,13 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     const caja = h("div");
     const pintar = () => {
       const alumnos = [...new Set(grupos.filter((g) => ["todos", g.asignatura, String(g.id)].includes(cursoVisto)).flatMap((g) => g.alumnos))].sort(porNombre);
-      caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre)));
+      caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos));
     };
     pintar();
     return [h("h1", {}, "Semáforo"),
       h("div.mandos", {}, h("label", {}, "Curso ", h("select", { onchange: (e) => { cursoVisto = e.target.value; pintar(); } }, opciones.map(([v, x]) => h("option", { value: v, selected: v === cursoVisto }, x))))),
       leyenda(), caja,
-      h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio.")];
+      h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. Los repasos son de las reglas de escritura ya superadas: es lo mismo que ve cada alumno al entrar.")];
   }
 
   // ---------- Ir de una a otra ----------

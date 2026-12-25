@@ -5,7 +5,7 @@ import { leyenda, semaforo } from "../../profesor/semaforo.js";
 import { ERRORES } from "../acordes.js";
 import { montar } from "../cuestionarios.js";
 import { MODOS, TEMAS } from "../fichas.js";
-import { dominio } from "../repaso.js";
+import { crearMemoria, dominio, paraRepasar } from "../repaso.js";
 
 const DIA = 86400000, $ = (id) => document.getElementById(id);
 let desfase = 0;
@@ -51,6 +51,12 @@ const FILAS = CLASE.flatMap(({ codigo, curso }, i) => {
   return [...ERRORES, ...TEMAS.slice(0, TEMAS_VISTOS[curso]).map(([l]) => l)].flatMap((concepto, k, todos) => (i % 9 === 5 ? k > 1 : (k % 6) / 6 > hasta || (k > 5 && k / todos.length > hasta)) ? []
     : [{ codigo, concepto, nota: Math.max(1.5, Math.min(10, talento + 2.4 * azar() - (DIFICIL[concepto] ?? 0))), respuestas: 5 + Math.floor(azar() * 30) }]);
 });
+// Los repasos de la clase: solo de lo que cada cual lleva bien, que es lo que habría superado.
+const REPASOS = Object.fromEntries(CLASE.map(({ codigo }, i) => [codigo, FILAS.filter((f, k) => f.codigo === codigo && ERRORES.includes(f.concepto) && f.nota >= 7 && i % 3 !== 1 && k % 4 === 0).map((f) => f.concepto)]));
+function repasosPropios() {
+  const { respuestas, marcas } = app.datos;
+  return paraRepasar(ERRORES.filter((t) => marcas[t]?.mejor >= 14), crearMemoria(respuestas), ahora());
+}
 function filasPropias() {
   const { respuestas, fichas } = app.datos;
   return [...ERRORES.map((t) => { const d = dominio(respuestas, t); return { codigo: "tu", concepto: t, nota: d.nota, respuestas: d.respuestas }; }).filter((f) => f.respuestas),
@@ -64,7 +70,7 @@ function mostrar(profesor) {
   const alumnos = [...CLASE, { codigo: "tu", nombre: "Tú, en este ejemplo", curso: "A3" }].filter((a) => ["todos", a.curso].includes(cursoVisto));
   $("profesor").replaceChildren(h("h2", {}, "Semáforo"),
     h("label", {}, "Curso ", h("select", { onchange: (x) => { cursoVisto = x.target.value; mostrar(true); } }, [["todos", "Todos"], ["A3", "A3"], ["A4", "A4"]].map(([v, t]) => h("option", { value: v, selected: v === cursoVisto }, t)))),
-    leyenda(), semaforo(alumnos, [...FILAS, ...filasPropias()], (a) => a.nombre),
-    h("p", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio."));
+    leyenda(), semaforo(alumnos, [...FILAS, ...filasPropias()], (a) => a.nombre, { ...REPASOS, tu: repasosPropios() }),
+    h("p", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. Los repasos son de las reglas de escritura ya superadas: es lo mismo que ve cada alumno al entrar."));
 }
 $("ver").onclick = () => { mostrar($("profesor").hidden); scrollTo(0, 0); };
