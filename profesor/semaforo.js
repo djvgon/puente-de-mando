@@ -8,7 +8,7 @@ import { coma, h } from "./piezas.js";
 const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", comunes: "Comunes", cercanas: "Cercanas", contrario: "Contrario", tendenciales: "Tendenciales", seguidas: "Seguidas", directas: "Directas", reposo: "Final", culminante: "Cima", menor: "Menor", saltos: "Saltos", extremas: "Extremos" };
 // Lo que se da en cada tema, para no tener que recordarlo por el número (Diego). Va en vertical: la columna no se ensancha.
 const DE_QUE_VA = { "A-5": "I, V y V7", "A-6": "I6, V6 y VII6", "A-7": "V7 invertido", "A-8": "II, IV y II6", "A-9": "6/4 cadencial", "A-10": "VI y IV6", "A-11": "II7", "A-12": "Otros IV y VI", "A-13": "Modula al V", "A-14": "Al relativo" };
-// Cada bloque: [concepto, cabecera, nombre entero, número del tema]. Lenguaje musical (temas 1 a 3) entrará cuando tenga cuestionarios (Diego).
+// Cada bloque: [concepto, cabecera, nombre entero, número del tema]. Escalas y acordes (temas 1 a 3) entrará cuando tenga cuestionarios (Diego).
 const BLOQUES = [
   // Las reglas de escritura, por grupos, para que se encuentren antes (Diego).
   ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => REGLAS[t].familia === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),

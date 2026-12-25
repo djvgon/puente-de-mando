@@ -268,7 +268,7 @@ test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los
   await p.click('[data-empezar="jefe"]');
   const n = await vuelta(p, () => "correcto");
   await alDia(p);
-  assert.equal(json(`select json_agg(filtro ->> 'practica') from public.pasadas where aplicacion = 'reglas' and codigo = '${codigoDe(BRUNO)}' and cardinality(fragmentos) = ${n} and terminada_en is not null`)[0], "jefe");
+  assert.deepEqual(guardada(BRUNO, "jefe").slice(0, 2), [n, true]);        // al terminar se queda con las preguntas que ha habido
 });
 
 test("los candados de Sintaxis armónica: la mejor nota de cada ficha de Armonizar, y su mínimo", async () => {
@@ -388,7 +388,7 @@ test("los grupos de Análisis no tienen los cuestionarios, salvo quien está ade
     await entrar(p, CELIA);
     await p.getByText("Este cuestionario no es de tu asignatura").waitFor();
     assert.equal(await p.locator("[data-empezar]").count(), 0);
-    assert.deepEqual(await p.locator(".pestanas a").allTextContents(), ["Lenguaje musical", "Sintaxis armónica"]);
+    assert.deepEqual(await p.locator(".pestanas a").allTextContents(), ["Escalas y acordes", "Sintaxis armónica"]);
     await p.locator(".entrada a").click();
     await p.getByText("Fragmentos para analizar y armonizar").waitFor();
     await p.locator(".corcheas").click();

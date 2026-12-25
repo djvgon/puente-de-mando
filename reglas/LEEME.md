@@ -1,6 +1,6 @@
 # Cuestionarios de Armonía
 
-La página del estudiante: tres pestañas (Lenguaje musical, Reglas de escritura, Sintaxis armónica) con sus candados.
+La página del estudiante: tres pestañas (Escalas y acordes, Reglas de escritura, Sintaxis armónica) con sus candados.
 Están construidas las reglas Y del tema 4 (se ve un acorde a cuatro voces) y las XN (dos acordes enlazados, en escritura
 de piano o de coro): se dice si está bien escrito o qué regla rompe. Lo contestado se guarda en el registro con la [pieza común](../pieza/LEEME.md); sin entrar, se practica sin guardar.
 Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas de Armonizar.

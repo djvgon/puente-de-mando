@@ -186,5 +186,5 @@ test("lo nuevo no abre permisos: nada para quien no ha entrado, y ninguna orden 
   assert.equal(dentro(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
     where nspname in ('public', 'privado') and (has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%' or not coalesce(proconfig::text like '%search_path=%', false))`), "0");
   assert.equal(dentro(`select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname = 'privado' and has_function_privilege('authenticated', p.oid, 'execute')`), "alumno_actual,concepto_de,mis_alumnos,profesor_actual");
+    where nspname = 'privado' and has_function_privilege('authenticated', p.oid, 'execute')`), "alumno_actual,concepto_de,mejor_tramo,mis_alumnos,profesor_actual,tramo_de");
 });

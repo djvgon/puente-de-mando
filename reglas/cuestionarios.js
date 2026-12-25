@@ -30,7 +30,7 @@ const enlazados = (a, mas) => ({ XS: dibujarEnlaceXS, XN: dibujarEnlace, M: dibu
 const dibujarCorregido = (a) => (esEnlace(a) || esMelodia(a) ? enlazados(a, { corregido: true }) : a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : a.tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 const dibujarPregunta = (a, mas) => (esEnlace(a) || esMelodia(a) ? enlazados(a, mas) : dibujar(a, mas));
 const DIBUJOS = new URL("dibujos/", import.meta.url).href;
-const PESTANAS = { lenguaje: "Lenguaje musical", inicio: "Reglas de escritura", sintaxis: "Sintaxis armónica" };
+const PESTANAS = { lenguaje: "Escalas y acordes", inicio: "Reglas de escritura", sintaxis: "Sintaxis armónica" };
 const EN_LETRA = { 4: "cuatro", 5: "cinco", 6: "seis" };
 const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todavía se te resiste" };
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
