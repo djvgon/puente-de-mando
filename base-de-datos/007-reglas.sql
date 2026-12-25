@@ -1,0 +1,107 @@
+-- Los cuestionarios de reglas de escritura. Se pega después de 006. No borra ni cambia nada guardado, y pegarlo dos
+-- veces no hace nada. A la hoja no pasa nada de esto: el puente solo lleva las fichas de Armonizar.
+begin;
+
+insert into privado.aplicaciones values ('reglas', 'Reglas de escritura') on conflict do nothing;
+insert into privado.modos values ('reglas', 'Reglas de escritura') on conflict do nothing;
+
+-- Cada foto es un acorde: cuál era, qué regla rompía y qué se contestó. Al abrir la práctica no se sabe qué acordes van
+-- a salir (dependen de lo que se vaya fallando), así que los fragmentos son «1», «2»… y el acorde va aquí.
+insert into privado.formatos (aplicacion, tipo, version, esquema) values
+('reglas', 'foto', 1, $${
+  "type": "object", "additionalProperties": false, "required": ["acorde", "tipo", "marcada"],
+  "properties": {
+    "acorde":  { "type": "string", "pattern": "^Y·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3})$" },
+    "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono"] },
+    "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono"] } } }$$),
+('reglas', 'pasada', 1, $${
+  "type": "object", "additionalProperties": false, "required": ["aciertos", "total"],
+  "properties": { "aciertos": { "type": "integer", "minimum": 0, "maximum": 200 },
+                  "total":    { "type": "integer", "minimum": 1, "maximum": 200 } } }$$)
+on conflict do nothing;
+
+-- Lo que ha contestado quien pregunta, en orden, para saber qué le toca repasar. Quien es a la vez profesor y alumno
+-- recibe solo lo suyo. Las mejores marcas se cuentan de las respuestas, no de lo que diga la página.
+create or replace function public.mi_historial_de_reglas() returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  with mias as (
+    select r.pasada_id, r.ocurrido_en, r.ejercicio, r.datos, r.aciertos
+    from public.registros r
+    where r.codigo = (select privado.alumno_actual()) and r.aplicacion = 'reglas' and r.tipo = 'foto'
+  ), hechas as (
+    select p.filtro ->> 'practica' as practica, (select sum(m.aciertos) from mias m where m.pasada_id = p.id) as aciertos,
+           cardinality(p.fragmentos) as total
+    from public.pasadas p
+    where p.codigo = (select privado.alumno_actual()) and p.aplicacion = 'reglas' and p.terminada_en is not null
+  )
+  select jsonb_build_object(
+    'respuestas', (select coalesce(jsonb_agg(jsonb_build_object('tipo', datos ->> 'tipo', 'marcada', datos ->> 'marcada', 'cuando', ocurrido_en)
+                                             order by ocurrido_en, ejercicio), '[]') from mias),
+    'marcas', (select coalesce(jsonb_object_agg(practica, jsonb_build_object('mejor', mejor, 'total', total)), '{}')
+               from (select distinct on (practica) practica, aciertos as mejor, total from hechas
+                     where practica is not null order by practica, aciertos desc) m))
+$$;
+
+-- El semáforo del profesor: de cada alumno y regla, cuántas acierta de las diez últimas. Ver un error donde no lo hay
+-- cuenta como fallo de la regla que se ha marcado.
+create or replace function public.semaforo_de_reglas() returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  with respuestas as (
+    select codigo, case when datos ->> 'tipo' = 'correcto' then datos ->> 'marcada' else datos ->> 'tipo' end as regla,
+           aciertos, ocurrido_en, id
+    from public.registros
+    where aplicacion = 'reglas' and tipo = 'foto' and not (datos ->> 'tipo' = 'correcto' and datos ->> 'marcada' = 'correcto')
+  ), ultimas as (
+    select *, row_number() over (partition by codigo, regla order by ocurrido_en desc, id) as n from respuestas
+  ), reglas as (
+    select codigo, jsonb_object_agg(regla, jsonb_build_object('aciertos', aciertos, 'de', de)) as reglas
+    from (select codigo, regla, sum(aciertos) as aciertos, count(*) as de from ultimas where n <= 10 group by 1, 2) x group by 1
+  ), practicas as (
+    select codigo, jsonb_object_agg(practica, jsonb_build_object('mejor', mejor, 'total', total, 'veces', veces)) as practicas
+    from (select p.codigo, p.filtro ->> 'practica' as practica, max(a.aciertos) as mejor, max(cardinality(p.fragmentos)) as total, count(*) as veces
+          from public.pasadas p
+          cross join lateral (select sum(r.aciertos) as aciertos from public.registros r where r.pasada_id = p.id and r.tipo = 'foto') a
+          where p.aplicacion = 'reglas' and p.terminada_en is not null and p.filtro ->> 'practica' is not null group by 1, 2) x group by 1
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('codigo', codigo, 'reglas', coalesce(reglas, '{}'), 'practicas', coalesce(practicas, '{}'))), '[]')
+  from reglas full join practicas using (codigo)
+$$;
+
+-- «En conjunto» mide la escucha de Armonizar. Aquí no se escucha igual: sin esto, bajaría sin motivo.
+create or replace function public.uso_de_la_escucha(p_desde date default null) returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  with todo as (
+    select pasada_id, ejercicio, codigo, tipo, datos, ocurrido_en
+    from public.registros
+    where aplicacion = 'armonizar' and ejercicio is not null and tipo in ('foto', 'escucha', 'ayuda', 'ejercicio', 'control')
+      and (p_desde is null or ocurrido_en >= p_desde::timestamp at time zone 'Europe/Madrid')
+  ), ejercicios as (
+    select pasada_id, ejercicio, codigo, bool_or(tipo = 'escucha') as suena,
+           coalesce(bool_or((datos -> 'controles' ->> 'instrumento_de_entrada')::boolean) filter (where tipo = 'ejercicio'), false) as de_entrada,
+           min(ocurrido_en) filter (where tipo = 'control' and datos ->> 'cual' = 'instrumento') as elige_en
+    from todo group by 1, 2, 3 having bool_or(tipo = 'foto')
+  ), cuentas as (
+    select codigo, 'ejercicios' as clase, null as cual, false as de_entrada, count(*) as n from ejercicios group by 1
+    union all
+    select codigo, 'en_silencio', null, false, count(*) from ejercicios where not suena group by 1
+    union all
+    select codigo, 'escucha', datos ->> 'cual', false, count(distinct (pasada_id, ejercicio))
+      from todo join ejercicios using (pasada_id, ejercicio, codigo) where tipo = 'escucha' group by 1, 3
+    union all
+    select codigo, 'instrumento', datos ->> 'instrumento', e.de_entrada and (elige_en is null or elige_en > ocurrido_en),
+           count(distinct (pasada_id, ejercicio))
+      from todo join ejercicios e using (pasada_id, ejercicio, codigo)
+      where tipo = 'escucha' and datos ? 'instrumento' group by 1, 3, 4
+    union all
+    select codigo, 'ayuda', datos ->> 'cual', false, count(distinct (pasada_id, ejercicio)) from todo where tipo = 'ayuda' group by 1, 3
+  )
+  select coalesce(jsonb_agg(to_jsonb(cuentas)), '[]') from cuentas
+$$;
+
+revoke all on function public.mi_historial_de_reglas(), public.semaforo_de_reglas() from public, anon, authenticated;
+grant execute on function public.mi_historial_de_reglas(), public.semaforo_de_reglas() to authenticated;
+
+commit;

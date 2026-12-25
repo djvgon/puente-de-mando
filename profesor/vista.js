@@ -2,6 +2,8 @@
 import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, hora, diaDe, masDias, nombreEscucha, nombreAyuda, nombreControl, nombreInstrumento, nombreFalla, valorControl } from "./piezas.js";
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
+import { leyenda, semaforo } from "./semaforo.js";
+import { TIPOS } from "../reglas/acordes.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
 const MODOS = ["Análisis", "Audición", "Armonización de bajo", "Armonización de soprano", "Contrapunto"];
@@ -11,7 +13,7 @@ const porTema = (a, b) => a.localeCompare(b, "es", { numeric: true });
 export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   const cuerpo = h("main");
   const enlace = (a, texto) => h("a", { href: `#${a}` }, texto);
-  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("conjunto", "En conjunto"), enlace("lista", "Lista del curso"));
+  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("conjunto", "En conjunto"), enlace("reglas", "Reglas de escritura"), enlace("lista", "Lista del curso"));
   pagina.replaceChildren(h("header", {}, h("strong", {}, "Vista de profesor"), menu,
     h("span.quien", {}, nombre, " ", salir && h("button", { type: "button", onclick: salir }, "Salir"))), cuerpo);
 
@@ -104,8 +106,9 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
 
     // De cada tema y modo, la nota del primer intento de cada ficha, en el orden en que las hizo.
     const camino = new Map();
-    for (const p of terminadas.toReversed()) for (const l of p.lecciones) camino.set(`${l} ${p.modo}`, [...(camino.get(`${l} ${p.modo}`) ?? []), p]);
-    const temas = [...new Set(terminadas.flatMap((p) => p.lecciones))].sort(porTema), modos = [...new Set([...MODOS, ...terminadas.map((p) => p.modo)])].filter((m) => terminadas.some((p) => p.modo === m));
+    for (const p of terminadas.filter((x) => x.nota).toReversed()) for (const l of p.lecciones) camino.set(`${l} ${p.modo}`, [...(camino.get(`${l} ${p.modo}`) ?? []), p]);
+    const conNota = terminadas.filter((p) => p.nota);
+    const temas = [...new Set(conNota.flatMap((p) => p.lecciones))].sort(porTema), modos = [...new Set([...MODOS, ...conNota.map((p) => p.modo)])].filter((m) => conNota.some((p) => p.modo === m));
     const casilla = (l, m) => {
       const fichas = camino.get(`${l} ${m}`);
       if (!fichas) return h("td.vacio", {}, "—");
@@ -187,6 +190,8 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     if (Array.isArray(d.notas)) return h("ol.notas", {}, d.notas.map((n) => escrita(n.bien,
       [[n.romano, n.romano2].filter(Boolean).join(" = "), n.cifra && cifra(n.cifra), [n.funcion, n.funcion2].filter(Boolean).join(" = "), n.tonalidad].filter(Boolean), n.falla)));
     if (Array.isArray(d.momentos)) return h("div", {}, d.voz_dada && h("p", {}, sedaba(d)), h("ol.notas", {}, d.momentos.map((m) => h("li", {}, h("span", {}, m.alta ?? "·"), h("span", {}, m.baja ?? "·")))), d.falla?.length > 0 && h("p.falla", {}, `✗ Falla: ${d.falla.map(nombreFalla).join(", ")}`));
+    if (d.acorde && d.marcada) return h("p", {}, d.tipo === "correcto" ? "El acorde estaba bien" : `El acorde tenía este error: ${TIPOS[d.tipo].titulo.toLowerCase()}`,
+      d.marcada !== d.tipo && [". Contestó: ", d.marcada === "correcto" ? "sin error" : TIPOS[d.marcada].titulo.toLowerCase()], ".");
     return h("code", {}, JSON.stringify(d));
   }
 
@@ -227,10 +232,19 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       elegir("Tiempo ", [["7", "Últimos 7 días"], ["30", "Últimos 30 días"], ["curso", "Todo el curso"]], periodo, (v) => { periodo = v; })), caja];
   }
 
+  // ---------- Los cuestionarios de reglas ----------
+  async function pantallaReglas() {
+    const [clase, filas] = await Promise.all([cargarClase(), rpc("semaforo_de_reglas")]);
+    const grupos = clase.grupos.filter((g) => g.alumnos.some((a) => filas.some((f) => f.codigo === a.codigo)));
+    return [h("h1", {}, "Reglas de escritura"),
+      h("p.explica", {}, "Cuántas acierta cada alumno de sus diez últimas respuestas de cada regla. Ver un error donde no lo hay cuenta como fallo de la regla que ha marcado."), leyenda(),
+      grupos.length ? grupos.map((g) => h("section", {}, h("h2", {}, g.rotulo), semaforo(g.alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre)))) : h("p.vacio", {}, "Nadie ha hecho todavía ningún cuestionario.")];
+  }
+
   // ---------- Ir de una a otra ----------
-  const PANTALLAS = { clase: pantallaClase, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }) };
+  const PANTALLAS = { clase: pantallaClase, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, reglas: pantallaReglas, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }) };
   async function ir() {
-    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|alumno|ficha|conjunto|lista)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
+    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|alumno|ficha|conjunto|reglas|lista)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
     repaso = null;
     cuerpo.setAttribute("aria-busy", "true");
     for (const a of menu.children) a.toggleAttribute("data-aqui", a.hash === `#${cual}`);

@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -37,6 +37,11 @@ dejar("3-llave-del-puente-REAL.txt", leer("activacion/llave.sql"));
 dejar("6-contrapunto-REAL.txt", `${leer("base-de-datos/006-contrapunto.sql")}
 select case when exists (select from privado.formatos where aplicacion = 'armonizar' and tipo = 'foto' and version = 2)
   then 'LISTO' else 'FALTA' end as resultado;
+`);
+
+// Para el proyecto que ya las tenía antes de que existiera 007.
+dejar("7-reglas-REAL.txt", `${leer("base-de-datos/007-reglas.sql")}
+select case when (select count(*) from privado.formatos where aplicacion = 'reglas') = 2 then 'LISTO' else 'FALTA' end as resultado;
 `);
 
 if (direccion) {

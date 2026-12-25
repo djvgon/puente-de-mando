@@ -1,27 +1,31 @@
-// Qué acorde sale después. Lo que se falla sale más, hasta acertarlo tres veces seguidas.
+// Qué acorde sale después. Lo que toca repasar sale más, y lo que se falla, hasta acertarlo tres veces seguidas.
 import { banco, ERRORES } from "./acordes.js";
+import { crearMemoria } from "./repaso.js";
 
-const SEGUIDAS = 3, INSISTIR = 4, SIN_QUINTA = 0.25;   // de los acordes correctos, cuántos salen sin la quinta
+const INSISTIR = 4, SIN_QUINTA = 0.25;   // de los acordes correctos, cuántos salen sin la quinta
 const alguno = (lista, azar) => lista[Math.floor(azar() * lista.length)];
 function porPeso(lista, peso, azar) {
   let x = azar() * lista.reduce((a, e) => a + peso(e), 0);
   return lista.find((e) => (x -= peso(e)) < 0) ?? lista.at(-1);
 }
 
-// `memoria`: { tipo: { flojo, seguidas } }. Se conserva entre prácticas.
-export function crearPractica({ tipos = ERRORES, total = 15, memoria = {}, azar = Math.random }) {
+// `tipos`: las reglas de la práctica. `repasos`: reglas ya superadas que se mezclan, en ese orden, una vez cada una.
+export function crearPractica({ tipos = ERRORES, total = 15, repasos = [], memoria = crearMemoria(), azar = Math.random, ahora = Date.now }) {
   const vistos = new Set(), veces = {}, respuestas = [];
   let correctosPorSalir = Math.round(total / 3) + (azar() < 0.5 ? 0 : 1), anterior = null, actual = null;
+  // Cada repaso, en su tramo de la práctica, y nunca en los dos primeros acordes: primero, la regla nueva.
+  const tramo = (total - 2) / Math.max(1, repasos.length);
+  const huecos = new Map(repasos.map((t, i) => [2 + Math.floor(tramo * (i + azar())), t]));
 
-  const elegirError = () => porPeso(tipos, (t) => (memoria[t]?.flojo ? INSISTIR : 1 / (1 + (veces[t] ?? 0))) * (t === anterior ? 0.4 : 1), azar);
+  const elegirError = () => porPeso(tipos, (t) => (memoria.toca(t, ahora()) ? INSISTIR : 1 / (1 + (veces[t] ?? 0))) * (t === anterior ? 0.4 : 1), azar);
 
   return {
-    total, respuestas,
+    total, respuestas, repasos,
     get numero() { return respuestas.length + 1; },
     get terminada() { return respuestas.length >= total; },
     siguiente() {
-      const quedan = total - respuestas.length;
-      const tipo = azar() < correctosPorSalir / quedan ? "correcto" : elegirError();
+      const repaso = huecos.get(respuestas.length), quedan = total - respuestas.length - [...huecos.keys()].filter((h) => h >= respuestas.length).length;
+      const tipo = repaso ?? (azar() < correctosPorSalir / quedan ? "correcto" : elegirError());
       if (tipo === "correcto") correctosPorSalir--;
       veces[tipo] = (veces[tipo] ?? 0) + 1;
       anterior = tipo;
@@ -39,13 +43,10 @@ export function crearPractica({ tipos = ERRORES, total = 15, memoria = {}, azar 
       return actual;
     },
     responder(marcada) {
-      const bien = marcada === actual.tipo;
-      respuestas.push({ id: actual.id, tipo: actual.tipo, marcada, bien });
-      // Ver un error donde no lo hay es no dominar la regla que se ha marcado.
-      const tipo = actual.tipo !== "correcto" ? actual.tipo : bien ? null : marcada;
-      if (tipo && !bien) memoria[tipo] = { flojo: true, seguidas: 0 };
-      else if (tipo && memoria[tipo]?.flojo && ++memoria[tipo].seguidas >= SEGUIDAS) memoria[tipo] = { flojo: false, seguidas: 0 };
-      return bien;
+      const r = { id: actual.id, tipo: actual.tipo, marcada, bien: marcada === actual.tipo, cuando: ahora() };
+      respuestas.push(r);
+      memoria.apuntar(r);
+      return r;
     },
   };
 }

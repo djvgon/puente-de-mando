@@ -1,0 +1,4 @@
+/* El semáforo de las reglas. Cada luz lleva también un signo, para quien no distinga los colores. */
+.semaforo { min-width: 52rem; } .semaforo td { white-space: nowrap; } .semaforo tbody th { font-weight: 400; } .semaforo td small { margin-left: .4rem; }
+.luz { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; font: 700 .95rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.luz.verde { background: #23834a; color: #fff; } .luz.ambar { background: #f2b134; color: #2b1d00; } .luz.rojo { background: #c62f24; color: #fff; } .luz.gris { background: #cfc8d6; color: #4d4658; }
