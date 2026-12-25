@@ -2,7 +2,7 @@
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TIPOS, TRIADAS, VOCES } from "./acordes.js";
 import { cuadricula } from "./fichas.js";
 import { monstruo } from "./monstruo.js";
-import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
+import { dibujar, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
@@ -13,7 +13,7 @@ const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 14 de 15,
 const VIDA = paraSuperar(PREGUNTAS_JEFE);
 const LECCION = "A-4", MODO = "Reglas de escritura";
 const TODAS_LAS_VOCES = [0, 1, 2, 3];
-const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
+const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 const DIBUJOS = new URL("dibujos/", import.meta.url).href;
 const PESTANAS = { lenguaje: "Lenguaje musical", inicio: "Reglas de escritura", sintaxis: "Sintaxis armónica" };
 const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todavía se te resiste" };
