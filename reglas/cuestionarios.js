@@ -42,9 +42,17 @@ const LEYENDA = `<ul class="zonas"><li class="extrema"><strong>Notas extremas</s
   <li class="practicable"><strong>Tesitura practicable</strong>.</li>
   <li class="central"><strong>Registro central, o registro ducha</strong>: donde la voz se siente más cómoda.</li></ul>`;
 
+// La barra de entrada es de la pieza común y viene en azul; aquí lleva los colores de Armonizar.
+function vestir(barra) {
+  const hoja = new CSSStyleSheet();
+  hoja.replaceSync(`:host { color: #1b1720; } .caja:not(.aviso, .mal) { background: #f1e9f6; border-color: #e2dce8; }
+    button { background: #b026ff; } button.leve { color: #9412dc; background: none; }`);
+  if (barra.shadowRoot) barra.shadowRoot.adoptedStyleSheets = [hoja];
+}
+
 // `promesa`: el puente con el registro, cuando esté. Si no llega, se practica igual, sin guardar.
 // `ahora`: la hora, para que el ejemplo pueda adelantar los días.
-export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
+export function montar({ cabecera, pagina, reglas, barra, promesa, ahora = Date.now }) {
   let puente = null, quien = null, datos, memoria;
   let practica = null, acorde, ripio;
 
@@ -94,7 +102,13 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
     if (!m) return id === "jefe" ? "Aún no lo has intentado" : "Sin hacer";
     return superada(id) ? `<b class="superada">${id === "jefe" ? "Vencido" : "Superada"}: ${m.mejor} de ${m.total}</b>` : `Tu mejor marca: ${m.mejor} de ${m.total}`;
   };
-  const pestanas = (cual) => `<nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS).map(([id, t]) => `<a href="#${id}"${id === cual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+  // Como en Armonizar: la barra oscura con el menú y, debajo, la banda morada con el título. Mientras se practica solo queda
+  // la banda, que hace de salida, para no robarle sitio al acorde.
+  function encabezar(cual, titulo = PESTANAS[cual]) {
+    cabecera.innerHTML = `${practica ? "" : `<div class="corcheas-y-menu"><a class="corcheas" href="#inicio" aria-label="Inicio"></a><nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS)
+      .map(([id, t]) => `<a href="#${id}"${id === cual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav></div>`}
+      <div class="banda"><h1>${practica ? `<a href="#inicio" data-salir>‹ ${titulo}</a>` : titulo}</h1>${cual === "inicio" ? '<button id="ver-reglas" type="button">Las seis reglas</button>' : ""}</div>`;
+  }
 
   // Todo de un golpe de vista: los cuatro bloques de la pauta, un candado por regla y, debajo de su nombre, cómo se lleva.
   function portada() {
@@ -106,8 +120,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
     };
     const jefe = `<li><a class="regla jefe ${n < 6 ? "cerrada" : ""}" href="#jefe">${monstruo(superada("jefe") ? "vencido" : "")}<span><strong>${PRACTICAS.jefe.titulo}</strong>
       <small>${n < 6 ? `Abre los seis candados: llevas ${n}` : superada("jefe") || datos.marcas.jefe ? marca("jefe") : "Te espera"}</small></span></a></li>`;
-    pagina.innerHTML = `${pestanas("inicio")}
-      ${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => TIPOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} acordes.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
+    pagina.innerHTML = `${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => TIPOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} acordes.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
       <div class="bloques">
         <section class="bloque y"><h2><b>Y</b> El acorde</h2><ul>${ERRORES.map(casilla).join("")}${jefe}</ul></section>
         ${PROXIMOS.map(([codigo, titulo, reglas_]) => `<section class="bloque proximo"><h2><b>${codigo}</b> ${titulo} <small>En preparación</small></h2><ul>${reglas_.map((r) => `<li><span class="regla">${imagen("gris")}<strong>${r}</strong></span></li>`).join("")}</ul></section>`).join("")}
@@ -115,10 +128,10 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
       <p class="nota">Cada candado se abre con un 9. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
   }
   function lenguaje() {
-    pagina.innerHTML = `${pestanas("lenguaje")}<div class="entrada"><h2>${PESTANAS.lenguaje}</h2><p>Todavía no hay cuestionarios en esta pestaña.</p></div>`;
+    pagina.innerHTML = `<div class="entrada"><p>Todavía no hay cuestionarios en esta pestaña.</p></div>`;
   }
   function sintaxis() {
-    pagina.innerHTML = `${pestanas("sintaxis")}<div class="entrada"><h2>Fragmentos para analizar y armonizar</h2>
+    pagina.innerHTML = `<div class="entrada"><h2>Fragmentos para analizar y armonizar</h2>
       <p>Cada candado lleva a una ficha de Armonizar.</p></div>${cuadricula(datos.fichas, imagen)}`;
   }
 
@@ -150,6 +163,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
       fragmentos: Array.from({ length: p.total }, (_, i) => String(i + 1)) });
     practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, repasos, memoria, ahora }) };
     ripio = crearRipios();
+    encabezar("inicio", p.titulo);
     tapar();
     preguntar();
   }
@@ -157,7 +171,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   const aciertos = () => practica.motor.respuestas.filter((x) => x.bien).length;
   const cabeza = (numero, estado = "") => {
     const r = practica.motor.respuestas, vida = Math.max(0, VIDA - (practica.id === "jefe" ? aciertos() : 0));
-    return `<div class="cabeza"><p class="cuenta"><strong>${practica.titulo}</strong><span>${numero} de ${practica.total}</span></p>
+    return `<div class="cabeza"><p class="cuenta"><span>${numero} de ${practica.total}</span></p>
       ${practica.id === "jefe" ? `<div class="combate">${monstruo(vida ? estado : "vencido")}<div><p>${vida ? `Le ${vida === 1 ? "queda 1 vida" : `quedan ${vida} vidas`}` : "¡Vencido!"}</p><div class="vida" aria-hidden="true"><i style="width:${(100 * vida) / VIDA}%"></i></div></div></div>` : ""}
       <div class="avance" aria-hidden="true">${Array.from({ length: practica.total }, (_, i) => `<i class="${r[i] ? (r[i].bien ? "bien" : "mal") : i === numero - 1 ? "ahora" : ""}"></i>`).join("")}</div></div>`;
   };
@@ -227,6 +241,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
+    if (e.target.closest("[data-salir]") && /^#?(inicio)?$/.test(location.hash)) return e.preventDefault(), abrir();
     if (!b) return e.target === reglas && reglas.close();
     if (b.id === "ver-reglas") reglas.showModal();
     else if ("cerrar" in b.dataset) reglas.close();
@@ -241,6 +256,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   function abrir() {
     const donde = location.hash.slice(1);
     practica = null;
+    encabezar(["lenguaje", "sintaxis"].includes(donde) ? donde : "inicio");
     tapar();
     if (donde === "muestra") muestra();
     else if (Object.hasOwn(PRACTICAS, donde)) presentar(donde);
@@ -254,7 +270,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   quien = "visitante";
   leerDelAparato();
   abrir();
-  promesa?.then((p) => { puente = p; p.ponerBarra(barra); p.alCambiar(alCambiar); return alCambiar(p.estado); })
+  promesa?.then((p) => { puente = p; p.ponerBarra(barra); vestir(barra); p.alCambiar(alCambiar); return alCambiar(p.estado); })
     .catch((error) => { console.error(error); barra.hidden = false; barra.textContent = "Ahora mismo no se puede entrar: puedes practicar, pero no se guardará en tu cuenta."; });
   return { abrir, get datos() { return datos; }, poner(nuevos) { recordar(nuevos); guardarEnElAparato(); abrir(); } };
 }

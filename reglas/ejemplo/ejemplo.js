@@ -27,7 +27,7 @@ const puente = {
   abrirFicha: () => ({ foto() {}, terminar() {} }),
   pedir: async () => ({ fin: "sin_sesion", datos: null }),          // lo guardado está en el propio navegador
 };
-const app = montar({ pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora });
+const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora });
 
 // `como`: aciertos de las diez últimas de cada regla.
 const historial = (como, hace) => ERRORES.flatMap((t, i) => Array.from({ length: como[i] === null ? 0 : 10 }, (_, k) => ({ tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 })));
@@ -68,9 +68,9 @@ function mostrar(profesor) {
   $("ver").textContent = profesor ? "Ver como estudiante" : "Ver como profesor";
   if (!profesor) return;
   const alumnos = [...CLASE, { codigo: "tu", nombre: "Tú, en este ejemplo", curso: "A3" }].filter((a) => ["todos", a.curso].includes(cursoVisto));
-  $("profesor").replaceChildren(h("h2", {}, "Semáforo"),
+  $("profesor").replaceChildren(h("header", {}, h("div.corcheas-y-menu", {}, h("span.corcheas"), h("nav.pestanas", {}, h("a", { ariaCurrent: "page", href: "#profesor", onclick: (x) => x.preventDefault() }, "Semáforo"))), h("div.banda", {}, h("h1", {}, "Semáforo"))), h("div.dentro", {},
     h("label", {}, "Curso ", h("select", { onchange: (x) => { cursoVisto = x.target.value; mostrar(true); } }, [["todos", "Todos"], ["A3", "A3"], ["A4", "A4"]].map(([v, t]) => h("option", { value: v, selected: v === cursoVisto }, t)))),
     leyenda(), semaforo(alumnos, [...FILAS, ...filasPropias()], (a) => a.nombre, { ...REPASOS, tu: repasosPropios() }),
-    h("p", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. Los repasos son de las reglas de escritura ya superadas: es lo mismo que ve cada alumno al entrar."));
+    h("p", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. Los repasos son de las reglas de escritura ya superadas: es lo mismo que ve cada alumno al entrar.")));
 }
 $("ver").onclick = () => { mostrar($("profesor").hidden); scrollTo(0, 0); };

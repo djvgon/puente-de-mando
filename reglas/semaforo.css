@@ -1,14 +1,16 @@
 /* Cómo se lleva cada regla, para el estudiante y para el profesor. El color nunca va solo: al lado están los puntos llenos y el texto. */
-.barra { display: flex; gap: 2px; margin-top: .25rem; max-width: 8.5rem; } .barra i { flex: 1; height: 6px; border-radius: 3px; background: #e4deea; }
-.barra.verde .si { background: #23834a; } .barra.ambar .si { background: #e09a14; } .barra.rojo .si { background: #d0453a; } .barra.gris .si { background: #a79db3; }
+/* Verde, ámbar y rojo son los del semáforo de Armonizar; lo demás, su morado y su negro ciruela. */
+.barra { display: flex; gap: 2px; margin-top: .25rem; max-width: 8.5rem; } .barra i { flex: 1; height: 6px; border-radius: 3px; background: #e2dce8; }
+.barra.verde .si { background: #4a9a52; } .barra.ambar .si { background: #d9a441; } .barra.rojo .si { background: #c0564a; } .barra.gris .si { background: #9e94ab; }
 /* El cuadro del profesor. Cada celda lleva su cifra, para quien no distinga los colores. */
-.luz { background: #efebf3; } .luz.verde { background: #bfe5cb; color: #0f3d20; } .luz.ambar { background: #ffdf9e; color: #4a3200; } .luz.rojo { background: #f6b3ac; color: #5c120c; }
-.cuadro-de-luces { max-height: 78vh; overflow: auto; border: 1px solid #d9d1e0; border-radius: 8px; } .cuadro-de-luces table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
-.cuadro-de-luces :is(th, td) { height: 2rem; padding: .15rem .3rem; border: 0 solid #fff; border-width: 0 1px 1px 0; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; } .cuadro-de-luces td { min-width: 2.2rem; }
-.cuadro-de-luces thead th { background: #241630; color: #ece7f1; font-size: .78rem; font-weight: 600; line-height: 1.15; border-color: #4b3a5c; } .cuadro-de-luces .primera, .cuadro-de-luces .grupo { border-left: 3px solid #241630; } .cuadro-de-luces td:nth-child(2) { font-weight: 700; }
-.cuadro-de-luces thead { position: sticky; top: 0; z-index: 2; } .cuadro-de-luces .clase-entera > * { font-weight: 700; border-bottom: 3px solid #241630; }
-.cuadro-de-luces .nombre { position: sticky; left: 0; z-index: 1; min-width: 8.5rem; padding-left: .6rem; text-align: left; } .cuadro-de-luces tbody .nombre { font-weight: 400; background: light-dark(#fff, #1f1826); }
-.luz.toca { box-shadow: inset 0 0 0 2px #6b2fa0; } .cuadro-de-luces .repasos { min-width: 3.4rem; font-weight: 700; color: #6b2fa0; background: light-dark(#fff, #1f1826); white-space: nowrap; } .cuadro-de-luces .clase-entera .repasos { background: #f3ebfa; font-size: .8rem; }
+.luz { background: light-dark(#f3eef6, #2a2233); } .luz.verde { background: light-dark(#c3dfc6, #2f5a36); } .luz.ambar { background: light-dark(#f4e0b8, #6d5321); } .luz.rojo { background: light-dark(#ecc4bf, #74332b); }
+.cuadro-de-luces { max-height: 78vh; overflow: auto; border: 1px solid light-dark(#e2dce8, #3b3145); border-radius: 10px; background: light-dark(#fff, #1f1826); } .cuadro-de-luces table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; }
+.cuadro-de-luces :is(th, td) { height: 2.1rem; padding: .15rem .3rem; border: 0 solid light-dark(#fff, #1f1826); border-width: 0 2px 2px 0; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; color: light-dark(#1b1720, #ece7f1); } .cuadro-de-luces td { min-width: 2.2rem; }
+.cuadro-de-luces thead th { background: light-dark(#f1e9f6, #2d2436); font-size: .78rem; font-weight: 600; line-height: 1.15; } .cuadro-de-luces thead .grupo { background: #241630; color: #ece7f1; }
+.cuadro-de-luces .primera, .cuadro-de-luces .grupo { border-left: 6px solid light-dark(#fff, #1f1826); } .cuadro-de-luces td:nth-child(2) { font-weight: 700; }
+.cuadro-de-luces thead { position: sticky; top: 0; z-index: 2; background: light-dark(#fff, #1f1826); } .cuadro-de-luces .clase-entera > * { font-weight: 700; border-bottom-width: 0; box-shadow: inset 0 -3px #b026ff; }
+.cuadro-de-luces .nombre { position: sticky; left: 0; z-index: 1; min-width: 8.5rem; padding-left: .7rem; text-align: left; } .cuadro-de-luces tbody .nombre { font-weight: 400; background: light-dark(#fff, #1f1826); }
+.luz.toca { box-shadow: inset 0 0 0 2px #b026ff; } .cuadro-de-luces .repasos { min-width: 3.4rem; font-weight: 700; color: light-dark(#9412dc, #d29bff); background: light-dark(#fff, #1f1826); white-space: nowrap; } .cuadro-de-luces .clase-entera .repasos { background: light-dark(#f1e9f6, #2d2436); font-size: .8rem; }
 .leyenda > span > .luz { width: 1.1rem; height: 1.1rem; border-radius: 3px; }
 .cuadro-de-luces thead tr:nth-child(2) > th { vertical-align: bottom; padding-block: .4rem; } .cuadro-de-luces thead tr:nth-child(2) > th > span { writing-mode: vertical-rl; transform: rotate(180deg); }
-.cuadro-de-luces thead .aun-no { color: #a99bb8; } .aun-no:not(th) { background: repeating-linear-gradient(135deg, #f6f3f9 0 4px, #e6e0ec 4px 6px); }
+.cuadro-de-luces thead .aun-no { color: light-dark(#6b6474, #aaa1b6); font-weight: 400; } .aun-no:not(th) { background: repeating-linear-gradient(135deg, light-dark(#faf8fc, #1f1826) 0 4px, light-dark(#ebe5f0, #332a3e) 4px 6px); }
