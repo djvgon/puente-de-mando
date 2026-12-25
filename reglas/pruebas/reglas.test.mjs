@@ -132,6 +132,16 @@ function contar({ acordes: [a, b] }) {
   }
   return f;
 }
+// Parejas que van de una quinta (justa o disminuida) o una octava a otra, o que llegan a ella subiendo o bajando a la vez.
+function sospechas({ acordes: [a, b] }) {
+  let n = 0;
+  for (const [i, j] of [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]) {
+    const clase = (x) => { const s = (x[i].midi - x[j].midi) % 12, p = (x[i].paso - x[j].paso) % 7; return p === 4 ? "quinta" : s === 0 ? "octava" : null; };
+    const di = b[i].midi - a[i].midi, dj = b[j].midi - a[j].midi, de = clase(a), hasta = clase(b);
+    if (di && dj && hasta && (de === hasta || (di * dj > 0 && (b[i].midi - b[j].midi) % 12 !== 6))) n++;
+  }
+  return n;
+}
 test("cada enlace rompe una regla como mucho, y es la que dice; las excepciones lo son", () => {
   const azar = azarFijo(11), mismo = ({ acordes }) => new Set(acordes.map((a) => [...new Set(a.map((n) => n.midi % 12))].sort().join())).size === 1;
   const casos = [...Object.keys(TIPOS_XN).map((tipo) => ({ tipo })), ...Object.values(EXCEPCIONES).flat().map((excepcion) => ({ tipo: "correcto", excepcion }))];
@@ -142,6 +152,7 @@ test("cada enlace rompe una regla como mucho, y es la que dice; las excepciones 
       if (!e) continue;
       hay++;
       assert.deepEqual(contar(e), caso.tipo !== "correcto" ? [caso.tipo] : caso.excepcion === "XNe1" ? contar(e) : [], e.id);
+      if (caso.tipo !== "correcto") assert.deepEqual([sospechas(e), reconstruirEnlace(e.id).admitida], [1, null], `${e.id}: con un error, nada más que se le parezca`);
       assert.equal(reconstruirEnlace(e.id).tipo, caso.tipo, e.id);
       assert.equal(e.admitida?.codigo ?? null, caso.tipo === "correcto" ? caso.excepcion ?? null : e.admitida?.codigo ?? null);
       if (caso.excepcion === "XNe1") assert.ok(mismo(e), e.id);

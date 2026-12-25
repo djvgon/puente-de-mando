@@ -28,7 +28,7 @@ const enLista = (cosas) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
 
 // Un ejemplo fijo de cada error, para su primera pantalla.
 const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "Lam·76-72-72-57",
-  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·69-65-60-41·72-67-64-48", "directas-coro": "XN·coro·DoM·67-64-59-52·64-60-57-45" };
+  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41" };
 function reconstruir(id) {
   if (id.startsWith("XN")) return reconstruirEnlace(id);
   const [nombre, alturas] = id.split("·"), triada = TRIADAS.find((t) => t.id === nombre), midi = alturas.split("-").map(Number);

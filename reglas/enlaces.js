@@ -131,6 +131,7 @@ export function generarEnlace({ tipo, textura, excepcion = null, vistos = new Se
       const r = analizar(a, b, contexto);
       if (r.dudoso || r.errores.length > 1) continue;
       if ((r.errores[0]?.tipo ?? "correcto") !== tipo) continue;
+      if (tipo !== "correcto" && r.admitidas.length) continue;       // con un error, nada más que mirar: ni siquiera algo que se admita (Diego)
       if (tipo === "correcto" && (excepcion ? r.admitidas[0]?.codigo !== excepcion || r.admitidas.length > 1 : r.admitidas.length)) continue;
       caben.push([recorrido(a, b), b, r]);
     }
