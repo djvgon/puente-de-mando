@@ -60,7 +60,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .regla > span { flex: 1; } .regla strong { display: block; font-size: .93rem; line-height: 1.2; } .regla small { display: block; color: var(--suave); font-size: .8rem; line-height: 1.25; margin-top: .15rem; }
 .regla .candado { width: 1.75rem; height: 2.4rem; } .regla .monstruo { width: 2.6rem; }
 .regla.jefe { background: var(--ciruela); color: #fff; } .regla.jefe small { color: #d8cbe4; } a.regla.jefe:hover { background: #38244a; } .regla.cerrada .monstruo { filter: brightness(.45) saturate(.4); }
-.proximo { background: none; border-style: dashed; } .proximo h2 b { background: #8b8196; } .proximo .regla { color: var(--suave); } .proximo .regla strong { font-weight: 400; } .proximo .candado { opacity: .4; }
+.proximo { background: none; border-style: dashed; } .proximo h2 b { background: #8b8196; } .proximo .regla { color: var(--suave); } .proximo .regla strong { font-weight: 400; }
 .candado { flex: none; width: 2.3rem; height: 3.1rem; object-fit: contain; }
 .candado.grande { width: 6rem; height: 8rem; }
 .repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }
@@ -78,9 +78,13 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion .monstruo { width: 11rem; }
 .presentacion > div { display: grid; gap: .7rem; justify-items: start; max-width: 34rem; } .marca { color: var(--suave); }
 a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
-.fichas { width: 100%; margin-top: 1.25rem; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
-.fichas :is(th, td) { padding: .35rem .5rem; border-bottom: 1px solid var(--linea); text-align: center; } .fichas th:first-child { text-align: left; font-weight: 400; } .fichas thead th { font-size: .9rem; color: var(--suave); }
-.fichas a { display: inline-flex; flex-direction: column; align-items: center; min-width: 44px; padding: .2rem; color: inherit; text-decoration: none; border-radius: 8px; } .fichas a:hover { background: var(--lila); } .fichas small { line-height: 1.2; }
+.fichas { margin-top: .9rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.fichas table { width: 100%; border-collapse: collapse; table-layout: fixed; } .fichas th:first-child { width: 36%; }
+.fichas :is(th, td) { height: 2.75rem; padding: 0 .1rem; border-top: 1px solid var(--linea); text-align: center; } .fichas th:first-child { padding-left: .7rem; text-align: left; font-weight: 400; font-size: .93rem; line-height: 1.15; }
+.fichas thead th, .fichas thead th:first-child { height: 1.9rem; border-top: 0; font-size: .8rem; color: var(--suave); }
+.fichas a { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 2.7rem; } .fichas a:hover { background: var(--lila); }
+.fichas .candado { width: 1.5rem; height: 2rem; }
+.candado[src$="gris.png"] { opacity: .38; }
 /* El combate */
 .combate { display: flex; align-items: center; gap: .9rem; margin: .3rem 0 .6rem; padding: .3rem .9rem; color: #fff; background: var(--ciruela); border-radius: 10px; }
 .combate > div { flex: 1; } .combate p { font-size: .95rem; } .combate .monstruo { width: 4.6rem; }
@@ -113,8 +117,9 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .platillo .luz { fill: #ffe45c; }
 .platillo .rayo { opacity: .35; }
 
-@media (max-width: 43.99rem) { .bloque li:has(.jefe) { grid-column: 1 / -1; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas :is(th, td) { padding: .3rem .1rem; } .fichas th:first-child { padding-left: .5rem; width: 34%; line-height: 1.2; font-size: .93rem; } .fichas thead th { font-size: .8rem; } .fichas .candado { width: 1.9rem; height: 2.6rem; } .pestanas a { flex: 1; padding-inline: .3rem; font-size: .93rem; line-height: 1.2; text-align: center; white-space: normal; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (max-width: 43.99rem) { .bloque li:has(.jefe) { grid-column: 1 / -1; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .pestanas a { flex: 1; padding-inline: .3rem; font-size: .93rem; line-height: 1.2; text-align: center; white-space: normal; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
+  .fichas { display: grid; grid-template-columns: 1fr 1fr; } .fichas table + table { border-left: 1px solid var(--linea); }
   .bloques { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bloque ul { grid-template-columns: 1fr; }
   .pregunta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .pregunta > .cabeza { grid-column: 1 / -1; }

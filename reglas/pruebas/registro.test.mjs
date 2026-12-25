@@ -127,12 +127,12 @@ test("los candados de Sintaxis armónica: la mejor nota de cada ficha de Armoniz
   const p = await abrir({ donde: "reglas/#sintaxis" });
   await entrar(p, correo);
   const casilla = p.locator('a[aria-label^="Tema 8, Análisis"]');
-  await p.locator('[aria-label="Tema 8, Análisis: 8,3, y el mínimo es 9"]').waitFor();
+  await p.locator('[aria-label="Tema 8, Análisis: hecho, aún sin superar"]').waitFor();
   assert.match(await casilla.locator("img").getAttribute("src"), /amarillo/);
   assert.equal(await casilla.getAttribute("href"), "https://djvgon.github.io/armonizar/f.html?c=a34-cifrar");
   ficha("9");
   await p.reload();
-  await p.locator('[aria-label="Tema 8, Análisis: 9"]').waitFor();
+  await p.locator('[aria-label="Tema 8, Análisis: superado"]').waitFor();
   assert.match(await casilla.locator("img").getAttribute("src"), /verde/);
 });
 

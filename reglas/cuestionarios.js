@@ -119,7 +119,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   }
   function sintaxis() {
     pagina.innerHTML = `${pestanas("sintaxis")}<div class="entrada"><h2>Fragmentos para analizar y armonizar</h2>
-      <p>Elige un tema y cómo quieres practicarlo. Cada candado lleva a una ficha de Armonizar y se abre al llegar a la nota mínima.</p></div>${cuadricula(datos.fichas, imagen)}`;
+      <p>Cada candado lleva a una ficha de Armonizar.</p></div>${cuadricula(datos.fichas, imagen)}`;
   }
 
   // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
