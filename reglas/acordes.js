@@ -2,7 +2,7 @@
 // Las alturas van en MIDI y las octavas se nombran como en el libro: do3 es el do central (60).
 
 export const VOCES = ["soprano", "contralto", "tenor", "bajo"];
-const LA_VOZ = ["la soprano", "el contralto", "el tenor", "el bajo"];
+const LA_VOZ = ["la soprano", "la contralto", "el tenor", "el bajo"];
 export const TESITURA = [[60, 81], [53, 74], [48, 69], [41, 62]];
 export const TEXTO_TESITURA = ["do3–la4", "fa2–re4", "do2–la3", "fa1–re3"];
 // Las zonas de cada voz, en pasos (do3 = 21): de fuera adentro, extremas, practicable y registro central.
@@ -36,13 +36,13 @@ export const TIPOS = {
     regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado.",
     aviso: "Aquí solo puede haberse colado una nota que no es del acorde. El bajo lleva la fundamental: di las tres notas y busca la intrusa." },
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
-    regla: "La tesitura son las notas que una voz puede cantar: ni más graves ni más agudas. La soprano canta de do3 a la4; el contralto, de fa2 a re4; el tenor, de do2 a la3; y el bajo, de fa1 a re3. Fuera de ahí no escribas nada.",
+    regla: "La tesitura son las notas que una voz puede cantar: ni más graves ni más agudas. La soprano canta de do3 a la4; la contralto, de fa2 a re4; el tenor, de do2 a la3; y el bajo, de fa1 a re3. Fuera de ahí no escribas nada.",
     aviso: "Aquí solo puede haber una voz fuera de su tesitura: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3." },
   distancia: { respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
     regla: "Entre soprano y contralto, y entre contralto y tenor, no puede haber más de una octava, porque quedaría un hueco. Entre tenor y bajo sí puede haberla: los armónicos del bajo rellenan el hueco.",
     aviso: "Aquí solo puede haber dos voces vecinas demasiado separadas. El máximo es una octava. Entre tenor y bajo da igual: puede haber más." },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
-    regla: "De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la que va después, se han cruzado. Por ejemplo, si el contralto tiene sol2 y el tenor si2, el tenor suena más agudo que el contralto.",
+    regla: "De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la que va después, se han cruzado. Por ejemplo, si la contralto tiene sol2 y el tenor si2, el tenor suena más agudo que la contralto.",
     aviso: "Aquí solo puede haber dos voces cruzadas. Mira las plicas: hacia arriba, soprano y tenor; hacia abajo, contralto y bajo." },
   unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",
     regla: "Hay unísono cuando dos voces cantan exactamente la misma nota. No está prohibido, pero hay que prepararlo y resolverlo de una manera concreta. Por ahora, mejor no usarlo; y si te sale uno, que sea dándote cuenta.",
@@ -163,7 +163,7 @@ export function explicar(ac) {
     case "alienigena": return `${mayuscula(LA_VOZ[v])} tiene ${n[v].sinOctava}, y ${nombre} es ${tres.join("–")}.`;
     case "tesitura": return `${mayuscula(LA_VOZ[v])} está en ${n[v].nombre} y ${ac.midi[v] > TESITURA[v][1] ? "no debe subir de" : "no debe bajar de"} ${TEXTO_TESITURA[v].split("–")[ac.midi[v] > TESITURA[v][1] ? 1 : 0]}.`;
     case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay una ${intervalo(ac, v)}. El máximo es una octava.`;
-    case "cruce": return `${mayuscula(LA_VOZ[v])} (${n[v].nombre}) está por debajo ${w === 0 ? "de la" : "del"} ${VOCES[w]} (${n[w].nombre}).`;
+    case "cruce": return `${mayuscula(LA_VOZ[v])} (${n[v].nombre}) está por debajo ${w < 2 ? "de la" : "del"} ${VOCES[w]} (${n[w].nombre}).`;
     case "unisono": return `${mayuscula(LA_VOZ[v])} y ${LA_VOZ[w]} están en la misma nota: ${n[v].nombre}.`;
   }
 }

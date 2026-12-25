@@ -23,7 +23,7 @@ van siempre en el mismo orden y no se barajan. El generador parte de `generar_ac
   Se quita lo que forme otro acorde conocido (con la sexta, una inversión; con la séptima, un acorde de séptima completo).
 - Los acordes correctos doblan siempre la fundamental.
 - Las zonas de color de la tesitura (extremas, practicable y registro central) son del profesor: las de la
-  soprano y, a partir de ellas, el contralto una quinta más grave, el tenor una octava y el bajo una quinta más grave que
+  soprano y, a partir de ellas, la contralto una quinta más grave, el tenor una octava y el bajo una quinta más grave que
   el tenor (`ZONAS`, en `acordes.js`). Por confirmar: si el tope practicable de contralto y bajo es si o si bemol.
 
 **El globo.** Una sola frase corta, sin citas ni reglas: lo pidió el profesor, porque si es largo no se lee. Lo demás está en «Las seis reglas».
