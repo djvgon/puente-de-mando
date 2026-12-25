@@ -1,11 +1,14 @@
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES, ZONAS } from "./acordes.js";
-import { dibujar, dibujarTesitura } from "./partitura.js";
+import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
 import { tocar } from "./sonido.js";
 
 const pagina = document.querySelector("#pagina"), reglas = document.querySelector("#reglas");
 const LLAVE = "reglas-escritura-1", PREGUNTAS = 10, PREGUNTAS_TODAS = 15;
+const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 9 de 10, o 14 de 15 (decisión de Diego)
+const TODAS_LAS_VOCES = [0, 1, 2, 3];
+const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 
 // Lo que recuerda este aparato: qué reglas se fallan y la mejor marca de cada práctica.
 const guardado = { memoria: {}, marcas: {} };
@@ -26,10 +29,14 @@ let practica, acorde, ripio, vuelta = Math.floor(Math.random() * SIN_ERROR.lengt
 
 function portada() {
   practica = null;
-  const marca = (id) => (guardado.marcas[id] ? `Tu mejor marca: ${guardado.marcas[id].mejor} de ${guardado.marcas[id].total}` : "Sin hacer");
+  const marca = (id) => {
+    const m = guardado.marcas[id];
+    if (!m) return "Sin hacer";
+    return m.mejor >= paraSuperar(m.total) ? `<b class="superada">✓ Superada: ${m.mejor} de ${m.total}</b>` : `Tu mejor marca: ${m.mejor} de ${m.total}`;
+  };
   pagina.innerHTML = `
     <div class="entrada"><h2>¿Está bien escrito este acorde?</h2>
-    <p>Verás un acorde para coro mixto. Di si está bien o qué regla rompe: nunca hay más de un error. Empieza por las prácticas de una sola regla.</p></div>
+    <p>Verás un acorde para coro mixto. Di si está bien o qué regla rompe: nunca hay más de un error. Empieza por las prácticas de una sola regla. Cada una se supera con un 9.</p></div>
     <div class="practicas">${ERRORES.map((t) => { const a = reconstruir(EJEMPLOS[t]); return `
       <button type="button" data-practica="${t}">${dibujar(a, { marcar: a.voces, titulo: "Ejemplo: " + TIPOS[t].titulo.toLowerCase() })}<strong>${TIPOS[t].titulo}</strong><small>${marca(t)}</small>${guardado.memoria[t]?.flojo ? '<small class="repasar">Conviene repasarla</small>' : ""}</button>`; }).join("")}</div>
     <div class="todas"><p><strong>Todas las reglas, mezcladas</strong><small>Lo que más falles te saldrá más, hasta que lo aciertes tres veces seguidas. ${marca("todas")}.</small></p>
@@ -76,12 +83,12 @@ function corregir(marcada) {
   const titular = acorde.tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : "Este acorde está bien escrito.") : bien ? `Eso es: ${r.titulo.toLowerCase()}.` : `El error es otro: ${r.titulo.toLowerCase()}.`;
   const porque = bien ? "" : marcada === "correcto" ? "" : descartar(acorde, marcada);
   pagina.innerHTML = `<div class="pregunta">${cabeza(practica.motor.numero - 1)}
-    <div class="papel">${dibujar(acorde, { marcar: acorde.voces, nombres: true })}${OIR}</div>
+    <div class="papel ${acorde.tipo === "tesitura" ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
     <div class="globo ${bien ? "bien" : "mal"}" role="status">
       <h3>${bien || acorde.tipo === "correcto" || marcada !== "correcto" ? titular : `Sí hay un error: ${r.titulo.toLowerCase()}.`}</h3>
       <p>${explicar(acorde)}</p>
       ${porque ? `<p>Habías marcado «${TIPOS[marcada].respuesta.replace(/\.$/, "")}». ${porque}</p>` : ""}
-      ${acorde.tipo === "tesitura" ? `<div class="zona-voz">${dibujarTesitura(acorde.voces[0], acorde.notas[acorde.voces[0]])}${leyenda(acorde.voces[0])}</div>` : ""}
+      ${acorde.tipo === "tesitura" ? leyenda(acorde.voces[0]) : ""}
       ${r.codigo ? `<p class="fuente">Regla ${r.codigo}. Está en el libro: ${r.donde}.</p>` : ""}
       <button type="button" class="principal" data-seguir>${ultima ? "Ver el resultado" : "Siguiente"}</button></div></div>`;
   document.querySelector("[data-seguir]").focus({ preventScroll: true });
@@ -92,9 +99,11 @@ function terminar() {
   const r = practica.motor.respuestas, aciertos = r.filter((x) => x.bien).length, id = practica.id, antes = guardado.marcas[id];
   if (!antes || aciertos > antes.mejor) guardado.marcas[id] = { mejor: aciertos, total: practica.total };
   guardar();
+  const superada = aciertos >= paraSuperar(practica.total);
   const flojos = practica.tipos.filter((t) => guardado.memoria[t]?.flojo);
   const filas = Object.keys(TIPOS).map((t) => [t, r.filter((x) => x.tipo === t)]).filter(([, x]) => x.length);
   pagina.innerHTML = `<div class="final"><h2 tabindex="-1">${aciertos} aciertos de ${practica.total}</h2>
+    <p>${superada ? '<b class="superada">✓ Práctica superada.</b>' : `Se supera con ${paraSuperar(practica.total)} aciertos. Da otra vuelta: los acordes serán distintos.`}</p>
     <table><caption hidden>Aciertos por regla</caption>${filas.map(([t, x]) => `<tr><td>${TIPOS[t].titulo ?? "Acordes sin error"}</td><td>${x.filter((y) => y.bien).length} de ${x.length}</td></tr>`).join("")}</table>
     ${flojos.length ? `<p>Conviene repasar: ${flojos.map((t) => TIPOS[t].titulo.toLowerCase()).join(", ")}. ${id === "todas" ? "En la próxima vuelta te saldrán más." : ""}</p>` : ""}
     <div class="botones"><button type="button" class="principal" data-practica="${id}">Otra vuelta</button><button type="button" data-inicio>Elegir otra práctica</button></div></div>`;
@@ -108,7 +117,7 @@ function muestra() {
   const b = banco();
   pagina.innerHTML = `<div class="entrada"><h2>Muestra para revisar</h2><p>Ocho acordes al azar de cada clase, con la explicación que lee el estudiante.</p><p><button type="button" data-muestra>Sacar otros</button></p></div>
     ${Object.keys(TIPOS).map((t) => `<h3>${TIPOS[t].titulo ?? "Sin error"} (${b[t].length} acordes posibles)</h3><div class="muestra">${Array.from({ length: 8 }, () => b[t][Math.floor(Math.random() * b[t].length)])
-      .map((a) => `<figure>${dibujar(a, { marcar: a.voces, nombres: true })}<figcaption>${explicar(a)}</figcaption></figure>`).join("")}</div>`).join("")}`;
+      .map((a) => `<figure>${dibujarCorregido(a)}<figcaption>${explicar(a)}</figcaption></figure>`).join("")}</div>`).join("")}`;
 }
 
 reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las seis reglas</h2><ul>${ERRORES.map((t) => `<li><strong>${TIPOS[t].titulo}.</strong> ${TIPOS[t].regla} <small>${TIPOS[t].codigo} · ${TIPOS[t].donde}</small></li>`).join("")}</ul>

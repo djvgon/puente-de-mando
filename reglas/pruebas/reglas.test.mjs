@@ -112,8 +112,20 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
         assert.match(await p.locator("h2").first().textContent(), new RegExp(`aciertos de ${total}`));
         await p.click("[data-inicio]");
       }
+      // La escala de la voz sale en el pentagrama cuando el error es de tesitura, y se supera con un 9.
+      await p.click('[data-practica="tesitura"]');
+      for (let i = 0; i < 10; i++) {
+        await p.locator('[data-respuesta="tesitura"]').click();
+        const esTesitura = (await p.locator(".globo").textContent()).includes("Regla Y2");
+        assert.equal(await p.locator(".papel .central").count() > 0, esTesitura, "la escala de la voz, solo si el error es de tesitura");
+        await p.click("[data-seguir]");
+      }
+      await p.click("[data-inicio]");
+      await p.evaluate(() => { const g = JSON.parse(localStorage["reglas-escritura-1"]); g.marcas.cruce = { mejor: 9, total: 10 }; g.marcas.todas = { mejor: 13, total: 15 }; localStorage["reglas-escritura-1"] = JSON.stringify(g); });
       await p.reload();
-      assert.match(await p.locator('[data-practica="unisono"]').textContent(), /Tu mejor marca: \d+ de 10/);
+      assert.match(await p.locator('[data-practica="cruce"]').textContent(), /Superada: 9 de 10/);
+      assert.match(await p.locator(".todas").textContent(), /Tu mejor marca: 13 de 15/);
+      assert.match(await p.locator('[data-practica="unisono"]').textContent(), /(Tu mejor marca|Superada): \d+ de 10/);
       assert.deepEqual(fallos, []);
     }
   } finally { await navegador.close(); sitio.cerrar(); }

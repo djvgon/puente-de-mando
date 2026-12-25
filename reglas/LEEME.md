@@ -26,4 +26,6 @@ van siempre en el mismo orden y no se barajan. El generador parte de `generar_ac
   soprano y, a partir de ellas, el contralto una quinta más grave, el tenor una octava y el bajo una quinta más grave que
   el tenor (`ZONAS`, en `acordes.js`). Por confirmar: si el tope practicable de contralto y bajo es si o si bemol.
 
+**Superada.** Una práctica se supera con un 9: 9 aciertos de 10, o 14 de 15 en la mezclada. No es una nota ni se envía.
+
 **Repaso.** Al fallar una regla, o al verla donde no estaba, sale unas cuatro veces más hasta acertarla tres veces seguidas.
