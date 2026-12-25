@@ -78,6 +78,6 @@ function mostrar(profesor) {
   $("profesor").replaceChildren(h("header", {}, h("div.corcheas-y-menu", {}, h("span.corcheas"), h("nav.pestanas", {}, h("a", { ariaCurrent: "page", href: "#profesor", onclick: (x) => x.preventDefault() }, "Semáforo"))), h("div.banda", {}, h("h1", {}, "Semáforo"))), h("div.dentro", {},
     h("label", {}, "Curso ", h("select", { onchange: (x) => { cursoVisto = x.target.value; mostrar(true); } }, [["todos", "Todos"], ["A3", "A3"], ["A4", "A4"]].map(([v, t]) => h("option", { value: v, selected: v === cursoVisto }, t)))),
     leyenda(), semaforo(alumnos, [...FILAS, ...filasPropias()], (a) => a.nombre, { ...REPASOS, tu: repasosPropios() }),
-    h("p", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. Los repasos son de las reglas de escritura ya superadas: es lo mismo que ve cada alumno al entrar.")));
+    h("p", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. El borde morado es lo que hoy le toca repasar, de las reglas de escritura ya superadas: lo mismo que ve cada alumno al entrar.")));
 }
 $("ver").onclick = () => { mostrar($("profesor").hidden); scrollTo(0, 0); };

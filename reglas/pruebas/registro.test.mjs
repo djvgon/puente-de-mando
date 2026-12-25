@@ -253,11 +253,11 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   await p.locator(".cuadro-de-luces").waitFor();
   const fila = (nombre) => p.locator(".cuadro-de-luces tbody tr", { hasText: nombre });
   const columna = await p.locator(".cuadro-de-luces thead tr:nth-child(2) th").allTextContents().then((x) => x.lastIndexOf("11"));
-  assert.equal(await fila("Héctor").locator("td").nth(columna + 2).textContent(), "7,4");
+  assert.equal(await fila("Héctor").locator("td").nth(columna + 1).textContent(), "7,4");
   assert.equal(await fila("Héctor").locator("td").first().textContent(), "7,4", "su media");
-  assert.equal(await fila("David").locator("td.repasos").textContent(), "2");
+  assert.equal(await fila("David").locator("td.toca").count(), 2);
   assert.match(await fila("David").locator("td.luz.toca").last().getAttribute("title"), /^Voces cruzadas.*Hoy le toca/);
-  assert.equal(await fila("Héctor").locator("td.repasos").textContent(), "");
+  assert.equal(await fila("Héctor").locator("td.toca").count(), 0);
   const todos = await p.locator(".cuadro-de-luces tbody tr").count();
   await p.selectOption(".mandos select", "A4");
   assert.equal(await fila("Bruno").count(), 0);

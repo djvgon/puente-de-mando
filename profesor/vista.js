@@ -250,7 +250,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     return [h("h1", {}, "Semáforo"),
       h("div.mandos", {}, h("label", {}, "Curso ", h("select", { onchange: (e) => { cursoVisto = e.target.value; pintar(); } }, opciones.map(([v, x]) => h("option", { value: v, selected: v === cursoVisto }, x))))),
       leyenda(), caja,
-      h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. Los repasos son de las reglas de escritura ya superadas: es lo mismo que ve cada alumno al entrar.")];
+      h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. El borde morado es lo que hoy le toca repasar, de las reglas de escritura ya superadas: lo mismo que ve cada alumno al entrar.")];
   }
 
   // ---------- Ir de una a otra ----------
