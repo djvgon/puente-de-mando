@@ -28,7 +28,7 @@ export const repasosDeHoy = (filas, ahora = Date.now()) => Object.fromEntries(fi
 
 // `filas`: lo que contesta dominio_por_concepto. `nombre`: cómo se enseña cada alumno. `repasos`: lo que da repasosDeHoy.
 export function semaforo(alumnos, filas, nombre, repasos = {}) {
-  const suyos = (a) => repasos[a.codigo] ?? [];
+  const suyos = (a) => repasos[a.codigo] ?? [], conRepaso = alumnos.filter((a) => suyos(a).length).length;
   const de = new Map(filas.map((f) => [`${f.codigo} ${f.concepto}`, f]));
   const notaDe = (a, c) => { const f = de.get(`${a.codigo} ${c}`); return f && f.respuestas >= MINIMAS ? Number(f.nota) : null; };
   const conNota = (notas) => notas.filter((n) => n !== null);
@@ -37,13 +37,13 @@ export function semaforo(alumnos, filas, nombre, repasos = {}) {
   const deTodos = media([...suyas.values()].map(media).filter((n) => n !== null));
   return h("div.ancha.cuadro-de-luces", {}, h("table", {},
     h("thead", {},
-      h("tr", {}, h("th.nombre", { rowSpan: 2, scope: "col" }, "Alumno"), h("th", { rowSpan: 2, scope: "col" }, "Media"), BLOQUES.map(([titulo, c]) => h("th.grupo", { colSpan: c.length, scope: "colgroup" }, titulo))),
+      h("tr", {}, h("th.nombre", { rowSpan: 2, scope: "col" }, "Alumno"), h("th", { rowSpan: 2, scope: "col" }, "Media"), h("th", { rowSpan: 2, scope: "col", title: "Repasos: cuántas reglas le toca repasar hoy" }, "Rep."), BLOQUES.map(([titulo, c]) => h("th.grupo", { colSpan: c.length, scope: "colgroup" }, titulo))),
       h("tr", {}, porColumnas(([, corto, largo], borde) => h(`th${borde}`, { scope: "col", title: largo }, corto.length > 2 ? h("span", {}, corto) : corto))),
-      h("tr.clase-entera", {}, h("th.nombre", { scope: "row" }, "Media de la clase"), celda(deTodos, "Media de todos"), porColumnas(([id, , largo], borde) => {
+      h("tr.clase-entera", {}, h("th.nombre", { scope: "row" }, "Media de la clase"), celda(deTodos, "Media de todos"), h("td.repasos", { title: `Alumnos con algo que repasar hoy: ${conRepaso}` }, conRepaso || ""), porColumnas(([id, , largo], borde) => {
         const notas = conNota(alumnos.map((a) => notaDe(a, id)));
         return celda(media(notas), `${largo}. Media de ${notas.length} alumnos`, borde);
       }))),
-    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${CONCEPTOS.length} conceptos`), porColumnas(([id, , largo], borde) => {
+    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${CONCEPTOS.length} conceptos`), h("td.repasos", { title: suyos(a).map((t) => REGLAS[t].titulo).join(", ") || "Nada que repasar hoy" }, suyos(a).length || ""), porColumnas(([id, , largo], borde) => {
       const f = de.get(`${a.codigo} ${id}`);
       const toca = suyos(a).includes(id);
       return celda(notaDe(a, id), `${largo}. ${f ? `${f.respuestas} respuestas` : "Sin practicar"}${toca ? ". Hoy le toca repasarlo" : ""}`, borde, toca);
