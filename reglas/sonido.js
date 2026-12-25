@@ -1,9 +1,10 @@
 // El acorde, con un sonido sencillo hecho en el navegador.
 let contexto;
-export async function tocar(midi) {
+// `despues`: segundos de espera, para el segundo acorde de un enlace.
+export async function tocar(midi, despues = 0) {
   contexto ??= new (window.AudioContext ?? window.webkitAudioContext)();
   await contexto.resume();
-  const cuando = contexto.currentTime + 0.05, salida = contexto.createDynamicsCompressor();
+  const cuando = contexto.currentTime + 0.05 + despues, salida = contexto.createDynamicsCompressor();
   salida.connect(contexto.destination);
   for (const m of midi) {
     const hz = 440 * 2 ** ((m - 69) / 12);

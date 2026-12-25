@@ -38,7 +38,7 @@ export const TIPOS = {
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
     regla: "Cada voz tiene una nota más grave y otra más aguda, y no puede pasar de ahí. Llegar justo hasta ellas está bien.",
     aviso: "Aquí solo puede haber una voz fuera de su tesitura: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3." },
-  distancia: { respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
+  distancia: { hay: "demasiada distancia", respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
     regla: "Entre soprano y contralto, y entre contralto y tenor, como mucho una octava. Entre tenor y bajo, como mucho dos.",
     aviso: "Aquí solo puede haber dos voces vecinas demasiado separadas. El máximo es una octava; entre tenor y bajo, dos." },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
@@ -68,15 +68,16 @@ export const SIN_ERROR = [
   "De eso nada, Inmaculada: este acorde no esconde ninguna trastada.",
   "Menuda trampa, Valentín: este acorde está bien de principio a fin.",
 ];
-// Un ripio distinto en cada pregunta: salen todos, barajados, antes de repetir ninguno.
+// Un ripio distinto en cada pregunta: salen todos, barajados, antes de repetir ninguno. En los enlaces dicen «enlace».
 export function crearRipios() {
   let quedan = [], ultimo;
-  return () => {
+  return (enlace = false) => {
     if (!quedan.length) {
       quedan = SIN_ERROR.map((r) => [Math.random(), r]).sort(([a], [b]) => a - b).map(([, r]) => r);
       if (quedan.at(-1) === ultimo) quedan.unshift(quedan.pop());
     }
-    return (ultimo = quedan.pop());
+    ultimo = quedan.pop();
+    return enlace ? ultimo.replaceAll("acorde", "enlace") : ultimo;
   };
 }
 

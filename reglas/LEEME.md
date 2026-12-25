@@ -1,24 +1,29 @@
 # Cuestionarios de Armonía
 
 La página del estudiante: tres pestañas (Lenguaje musical, Reglas de escritura, Sintaxis armónica) con sus candados.
-Están construidas las reglas Y del tema 4: se ve un acorde a cuatro voces y se dice si está bien escrito o qué regla
-rompe. Lo contestado se guarda en el registro con la [pieza común](../pieza/LEEME.md); sin entrar, se practica sin guardar.
+Están construidas las reglas Y del tema 4 (se ve un acorde a cuatro voces) y las XN (dos acordes enlazados, en escritura
+de piano o de coro): se dice si está bien escrito o qué regla rompe. Lo contestado se guarda en el registro con la [pieza común](../pieza/LEEME.md); sin entrar, se practica sin guardar.
 Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas de Armonizar.
 
 | Archivo | Para qué sirve |
 |---|---|
 | `acordes.js` | Las reglas: genera los acordes, dice qué regla rompe cada uno y redacta la explicación |
+| `enlaces.js` | Lo mismo con los enlaces de dos acordes: quintas y octavas, seguidas y directas |
+| `catalogo.js` | Qué se puede practicar: las reglas, sus prácticas y a qué regla cuenta cada error |
 | `practica.js` | Qué acorde sale después |
 | `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |
 | `cuestionarios.js` · `principal.js` | Las pantallas · unirlas al registro |
 | `fichas.js` | Los candados de Sintaxis armónica |
-| `partitura.js` · `platillo.js` · `monstruo.js` · `sonido.js` | Los dibujos y el sonido |
+| `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` | Los dibujos y el sonido |
 | `ejemplo/` | Las mismas pantallas con datos inventados, para enseñarlas |
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
-  `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
+  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#mezcla-piano`, `#mezcla-coro`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
 - **Candados**: se abren con un 9 (14 de 15). Con los seis abiertos se puede ir a por el monstruo: 18 de 20.
+- **Enlaces**: como mucho una pareja de voces en falta. La mitad de los correctos llevan algo que parece un error y que la
+  pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
+- **Señalar las voces**: a prueba, solo en el ejemplo (`senalar` en `cuestionarios.js`). El registro ya puede guardarlo.
 - **Repaso**: tres aciertos seguidos y la regla descansa 1 día; después 3, 7, 16 y 35. Un fallo la devuelve al principio.
   En cada práctica entran hasta tres acordes de reglas ya superadas.
 - **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia

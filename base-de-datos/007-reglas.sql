@@ -5,20 +5,33 @@ begin;
 insert into privado.aplicaciones values ('reglas', 'Reglas de escritura') on conflict do nothing;
 insert into privado.modos values ('reglas', 'Reglas de escritura') on conflict do nothing;
 
--- Cada foto es un acorde: cuál era, qué regla rompía y qué se contestó. Al abrir la práctica no se sabe qué acordes van
+-- Cada foto es un acorde, o un enlace de dos: cuál era, qué regla rompía y qué se contestó. Al abrir la práctica no se sabe qué acordes van
 -- a salir (dependen de lo que se vaya fallando), así que los fragmentos son «1», «2»… y el acorde va aquí.
 insert into privado.formatos (aplicacion, tipo, version, esquema) values
 ('reglas', 'foto', 1, $${
   "type": "object", "additionalProperties": false, "required": ["acorde", "tipo", "marcada"],
   "properties": {
-    "acorde":  { "type": "string", "pattern": "^Y·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3})$" },
-    "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono"] },
-    "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono"] } } }$$),
+    "acorde":  { "type": "string", "pattern": "^(Y|XN·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}$" },
+    "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa"] },
+    "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa"] },
+    "senaladas": { "type": "boolean" } } }$$),
 ('reglas', 'pasada', 1, $${
   "type": "object", "additionalProperties": false, "required": ["aciertos", "total"],
   "properties": { "aciertos": { "type": "integer", "minimum": 0, "maximum": 200 },
                   "total":    { "type": "integer", "minimum": 1, "maximum": 200 } } }$$)
 on conflict do nothing;
+
+-- Qué regla se practica en cada respuesta. Quintas y octavas van juntas, como en su candado (reglas/catalogo.js).
+-- Ver un error donde no lo hay cuenta como fallo de la regla que se ha marcado.
+create or replace function privado.concepto_de(p_datos jsonb) returns text
+language sql immutable set search_path = ''
+as $$
+  select case x when 'quintas_seguidas' then 'seguidas' when 'octavas_seguidas' then 'seguidas'
+                when 'quinta_directa' then 'directas' when 'octava_directa' then 'directas' else x end
+  from (select case when p_datos ->> 'tipo' = 'correcto' then p_datos ->> 'marcada' else p_datos ->> 'tipo' end) c(x)
+$$;
+revoke all on function privado.concepto_de(jsonb) from public, anon;
+grant execute on function privado.concepto_de(jsonb) to authenticated;
 
 -- Lo que necesita la página del estudiante: sus respuestas en orden, para saber qué le toca repasar; sus mejores marcas;
 -- y, de cada tema y modo de Armonizar, su mejor nota (la del primer intento, como en la hoja) y el mínimo que tiene. Quien es a la vez profesor y alumno
@@ -42,7 +55,7 @@ as $$
       and cardinality(lecciones) = 1 group by 1, 2
   )
   select jsonb_build_object(
-    'respuestas', (select coalesce(jsonb_agg(jsonb_build_object('tipo', datos ->> 'tipo', 'marcada', datos ->> 'marcada', 'cuando', ocurrido_en)
+    'respuestas', (select coalesce(jsonb_agg(datos - 'acorde' || jsonb_build_object('cuando', ocurrido_en)
                                              order by ocurrido_en, ejercicio), '[]') from mias),
     'marcas', (select coalesce(jsonb_object_agg(practica, jsonb_build_object('mejor', mejor, 'total', total)), '{}')
                from (select distinct on (practica) practica, aciertos as mejor, total from hechas
@@ -53,13 +66,12 @@ $$;
 
 -- El semáforo del profesor: cómo lleva cada alumno cada concepto, de 0 a 10. Un concepto es una regla de escritura o un tema de
 -- Armonizar. Lo reciente pesa más: la última respuesta cuenta 1, y cada una hacia atrás, un 10 % menos que la siguiente.
---   * Ver un error donde no lo hay cuenta como fallo de la regla que se ha marcado.
 --   * De Armonizar cuenta el primer intento de cada ejercicio, si la ficha es de un solo tema.
 create or replace function public.dominio_por_concepto() returns jsonb
 language sql stable security invoker set search_path = ''
 as $$
   with respuestas as (
-    select codigo, case when datos ->> 'tipo' = 'correcto' then datos ->> 'marcada' else datos ->> 'tipo' end as concepto,
+    select codigo, privado.concepto_de(datos) as concepto,
            aciertos::numeric / total as parte, ocurrido_en, id
     from public.registros
     where aplicacion = 'reglas' and tipo = 'foto' and not (datos ->> 'tipo' = 'correcto' and datos ->> 'marcada' = 'correcto')
@@ -76,17 +88,17 @@ as $$
 $$;
 
 -- Para que el profesor vea a quién le toca repasar. La cuenta del repaso la hace la página, la misma que ve el estudiante
--- (reglas/repaso.js); aquí van las reglas que tiene superadas (14 de 15) y sus respuestas. Un fallo devuelve al principio, así
+-- (reglas/repaso.js); aquí van las reglas que tiene superadas (14 de 15; en los enlaces, con piano o con coro) y sus respuestas. Un fallo devuelve al principio, así
 -- que de cada regla basta con lo que hay desde el último.
 create or replace function public.repasos_de_la_clase() returns jsonb
 language sql stable security invoker set search_path = ''
 as $$
   with respuestas as (
-    select codigo, pasada_id, case when datos ->> 'tipo' = 'correcto' then datos ->> 'marcada' else datos ->> 'tipo' end as regla,
+    select codigo, pasada_id, privado.concepto_de(datos) as regla,
            aciertos, ocurrido_en, ejercicio
     from public.registros where aplicacion = 'reglas' and tipo = 'foto'
   ), superadas as (
-    select distinct p.codigo, p.filtro ->> 'practica' as regla
+    select distinct p.codigo, split_part(p.filtro ->> 'practica', '-', 1) as regla
     from public.pasadas p
     where p.aplicacion = 'reglas' and p.terminada_en is not null and p.filtro ->> 'practica' not in ('jefe', 'repaso')
       and (select sum(r.aciertos) from respuestas r where r.pasada_id = p.id) >= 0.9 * cardinality(p.fragmentos)

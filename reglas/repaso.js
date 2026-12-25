@@ -1,20 +1,20 @@
 // El repaso espaciado. De lo que se ha contestado sale qué regla toca hoy: lo que se falla, ya; lo que se
 // domina, cada vez más tarde. No guarda nada: se rehace entero a partir del historial.
-import { ERRORES } from "./acordes.js";
+import { conceptoDe, TODOS } from "./catalogo.js";
 
 const DIA = 86400000;
 export const DESCANSO = [0, 1, 3, 7, 16, 35];      // días hasta el siguiente repaso, según el nivel
 const SEGUIDAS = [3, 2, 2, 2, 2, 2];               // aciertos seguidos para subir desde cada nivel
 
 // Ver un error donde no lo hay es no dominar la regla que se ha marcado.
-export const reglaDe = ({ tipo, marcada }) => (tipo !== "correcto" ? tipo : marcada !== "correcto" ? marcada : null);
+export const reglaDe = ({ tipo, marcada }) => (tipo !== "correcto" ? conceptoDe(tipo) : marcada !== "correcto" ? conceptoDe(marcada) : null);
 
 // Acertar es decir qué falla y, donde se pide, señalar además las voces.
 export const acertada = ({ tipo, marcada, senaladas = true }) => tipo === marcada && senaladas;
 
 // `respuestas`: [{ tipo, marcada, cuando }], de la más antigua a la más reciente.
 export function crearMemoria(respuestas = []) {
-  const reglas = Object.fromEntries(ERRORES.map((t) => [t, { nivel: 0, seguidas: 0, vence: null }]));
+  const reglas = Object.fromEntries(TODOS.map((t) => [t, { nivel: 0, seguidas: 0, vence: null }]));
   const memoria = {
     reglas,
     apuntar(r) {
@@ -35,7 +35,7 @@ export function crearMemoria(respuestas = []) {
 }
 
 // Lo que toca repasar: de las reglas ya superadas, las que han vencido. Lo usan la página del estudiante y la vista de profesor.
-export const paraRepasar = (superadas, memoria, ahora) => ERRORES.filter((t) => superadas.includes(t) && memoria.toca(t, ahora));
+export const paraRepasar = (superadas, memoria, ahora) => TODOS.filter((t) => superadas.includes(t) && memoria.toca(t, ahora));
 
 // Cómo se lleva cada regla, de 0 a 10. Es una media en la que lo reciente pesa más: la última respuesta cuenta 1 y cada
 // una hacia atrás, un 10 % menos que la siguiente. Hacia la séptima, la mitad; hacia la vigésima, casi nada. Se mira el orden y

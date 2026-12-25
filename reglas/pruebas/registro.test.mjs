@@ -81,6 +81,28 @@ test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async (
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
+test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en el repaso", async () => {
+  const correo = "clase.emma@example.com", p = await abrir({ donde: "reglas/#seguidas-coro" });
+  await entrar(p, correo);
+  await p.click('[data-empezar="seguidas-coro"]');
+  await vuelta(p, 15, (i) => ["octavas_seguidas", "quintas_seguidas", "octava_directa"][i % 3]);
+  await alDia(p);
+  const fotos = fotosDe(correo);
+  assert.equal(fotos.length, 15);
+  for (const f of fotos) assert.match(f.datos.acorde, /^XN·coro·/);
+  assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
+  assert.deepEqual(json(`select json_agg(distinct privado.concepto_de(datos)) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and datos ->> 'tipo' <> 'correcto'`), ["seguidas"]);
+  // Señalar mal las voces también se puede guardar.
+  assert.equal(dentro(`update public.registros set datos = datos || '{"senaladas": false}', aciertos = 0 where id = '${fotos[0].id}' returning 1`), "1");
+  hecha(correo, "directas-piano", quince("quinta_directa"), "9 days");
+  const otro = await abrir();
+  await entrar(otro, correo);
+  await otro.locator('a[href="#directas-piano"] .candado[src*="verde"]').waitFor();
+  assert.equal(await otro.locator('a[href="#directas-coro"] .candado[src*="gris"]').count(), 1);
+  await otro.locator(".repaso").getByText("Quintas y octavas directas").waitFor();
+  assert.deepEqual([...p.fallos, ...otro.fallos], []);
+});
+
 test("sin conexión se sigue practicando, y al volver llega todo", async () => {
   const p = await abrir({ donde: "reglas/#unisono" }), antes = fotosDe(ALBA).length;
   await entrar(p, ALBA);
@@ -214,7 +236,7 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
     assert.deepEqual(paraRepasar(suyo[0].superadas, crearMemoria(suyo[0].respuestas), cuando), toca);
     assert.deepEqual(toca, dias ? ["incompleto", "cruce", "unisono"] : ["incompleto", "cruce"]);
   }
-  assert.deepEqual(await llamar("clase.emma@example.com", "mi_progreso"), { respuestas: [], marcas: {}, fichas: [] });
+  assert.deepEqual(await llamar("clase.gala@example.com", "mi_progreso"), { respuestas: [], marcas: {}, fichas: [] });
   assert.equal((await llamar(DOCENTE, "mi_progreso")).respuestas.length, 0, "a quien es profesor no le llega lo de sus alumnos");
   assert.equal((await fetch(`${DATOS}/rpc/dominio_por_concepto`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).ok, false, "sin entrar, nada");
   // Lo de las reglas no entra en la cuenta de la escucha ni va a la hoja.

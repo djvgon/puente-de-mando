@@ -3,7 +3,7 @@ import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, 
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
-import { TIPOS } from "../reglas/acordes.js";
+import { TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
 const MODOS = ["Análisis", "Audición", "Armonización de bajo", "Armonización de soprano", "Contrapunto"];
@@ -190,8 +190,9 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     if (Array.isArray(d.notas)) return h("ol.notas", {}, d.notas.map((n) => escrita(n.bien,
       [[n.romano, n.romano2].filter(Boolean).join(" = "), n.cifra && cifra(n.cifra), [n.funcion, n.funcion2].filter(Boolean).join(" = "), n.tonalidad].filter(Boolean), n.falla)));
     if (Array.isArray(d.momentos)) return h("div", {}, d.voz_dada && h("p", {}, sedaba(d)), h("ol.notas", {}, d.momentos.map((m) => h("li", {}, h("span", {}, m.alta ?? "·"), h("span", {}, m.baja ?? "·")))), d.falla?.length > 0 && h("p.falla", {}, `✗ Falla: ${d.falla.map(nombreFalla).join(", ")}`));
-    if (d.acorde && d.marcada) return h("p", {}, d.tipo === "correcto" ? "El acorde estaba bien" : `El acorde tenía este error: ${TIPOS[d.tipo].titulo.toLowerCase()}`,
-      d.marcada !== d.tipo && [". Contestó: ", d.marcada === "correcto" ? "sin error" : TIPOS[d.marcada].titulo.toLowerCase()], ".");
+    if (d.acorde && d.marcada) return h("p", {}, `El ${d.acorde.startsWith("XN") ? "enlace" : "acorde"} ${d.tipo === "correcto" ? "estaba bien" : `tenía este error: ${TITULOS[d.tipo].toLowerCase()}`}`,
+      d.senaladas === false && ". Acertó el error, pero no señaló bien las voces",
+      d.marcada !== d.tipo && [". Contestó: ", TITULOS[d.marcada].toLowerCase()], ".");
     return h("code", {}, JSON.stringify(d));
   }
 

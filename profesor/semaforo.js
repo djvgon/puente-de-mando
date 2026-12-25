@@ -1,14 +1,14 @@
 // El semáforo: alumnos en filas, conceptos en columnas y, en cada cruce, cómo lleva ese alumno ese concepto.
 // Los alumnos van en filas porque son más que los conceptos y sus nombres se leen mejor en horizontal.
-import { ERRORES, TIPOS } from "../reglas/acordes.js";
+import { CONCEPTOS as REGLAS, TODOS } from "../reglas/catalogo.js";
 import { TEMAS } from "../reglas/fichas.js";
 import { crearMemoria, luzDe, MINIMAS, paraRepasar } from "../reglas/repaso.js";
 import { coma, h } from "./piezas.js";
 
-const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono" };
+const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", seguidas: "Seguidas", directas: "Directas" };
 // Todo el curso, tenga ya cuestionarios o no: [concepto, cabecera, nombre entero]. Sin concepto, está en preparación.
 const BLOQUES = [["Lenguaje musical", ["1", "2", "3"].map((n) => [null, n, `Tema ${n}`])],
-  ["Reglas de escritura", [...ERRORES.map((t) => [t, CORTOS[t], TIPOS[t].titulo]), [null, "XS", "XS, al enlazar: lo que sí"], [null, "XN", "XN, al enlazar: lo que no"], [null, "M", "M, la melodía"]]],
+  ["Reglas de escritura", [...TODOS.map((t) => [t, CORTOS[t], REGLAS[t].titulo]), [null, "XS", "XS, al enlazar: lo que sí"], [null, "M", "M, la melodía"]]],
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, l.slice(2), `Tema ${l.slice(2)}: ${nombre}`])]];
 const CONCEPTOS = BLOQUES.flatMap(([, c]) => c).filter(([id]) => id);
 
@@ -45,7 +45,7 @@ export function semaforo(alumnos, filas, nombre, repasos = {}) {
         const notas = conNota(alumnos.map((a) => notaDe(a, id)));
         return celda(media(notas), `${largo}. Media de ${notas.length} alumnos`, borde);
       }))),
-    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${CONCEPTOS.length} conceptos`), h("td.repasos", { title: suyos(a).map((t) => TIPOS[t].titulo).join(", ") || "Nada que repasar hoy" }, suyos(a).length || ""), porColumnas(([id, , largo], borde) => {
+    h("tbody", {}, alumnos.map((a) => h("tr", {}, h("th.nombre", { scope: "row" }, nombre(a)), celda(media(suyas.get(a)), `Media de ${suyas.get(a).length} de ${CONCEPTOS.length} conceptos`), h("td.repasos", { title: suyos(a).map((t) => REGLAS[t].titulo).join(", ") || "Nada que repasar hoy" }, suyos(a).length || ""), porColumnas(([id, , largo], borde) => {
       if (!id) return pendiente(largo, borde);
       const f = de.get(`${a.codigo} ${id}`);
       const toca = suyos(a).includes(id);

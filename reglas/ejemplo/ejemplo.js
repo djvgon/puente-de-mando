@@ -2,7 +2,7 @@
 import { ponerBarra } from "../../pieza/1.0.0/barra.js";
 import { h } from "../../profesor/piezas.js";
 import { leyenda, semaforo } from "../../profesor/semaforo.js";
-import { ERRORES } from "../acordes.js";
+import { CONCEPTOS, TODOS } from "../catalogo.js";
 import { montar } from "../cuestionarios.js";
 import { MODOS, TEMAS } from "../fichas.js";
 import { crearMemoria, dominio, paraRepasar } from "../repaso.js";
@@ -27,17 +27,17 @@ const puente = {
   abrirFicha: () => ({ foto() {}, terminar() {} }),
   pedir: async () => ({ fin: "sin_sesion", datos: null }),          // lo guardado está en el propio navegador
 };
-const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora, senalar: ["distancia"] });
+const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora, senalar: ["distancia", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa"] });
 
 // `como`: aciertos de las diez últimas de cada regla.
-const historial = (como, hace) => ERRORES.flatMap((t, i) => Array.from({ length: como[i] === null ? 0 : 10 }, (_, k) => ({ tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 })));
-const cuestionarios = (mejores) => Object.fromEntries(ERRORES.flatMap((t, i) => (mejores[i] ? [[t, { mejor: mejores[i], total: 15 }]] : [])));
+const historial = (como, hace) => TODOS.flatMap((c, i) => Array.from({ length: (como[i] ?? null) === null ? 0 : 10 }, (_, k) => { const t = CONCEPTOS[c].tipos[k % CONCEPTOS[c].tipos.length]; return { tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 }; }));
+const cuestionarios = (mejores) => Object.fromEntries(TODOS.flatMap((c, i) => (mejores[i] ? [[CONCEPTOS[c].familia === "XN" ? `${c}-piano` : c, { mejor: mejores[i], total: 15 }]] : [])));
 const FICHAS = [["A-5", 9.4, 8.1, 7.5, 6.8], ["A-6", 8.2, null, 6.3, 5.1], ["A-7", 9.2, null, 7.8, null], ["A-8", 6.5, null, null, null]].flatMap(([leccion, ...notas]) =>
   notas.flatMap((nota, i) => (nota === null ? [] : [{ leccion, modo: MODOS[i][1], nota, minimo: ["A-5", "A-6"].includes(leccion) ? 6 : 9 }])));
 const irA = (datos) => { if (!e.dentro) cambiar({ dentro: true, alumno: true, nombre: "Estudiante de ejemplo" }); mostrar(false); history.replaceState(null, "", "#inicio"); app.poner(datos); };
 $("cero").onclick = () => { desfase = 0; irA({ respuestas: [], marcas: {} }); };
-$("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null], 2), marcas: cuestionarios([15, 14, 9, 12]), fichas: FICHAS });
-$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15]), fichas: FICHAS });
+$("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null, 6], 2), marcas: cuestionarios([15, 14, 9, 12, 0, 0, 11]), fichas: FICHAS });
+$("seis").onclick = () => irA({ respuestas: historial([10, 9, 9, 8, 10, 10, 9, 5], 0.1), marcas: cuestionarios([15, 14, 14, 14, 15, 15, 14, 10]), fichas: FICHAS });
 $("dia").onclick = () => { desfase += 3 * DIA; mostrar(false); history.replaceState(null, "", "#inicio"); app.abrir(); };
 
 // La clase del profesor. La última fila es lo que se haya hecho en este ejemplo.
@@ -48,18 +48,18 @@ const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
 const CLASE = Object.entries(NOMBRES).flatMap(([curso, nombres]) => nombres.map((n) => ({ codigo: n, nombre: `${n} de Mentira`, curso })));
 const FILAS = CLASE.flatMap(({ codigo, curso }, i) => {
   const talento = 6 + 4 * azar(), hasta = 0.55 + azar() * 0.6;
-  return [...ERRORES, ...TEMAS.slice(0, TEMAS_VISTOS[curso]).map(([l]) => l)].flatMap((concepto, k, todos) => (i % 9 === 5 ? k > 1 : (k % 6) / 6 > hasta || (k > 5 && k / todos.length > hasta)) ? []
+  return [...TODOS, ...TEMAS.slice(0, TEMAS_VISTOS[curso]).map(([l]) => l)].flatMap((concepto, k, todos) => (i % 9 === 5 ? k > 1 : (k % 6) / 6 > hasta || (k > 5 && k / todos.length > hasta)) ? []
     : [{ codigo, concepto, nota: Math.max(1.5, Math.min(10, talento + 2.4 * azar() - (DIFICIL[concepto] ?? 0))), respuestas: 5 + Math.floor(azar() * 30) }]);
 });
 // Los repasos de la clase: solo de lo que cada cual lleva bien, que es lo que habría superado.
-const REPASOS = Object.fromEntries(CLASE.map(({ codigo }, i) => [codigo, FILAS.filter((f, k) => f.codigo === codigo && ERRORES.includes(f.concepto) && f.nota >= 7 && i % 3 !== 1 && k % 4 === 0).map((f) => f.concepto)]));
+const REPASOS = Object.fromEntries(CLASE.map(({ codigo }, i) => [codigo, FILAS.filter((f, k) => f.codigo === codigo && TODOS.includes(f.concepto) && f.nota >= 7 && i % 3 !== 1 && k % 4 === 0).map((f) => f.concepto)]));
 function repasosPropios() {
   const { respuestas, marcas } = app.datos;
-  return paraRepasar(ERRORES.filter((t) => marcas[t]?.mejor >= 14), crearMemoria(respuestas), ahora());
+  return paraRepasar(TODOS.filter((t) => [t, `${t}-piano`, `${t}-coro`].some((id) => marcas[id]?.mejor >= 14)), crearMemoria(respuestas), ahora());
 }
 function filasPropias() {
   const { respuestas, fichas } = app.datos;
-  return [...ERRORES.map((t) => { const d = dominio(respuestas, t); return { codigo: "tu", concepto: t, nota: d.nota, respuestas: d.respuestas }; }).filter((f) => f.respuestas),
+  return [...TODOS.map((t) => { const d = dominio(respuestas, t); return { codigo: "tu", concepto: t, nota: d.nota, respuestas: d.respuestas }; }).filter((f) => f.respuestas),
     ...fichas.filter((f) => f.modo === "Análisis").map((f) => ({ codigo: "tu", concepto: f.leccion, nota: f.nota, respuestas: 10 }))];
 }
 let cursoVisto = "todos";
