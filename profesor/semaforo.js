@@ -26,9 +26,9 @@ export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [
 export const repasosDeHoy = (filas, ahora = Date.now()) => Object.fromEntries(filas.map((f) => [f.codigo, paraRepasar(f.superadas, crearMemoria(f.respuestas), ahora)]));
 
 // `filas`: lo que contesta dominio_por_concepto. `nombre`: cómo se enseña cada alumno. `repasos`: lo que da repasosDeHoy.
-export function semaforo(alumnos, filas, nombre, repasos = {}) {
+export function semaforo(alumnos, filas, nombre, repasos = {}, conReglas = true) {
   // La melodía aún está en preparación: sus columnas salen cuando alguien la practica.
-  const bloques = BLOQUES.filter(([titulo, c]) => titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto))), conceptos = bloques.flatMap(([, c]) => c);
+  const bloques = BLOQUES.filter(([titulo, c]) => titulo === "Sintaxis armónica" || (conReglas && (titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto))))), conceptos = bloques.flatMap(([, c]) => c);
   const porColumnas = (hacer) => bloques.flatMap(([, c]) => c.map((x, i) => hacer(x, i ? "" : ".primera")));
   const suyos = (a) => repasos[a.codigo] ?? [], conRepaso = alumnos.filter((a) => suyos(a).length).length;
   const de = new Map(filas.map((f) => [`${f.codigo} ${f.concepto}`, f]));

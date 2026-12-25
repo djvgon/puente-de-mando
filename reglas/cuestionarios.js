@@ -71,6 +71,7 @@ function vestir(barra) {
 // `ahora`: la hora, para que el ejemplo pueda adelantar los días.
 export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_ENLACE, ahora = Date.now, enPreparacion = [] }) {
   let puente = null, quien = null, datos, memoria;
+  let fuera = false, sabido = null;          // `fuera`: su asignatura no tiene estos cuestionarios. `sabido`: cuando se sepa
   let practica = null, acorde, ripio, elegidas, cuantas;
 
   // ---------- Lo que se sabe de quien practica ----------
@@ -93,6 +94,8 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
       quien = ahoraEs;
       leerDelAparato();
       practica = null;           // lo que estuviera a medias era de otra persona
+      fuera = false;
+      sabido = e.alumno ? averiguar(ahoraEs) : null;
       abrir();
     }
     tapar(e);
@@ -103,6 +106,13 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
     recordar(r.datos);
     guardarEnElAparato();
     if (JSON.stringify(datos) !== antes && !pagina.querySelector(".final")) abrir();
+  }
+  // Si el registro todavía no sabe contestar a esto (008-sin-reglas.sql), los cuestionarios son para todos.
+  async function averiguar(deQuien) {
+    const r = await puente.pedir("rpc/tengo_reglas", {});
+    if (quien !== deQuien || r.fin !== "bien" || r.datos !== false) return;
+    fuera = true;
+    if (!practica) abrir();
   }
   // Mientras se practica, la barra se aparta: solo vuelve si hay algo que decir.
   const tapar = (e = puente?.estado) => { barra.hidden = !e || (practica !== null && (e.dentro ? ["al_dia", "guardando"].includes(e.guardado) : true)); };
@@ -129,9 +139,9 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
   // Como en Armonizar: la barra oscura con el menú y, debajo, la banda morada con el título. Mientras se practica solo queda
   // la banda, que hace de salida, para no robarle sitio al acorde.
   function encabezar(cual, titulo = PESTANAS[cual]) {
-    cabecera.innerHTML = `${practica ? "" : `<div class="corcheas-y-menu"><a class="corcheas" href="#inicio" aria-label="Inicio"></a><nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS)
+    cabecera.innerHTML = `${practica ? "" : `<div class="corcheas-y-menu"><a class="corcheas" href="#inicio" aria-label="Inicio"></a><nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS).filter(([id]) => !fuera || id !== "inicio")
       .map(([id, t]) => `<a href="#${id}"${id === cual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav></div>`}
-      <div class="banda"><h1>${practica ? `<a href="#inicio" data-salir>‹ ${titulo}</a>` : titulo}</h1>${cual === "inicio" ? '<button id="ver-reglas" type="button">Las reglas</button>' : ""}</div>`;
+      <div class="banda"><h1>${practica ? `<a href="#inicio" data-salir>‹ ${titulo}</a>` : titulo}</h1>${cual === "inicio" && !fuera ? '<button id="ver-reglas" type="button">Las reglas</button>' : ""}</div>`;
   }
 
   // Solo se despliega el grupo por el que se va; los demás ocupan una línea, para que no agobien tantos candados. Cada
@@ -175,6 +185,11 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
       <p>Cada candado lleva a una ficha de Armonizar.</p></div>${cuadricula(datos.fichas, imagen, todos)}`;
   }
 
+  // Quien llega por un enlace o un QR que no era para su clase.
+  function noEsParaTi() {
+    pagina.innerHTML = `<div class="entrada"><h2>Este cuestionario no es de tu asignatura</h2><p>Es para quienes escriben armonía. Lo tuyo está en <a href="#sintaxis">Sintaxis armónica</a>.</p></div>`;
+  }
+
   const ejemploDe = (id) => reconstruir(EJEMPLOS[id]);
   // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
   function presentar(id) {
@@ -194,6 +209,11 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
       boton.disabled = true; boton.textContent = "Un momento…";
       await promesa.catch(() => {});
       if (!boton.isConnected && !pagina.querySelector(`[data-empezar="${id}"]`)) return;     // se ha ido a otra pantalla
+    }
+    if (sabido) {                        // ni sin saber si es de su asignatura; con la red lenta, no más de dos segundos
+      boton.disabled = true;
+      await Promise.race([sabido, new Promise((r) => setTimeout(r, 2000))]);
+      if (fuera || practica || (!boton.isConnected && !pagina.querySelector(`[data-empezar="${id}"]`))) return;
     }
     const hoy = tocanHoy();
     if (esJefe(id) && !superada(id) && cerrados(grupoDe(id)).length) return abrir();
@@ -371,12 +391,12 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
   });
 
   function abrir() {
-    const donde = location.hash.slice(1);
+    const pedido = location.hash.slice(1), donde = fuera && ["", "inicio"].includes(pedido) ? "sintaxis" : pedido;
     practica = null;
     encabezar(["lenguaje", "sintaxis"].includes(donde) ? donde : "inicio");
     tapar();
     if (donde === "muestra") muestra();
-    else if (Object.hasOwn(PRACTICAS, donde)) presentar(donde);
+    else if (Object.hasOwn(PRACTICAS, donde)) fuera ? noEsParaTi() : presentar(donde);
     else if (donde === "lenguaje") lenguaje();
     else if (donde === "sintaxis") sintaxis();
     else portada();

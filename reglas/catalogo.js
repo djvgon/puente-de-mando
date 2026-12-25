@@ -41,3 +41,6 @@ export const GRUPOS = {
 export const grupoDe = (id) => PRACTICAS[id]?.familia ?? "Y";
 export const esJefe = (id) => Object.values(GRUPOS).some((g) => g.jefe === id);
 for (const [f, g] of Object.entries(GRUPOS)) g.candados = Object.keys(PRACTICAS).filter((id) => grupoDe(id) === f && !esJefe(id));
+
+// Asignaturas sin estos cuestionarios: las de Análisis, que no escriben (Diego). El registro mira lo mismo en 008-sin-reglas.sql.
+export const SIN_REGLAS = /^ *an[aá]/i;

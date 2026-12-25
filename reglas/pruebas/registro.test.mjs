@@ -305,3 +305,54 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   assert.equal((await llamar(DOCENTE, "uso_de_la_escucha")).some((u) => u.codigo === codigoDe(BRUNO)), false);
   assert.equal(dentro("select count(*) from public.notas_que_no_cuadran n join public.pasadas p on p.id = n.pasada_id where p.aplicacion = 'reglas'"), "0");
 });
+
+test("los grupos de Análisis no tienen los cuestionarios, salvo quien está además en otra asignatura", async () => {
+  const CELIA = "clase.celia@example.com", INES = "clase.ines@example.com";
+  const enAnalisis = (correo, asignatura) => dentro(`with g as (insert into public.grupos (profesor, curso, asignatura, nombre)
+      select profesor, curso, '${asignatura}', '${asignatura}-1' from public.grupos where nombre = 'A3-1' and profesor = (select codigo from privado.personas where correo = '${DOCENTE}') returning id)
+    insert into public.matriculas select '${codigoDe(correo)}', id from g`);
+  const activas = (correo, si) => dentro(`update public.matriculas m set activa = ${si} from public.grupos g where g.id = m.grupo_id and g.asignatura like 'A3%' and m.codigo = '${codigoDe(correo)}'`);
+  enAnalisis(CELIA, "Análisis 5"); enAnalisis(INES, "Ana6");
+  try {
+    activas(CELIA, false);
+    const p = await abrir({ donde: "reglas/#cruce" });
+    await entrar(p, CELIA);
+    await p.getByText("Este cuestionario no es de tu asignatura").waitFor();
+    assert.equal(await p.locator("[data-empezar]").count(), 0);
+    assert.deepEqual(await p.locator(".pestanas a").allTextContents(), ["Lenguaje musical", "Sintaxis armónica"]);
+    await p.locator(".entrada a").click();
+    await p.getByText("Fragmentos para analizar y armonizar").waitFor();
+    await p.locator(".corcheas").click();
+    await p.getByText("Fragmentos para analizar y armonizar").waitFor();
+    assert.equal(await p.locator("#ver-reglas").count(), 0);
+
+    const dos = await abrir({ donde: "reglas/#cruce" });     // en A3 y en Análisis
+    await entrar(dos, INES);
+    await dos.click('[data-empezar="cruce"]');
+    await dos.locator("[data-respuesta]").first().waitFor();
+
+    const docente = await abrir({ donde: "profesor/#semaforo" });
+    await entrar(docente, DOCENTE).catch(() => {});
+    await docente.locator(".cuadro-de-luces").waitFor();
+    assert.match(await docente.locator(".cuadro-de-luces thead").textContent(), /Acorde.*Sintaxis/s);
+    await docente.selectOption(".mandos select", "Análisis 5");
+    const cabecera = await docente.locator(".cuadro-de-luces thead").textContent();
+    assert.match(cabecera, /Sintaxis/); assert.doesNotMatch(cabecera, /Acorde|Reglas|Cruces/);
+    assert.deepEqual([...p.fallos, ...dos.fallos, ...docente.fallos], []);
+  } finally {
+    activas(CELIA, true);
+    dentro("delete from public.matriculas where grupo_id in (select id from public.grupos where asignatura in ('Análisis 5', 'Ana6')); delete from public.grupos where asignatura in ('Análisis 5', 'Ana6')");
+  }
+});
+
+test("si el registro aún no sabe de asignaturas, los cuestionarios son para todos", async () => {
+  dentro("alter function public.tengo_reglas() rename to todavia_no; notify pgrst, 'reload schema'");
+  try {
+    await new Promise((r) => setTimeout(r, 1000));
+    const p = await abrir({ donde: "reglas/#cruce" });
+    await entrar(p, BRUNO);
+    await p.click('[data-empezar="cruce"]');
+    await p.locator("[data-respuesta]").first().waitFor();
+    assert.deepEqual(p.fallos, []);
+  } finally { dentro("alter function public.todavia_no() rename to tengo_reglas; notify pgrst, 'reload schema'"); }
+});

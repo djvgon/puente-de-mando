@@ -3,7 +3,7 @@ import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, 
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
-import { TITULOS } from "../reglas/catalogo.js";
+import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
 const MODOS = ["Análisis", "Audición", "Armonización de bajo", "Armonización de soprano", "Contrapunto"];
@@ -243,8 +243,8 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     if (!opciones.some(([v]) => v === cursoVisto)) cursoVisto = "todos";
     const caja = h("div");
     const pintar = () => {
-      const alumnos = [...new Set(grupos.filter((g) => ["todos", g.asignatura, String(g.id)].includes(cursoVisto)).flatMap((g) => g.alumnos))].sort(porNombre);
-      caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos));
+      const vistos = grupos.filter((g) => ["todos", g.asignatura, String(g.id)].includes(cursoVisto)), alumnos = [...new Set(vistos.flatMap((g) => g.alumnos))].sort(porNombre);
+      caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos, !vistos.length || vistos.some((g) => !SIN_REGLAS.test(g.asignatura))));
     };
     pintar();
     return [h("h1", {}, "Semáforo"),

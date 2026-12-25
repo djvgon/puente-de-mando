@@ -15,7 +15,8 @@ button.principal:hover { background: var(--marca); border-color: var(--marca); }
 /* La cabecera de Armonizar: barra negro ciruela y, debajo, la banda morada con el título. */
 .corcheas-y-menu, .banda { padding-inline: max(1rem, 50vw - 33rem); }
 .corcheas-y-menu { display: flex; align-items: stretch; gap: 1.25rem; background: var(--ciruela); }
-.corcheas { flex: none; align-self: center; width: 26px; height: 24px; background: #fff; clip-path: path("M9.4 3.6L23.2 .8V5L9.4 7.8ZM8 3.6H9.6V17H8ZM21.6 .8H23.2V14.2H21.6ZM1.335 18.934A3.9 2.8 -20 1 1 8.665 16.266A3.9 2.8 -20 1 1 1.335 18.934ZM14.935 16.134A3.9 2.8 -20 1 1 22.265 13.466A3.9 2.8 -20 1 1 14.935 16.134Z"); }
+.corcheas { flex: none; display: grid; align-content: center; }        /* se puede pulsar todo el hueco, no solo el dibujo */
+.corcheas::before { content: ""; width: 26px; height: 24px; background: #fff; clip-path: path("M9.4 3.6L23.2 .8V5L9.4 7.8ZM8 3.6H9.6V17H8ZM21.6 .8H23.2V14.2H21.6ZM1.335 18.934A3.9 2.8 -20 1 1 8.665 16.266A3.9 2.8 -20 1 1 1.335 18.934ZM14.935 16.134A3.9 2.8 -20 1 1 22.265 13.466A3.9 2.8 -20 1 1 14.935 16.134Z"); }
 .pestanas { display: flex; gap: 0 1.25rem; font-size: .9rem; }
 .pestanas a { display: flex; align-items: center; min-height: 44px; padding: 0 .1rem; color: #b3a9c0; text-decoration: none; } .pestanas a:hover { color: #ece7f1; }
 .pestanas a[aria-current] { color: #c258ff; font-weight: 600; box-shadow: inset 0 -3px var(--viva); }

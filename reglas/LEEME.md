@@ -20,6 +20,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` | Los dibujos y el sonido |
 | `ejemplo/` | Las mismas pantallas con datos inventados, para enseñarlas |
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
+| `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
   `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#contrario`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.

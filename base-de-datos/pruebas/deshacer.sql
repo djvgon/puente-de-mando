@@ -1,4 +1,4 @@
--- Quita del proyecto de PRUEBAS todo lo que ponen 001, 002, 003, 004, 005, 006, 007 y los datos inventados.
+-- Quita del proyecto de PRUEBAS todo lo que ponen 001, 002, 003, 004, 005, 006, 007, 008 y los datos inventados.
 -- Antes, quitar el gancho de Authentication > Hooks: sin su función no se podría crear ninguna cuenta.
 -- Borra toda la actividad guardada: no usarlo nunca en el proyecto real.
 
@@ -13,6 +13,6 @@ drop function public.entrar, public.abrir_pasada, public.guardar_registro, publi
               public.mi_curso, public.practica, public.uso_de_la_escucha, public.pasadas_de, public.resumen_de_alumnos,
               public.practicando_ahora, public.cargar_lista, public.borrar_alumno, public.dar_de_alta, public.descartar_entrada,
               public.puente_pendientes, public.puente_marcar, public.puente_anotar, public.leer_tabla,
-              public.mi_progreso, public.dominio_por_concepto, public.repasos_de_la_clase, public.puente_entradas_nuevas, public.puente_entradas_avisadas;
+              public.mi_progreso, public.tengo_reglas, public.dominio_por_concepto, public.repasos_de_la_clase, public.puente_entradas_nuevas, public.puente_entradas_avisadas;
 drop schema privado cascade;
 commit;
