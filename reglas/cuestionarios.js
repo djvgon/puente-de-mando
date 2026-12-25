@@ -1,5 +1,5 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
-import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES } from "./acordes.js";
+import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TIPOS, TRIADAS, VOCES } from "./acordes.js";
 import { cuadricula } from "./fichas.js";
 import { monstruo } from "./monstruo.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
@@ -46,7 +46,7 @@ const LEYENDA = `<ul class="zonas"><li class="extrema"><strong>Notas extremas</s
 // `ahora`: la hora, para que el ejemplo pueda adelantar los días.
 export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   let puente = null, quien = null, datos, memoria;
-  let practica = null, acorde, ripio, vuelta = Math.floor(Math.random() * SIN_ERROR.length);
+  let practica = null, acorde, ripio;
 
   // ---------- Lo que se sabe de quien practica ----------
   // Manda el registro. La copia del aparato sirve sin conexión, y para quien practica sin cuenta.
@@ -149,7 +149,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
     const ficha = puente?.abrirFicha({ repartida: false, modo: MODO, titulo: `${MODO} · ${p.titulo}`, lecciones: [LECCION], filtro: { practica: id },
       fragmentos: Array.from({ length: p.total }, (_, i) => String(i + 1)) });
     practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, repasos, memoria, ahora }) };
-    ripio = SIN_ERROR[vuelta++ % SIN_ERROR.length];
+    ripio = crearRipios();
     tapar();
     preguntar();
   }
@@ -169,7 +169,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
     pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
       <div class="papel">${dibujar(acorde)}${OIR}</div>
       <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${aviso}</p>` : ""}
-        ${Object.keys(TIPOS).map((t) => `<button type="button" data-respuesta="${t}"><span>${TIPOS[t].respuesta ?? ripio}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
+        ${Object.keys(TIPOS).map((t) => `<button type="button" data-respuesta="${t}"><span>${TIPOS[t].respuesta ?? ripio()}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
     scrollTo(0, 0);
   }
 

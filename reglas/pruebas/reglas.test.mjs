@@ -141,9 +141,10 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
 
       // Se contesta bien leyendo el acorde que se guarda: aquí basta con probar todas las respuestas.
       const vuelta = async (total, elegir) => {
+        const ripios = [];
         for (let i = 0; i < total; i++) {
           const textos = await p.locator("[data-respuesta] > span").allTextContents();
-          assert.ok(SIN_ERROR.includes(textos[0]));
+          assert.ok(SIN_ERROR.includes(textos[0])); ripios.push(textos[0]);
           assert.deepEqual(textos.slice(1), ERRORES.map((t) => TIPOS[t].respuesta));
           assert.equal(await p.locator("#barra").isVisible(), false, "la barra no estorba mientras se practica");
           await p.locator(`[data-respuesta="${elegir(i)}"]`).click();
@@ -153,6 +154,8 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
           await cabe();
           await p.click("[data-seguir]");
         }
+        assert.ok(ripios.every((r, i) => r !== ripios[i - 1]), "el ripio cambia en cada pregunta");
+        assert.equal(new Set(ripios).size, Math.min(total, 15), "y no se repite hasta que han salido todos");
         assert.match(await p.locator("#pagina h2").textContent(), new RegExp(`aciertos de ${total}`));
       };
       await p.click('[data-empezar="unisono"]'); await vuelta(15, () => "unisono");
