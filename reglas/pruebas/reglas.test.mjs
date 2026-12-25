@@ -8,7 +8,7 @@ import { CONCEPTOS, conceptoDe, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js"
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { accidentales } from "../dibujo-melodia.js";
-import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, TIPOS_M } from "../melodia.js";
+import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, resolucion, TIPOS_M } from "../melodia.js";
 import { dibujarEnlace } from "../dibujo-enlaces.js";
 import { armadura, dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
@@ -296,6 +296,17 @@ test("los acordes y los enlaces llevan la armadura en los dos pentagramas, y cad
     sueltas += leer(dibujarEnlace(e), e.tono, e.acordes.map((notas) => ({ notas, dos: textura === "coro" ? 2 : 3 })));
   }
   assert.ok(sueltas > 0);
+});
+test("la solución dice adónde debía ir la disonancia, y yendo allí ya no hay error", () => {
+  const azar = azarFijo(9);
+  for (let i = 0; i < 40; i++) {
+    const e = (!(i % 4) && generarMelodia({ tipo: "extremos", modo: "m", azar })) || generarMelodia({ tipo: "extremos", azar }), r = resolucion(e), j = e.marcadas[1], d = [r.midi - e.notas[j].midi, e.notas[j].midi - e.notas[e.marcadas[0]].midi];
+    assert.ok(Math.abs(r.paso - e.notas[j].paso) === 1 && [1, 2].includes(Math.abs(d[0])), e.id);
+    const cierra = Math.abs(d[0] + d[1]) % 12;                      // la distancia al primer extremo, ya resuelta: nunca séptima ni tritono
+    assert.ok(![6, 10, 11].includes(cierra), `${e.id}: ${cierra}`);
+    if (e.notas[j].g === 6) assert.equal(r.g, 0, "la sensible sube a la tónica");
+    assert.ok(explicarMelodia(e).endsWith(`a ${r.sinOctava}.`));
+  }
 });
 test("cada melodía lleva su armadura, y delante de las notas solo lo que no está en ella", () => {
   const cuantas = { DoM: 0, SolM: 1, ReM: 2, FaM: 1, SibM: 2, Lam: 0, Mim: 1, Rem: 1, Solm: 2 }, azar = azarFijo(6);

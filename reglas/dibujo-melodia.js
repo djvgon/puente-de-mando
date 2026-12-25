@@ -2,8 +2,8 @@
 // Comparte medidas y signos con partitura.js.
 import { TRIADAS } from "./acordes.js";
 import { cifrado, flecha } from "./dibujo-enlaces.js";
-import { nombreEntre, sensibleYSexto } from "./melodia.js";
-import { armadura, CABEZA, dibujarArmadura, G, linea, PLICA, signo, SOL } from "./partitura.js";
+import { finales, nombreEntre, resolucion, sensibleYSexto } from "./melodia.js";
+import { armadura, CABEZA, conSuSigno, dibujarArmadura, G, linea, PLICA, signo, SOL } from "./partitura.js";
 
 const ANCHO = 430, FIN = 420, CIFRAS = 176, REDONDA = "\ue0a2", NEGRA = "\ue0a4", CUATRO = "\ue084";
 const alto = (n) => SOL - (n.paso - 23) * 5;
@@ -46,13 +46,31 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
   // El salto y lo que viene después, con dos flechas por encima de las notas (Diego): una larga y, si se compensa, otra corta en sentido contrario.
   // Si no se compensa, la segunda sigue en el mismo sentido, y en verde se ve hacia dónde debía ir.
   const salto = (i) => {
-    const [a, b, c] = [i, i + 1, i + 2].map((k) => x[k] + CABEZA / 2), va = Math.sign(notas[i + 1].paso - notas[i].paso), alza = Math.min(Math.abs(notas[i + 1].paso - notas[i].paso) * 4, 24);
-    const sigue = bien ? -va : va, ys = [0, -va * alza, -va * alza - sigue * 8], baja = cima(i, i + 1, i + 2) - 6 - Math.max(...ys), [y1, y2, y3] = ys.map((v) => v + baja), arriba = Math.min(y1, y2, y3) - 7;
+    const [a, b, c] = [i, i + 1, i + 2].map((k) => Math.min(x[k] + CABEZA / 2, bien ? ANCHO : ANCHO - 112)), va = Math.sign(notas[i + 1].paso - notas[i].paso), alza = Math.min(Math.abs(notas[i + 1].paso - notas[i].paso) * 4, 24);
+    const sigue = bien ? -va : va, ys = [0, -va * alza, -va * alza - sigue * 8], baja = cima(...notas.map((_, k) => k).slice(i, bien ? i + 3 : i + 6)) - 6 - Math.max(...ys), [y1, y2, y3] = ys.map((v) => v + baja), arriba = Math.min(y1, y2, y3) - 7;
     pintar(i, i + 1, i + 2);
     encima += flecha(a, y1, b - 2, y2) + flecha(b + 3, y2, c, y3) + rotulo(nombreEntre(e, i, i + 1), (a + b) / 2, arriba);
-    const luego = bien ? "compensa" : va > 0 ? "sigue subiendo" : "sigue bajando";
-    encima += `<text class="rotulo ${color}" x="${Math.min(Math.max((a + b) / 2 + 24, (b + c) / 2 - 26), ANCHO - luego.length * 6.2)}" y="${arriba}">${luego}</text>`;
-    if (!bien) encima += `<g class="practicable">${flecha(b + 3, y2, c, y2 + va * 8, 'stroke-dasharray="4 3"')}</g>`;
+    if (bien) { encima += `<text class="rotulo ${color}" x="${Math.min(Math.max((a + b) / 2 + 24, (b + c) / 2 - 26), ANCHO - 50)}" y="${arriba}">compensa</text>`; return; }
+    // Cada flecha, con su texto a continuación de la punta.
+    const dice = (texto, yy, clase) => `<text class="rotulo ${clase}" x="${c + 6}" y="${yy + 4}">${texto}</text>`, debia = y2 + va * 8;
+    encima += `<g class="practicable">${flecha(b + 3, y2, c, debia, 'stroke-dasharray="4 3"')}</g>` + dice(va > 0 ? "sigue subiendo" : "sigue bajando", y3 - 1, color) + dice(va > 0 ? "debería descender" : "debería ascender", debia + 1, "practicable");
+  };
+  // Una nota que no está y debería estar, en verde.
+  const buena = (n, xn, cabeza) => {
+    let t = signo(xn, alto(n), cabeza) + (conSuSigno(e.tono, n) ? signo(xn - 12, alto(n), G[n.alteracion]) : "");
+    const cola = cabeza === REDONDA ? 21 : CABEZA + 4;
+    for (let l = SOL + 10; l <= alto(n); l += 10) t += linea(xn - 4, l, xn + cola, l, 1.3);
+    for (let l = SOL - 50; l >= alto(n); l -= 10) t += linea(xn - 4, l, xn + cola, l, 1.3);
+    return t;
+  };
+  const verde = (dentro) => { encima += `<g class="practicable">${dentro}</g>`; };
+  const frase = (texto, xt, yt, ancla = "start") => `<text class="rotulo practicable" text-anchor="${ancla}" x="${xt}" y="${yt}">${texto}</text>`;
+  // La disonancia sin resolver: adónde debía ir el segundo extremo, con su nota en verde y una flecha hasta ella (Diego).
+  const sinResolver = (i, j) => {
+    const r = resolucion(e), yy = cima(...notas.map((_, k) => k).slice(i, j + 5)) - 9, junta = Math.abs(notas[j + 1].paso - r.paso) < 2, xn = x[j + 1] - (junta ? CABEZA + 1 : 0), texto = `debería ${r.paso > notas[j].paso ? "subir" : "bajar"} a ${r.sinOctava}`;
+    corchete(i, j, undefined, cima(...notas.map((_, k) => k).slice(i, j + 1)) - yy);
+    const xt = Math.max(x[j] + 14, (x[i] + x[j]) / 2 + nombreEntre(e, i, j).length * 3.1 + 14), cabe = xt + texto.length * 6.2 < ANCHO;
+    verde(buena(r, xn, NEGRA) + flecha(x[j] + CABEZA + 2, alto(notas[j]), xn - (conSuSigno(e.tono, r) ? 14 : 2), alto(r)) + (cabe ? frase(texto, xt, yy + 4) : frase(texto, ANCHO - 2, yy - 19, "end")));
   };
   // La alteración que falta, en verde, delante de su nota.
   const falta = (i, n = notas[i]) => { encima += `<g class="practicable">${signo(x[i] - (signos[i] ? 23 : 13), alto(n), G[n.alteracion + 1])}</g>`; };
@@ -61,7 +79,8 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
     if (!bien) {
       pintar(...e.marcadas);
       if (e.tipo === "salto_grande") corchete(i, j);
-      if (e.tipo === "extremos") corchete(i, j);
+      if (e.tipo === "extremos") sinResolver(i, j);
+      if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 32, FIN - 23), REDONDA)).join("") + frase("tónica o tercera", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); }
       if (e.tipo === "segunda_aumentada") { corchete(i, j, "segunda aumentada", 21); for (const k of [i, j]) gradoDe(k, cima(i, j) - 5); falta(i); }
       if (e.tipo === "sin_alterar") { gradoDe(i, cima(i) - 5); falta(i); }
       if (e.tipo === "sin_compensar") salto(i);

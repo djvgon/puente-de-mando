@@ -97,7 +97,7 @@ export function analizarM(tono, compases, notas) {
       if (s.raro) dudoso = true;
       else if (disonante) {
         const vuelve = a < n - 1 && saltos[a].p === 1;
-        if (a === n - 1 || (vuelve && s.tritono && s.p === 3)) dudoso = true;      // la cuarta aumentada se abre: volver no la resuelve
+        if (a === n - 1 || (vuelve && ((s.tritono && s.p === 3) || (notas[a].g === 6 && notas[a + 1].g !== 0)))) dudoso = true;      // la cuarta aumentada se abre, y la sensible sube: volver no las resuelve
         else if (vuelve) resueltos.push([de, a, a + 1]);
         else errores.push({ tipo: "extremos", notas: [de, a] });
       }
@@ -160,6 +160,7 @@ export function generarMelodia({ tipo, foco = null, modo = null, vistos = new Se
     const notas = midis.map((m) => nota(tono, m)), r = analizarM(tono, compases, notas);
     if (r.dudoso || r.errores.length > 1 || (r.errores[0]?.tipo ?? "correcto") !== tipo || !musical(tono, compases, notas, tipo)) continue;
     if (tipo === "correcto" && (!sirve[regla](r) || (vez < tope / 2 && regla === "extremas" && resuelta !== r.resueltos.length > 0) || (vez < tope / 2 && regla === "menor" && conSexto !== r.alteradas.length > 1))) continue;
+    if (tipo === "sin_compensar" && r.errores[0].notas[2] === n - 1) continue;                    // junto a la barra final no cabe lo que dicen las flechas
     if (suyo === "m" && tipo === "final" && notas.at(-1).g !== 4) continue;
     const hallada = montar(tono, compases, notas, r, regla);
     if (!vistos.has(hallada.id)) return hallada;
@@ -177,6 +178,17 @@ const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 export const nombreEntre = (e, i, j) => intervalo(e.notas[i], e.notas[j]).nombre;
 // La sensible y, si se llega a ella desde el sexto grado, también ese: los que la melodía eleva al subir.
 export const sensibleYSexto = (e) => { const s = e.alteradas.find((i) => e.notas[i].g === 6), par = e.alteradas.find((i) => e.notas[i].g === 5); return par === undefined ? [s] : [par, par + 1]; };
+// Adónde tenía que ir el segundo extremo para resolver la disonancia: la sensible, a la tónica; la cuarta aumentada se abre, y las demás se cierran.
+export function resolucion({ tono, compases, notas, marcadas: [i, j] }) {
+  const va = Math.sign(notas[j].paso - notas[i].paso), sentido = notas[j].g === 6 ? 1 : intervalo(notas[i], notas[j]).p === 3 ? va : -va, paso = notas[j].paso + sentido;
+  const enV = tono.modo === "m" && j + 1 >= compases.slice(0, -2).join("").length && j + 1 < notas.length - 1, x = tono.grados[(notas[j].g + sentido + 7) % 7 === 6 && enV ? 7 : (notas[j].g + sentido + 7) % 7];
+  return nota(tono, Math.floor((paso + 14) / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][x.letra] + x.alteracion);
+}
+// La tónica y su tercera más cercanas a la última nota: donde debía acabar.
+export const finales = ({ tono, notas }) => [0, 2].map((g) => {
+  const ultima = notas.at(-1), caben = Array.from({ length: 24 }, (_, i) => ultima.midi - 12 + i).filter((m) => m % 12 === tono.grados[g].clase);
+  return nota(tono, caben.sort((a, b) => abs(a - ultima.midi) - abs(b - ultima.midi))[0]);
+});
 const una = (e, i, j) => `una ${nombreEntre(e, i, j)}`;
 
 export function explicarMelodia(e) {
@@ -188,7 +200,7 @@ export function explicarMelodia(e) {
     case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como la melodía sube, el 6.º grado también tiene que subir medio tono: ${masAlta(tono, notas[i])}.`;
     case "salto_grande": return `De ${di(i)} a ${di(j)} hay una séptima. Los saltos, como mucho de sexta; la octava también vale.`;
     case "sin_compensar": return `Salta ${una(e, i, j)}, de ${di(i)} a ${di(j)}, y sigue ${sube(i, j) ? "subiendo" : "bajando"}. Lo correcto era ${sube(i, j) ? "bajar" : "subir"} después, mejor por grado conjunto.`;
-    case "extremos": return `${sube(i, j) ? "Sube" : "Baja"} de ${di(i)} a ${di(j)}: entre los extremos hay ${una(e, i, j)}, y no se resuelve.`;
+    case "extremos": { const r = resolucion(e); return `De ${di(i)} a ${di(j)} hay ${una(e, i, j)}, y no se resuelve: el ${di(j)} debería ${r.paso > notas[j].paso ? "subir" : "bajar"} a ${r.sinOctava}.`; }
   }
   const fin = notas.at(-1);
   switch (e.foco) {
