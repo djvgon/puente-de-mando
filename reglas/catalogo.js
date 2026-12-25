@@ -29,7 +29,7 @@ export const FILAS_XN = DEL_ENLACE.map((c) => [c, REGLAS_XN[c].titulo]);
 for (const [c, titulo] of FILAS_XN) for (const textura of Object.keys(TEXTURAS)) PRACTICAS[`${c}-${textura}`] = { titulo: `${titulo} (${textura})`, conceptos: [c], total: PREGUNTAS, familia: "XN", textura, aviso: REGLAS_XN[c].aviso };
 PRACTICAS["jefe-xn"] = { titulo: "El monstruo de las quintas y octavas", conceptos: DEL_ENLACE, total: MEZCLADAS, familia: "XN", aviso: "Puede haber quintas u octavas, seguidas o directas. Compara las voces de dos en dos." };
 for (const [c, x] of Object.entries(REGLAS_M)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "M", aviso: x.aviso };
-PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(REGLAS_M), total: MEZCLADAS, familia: "M", aviso: "Mira en orden: la cima, los saltos, los extremos y, en menor, las alteraciones. Si no hay ningún error, mira si el final resulta conclusivo." };
+PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(REGLAS_M), total: MEZCLADAS, familia: "M", aviso: "Mira en orden: el punto culminante, los saltos, los extremos y, en menor, las alteraciones. Si no hay ningún error, mira si el final resulta conclusivo." };
 
 // Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
 export const GRUPOS = {

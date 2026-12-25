@@ -18,7 +18,7 @@ export const REGLAS_M = {
     regla: "Una melodía resulta conclusiva si acaba en la tónica o en su tercera. Si acaba en la quinta, o en otra nota, no está mal, pero no resulta tan conclusiva.",
     aviso: "Aquí no hay errores que buscar. Mira la última nota: ¿la melodía resulta conclusiva?" },
   culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"],
-    regla: "La nota más aguda es la cima de la frase. Si vuelves a ella una y otra vez, ya no hay cima.",
+    regla: "La nota más aguda es el punto culminante de la frase, le da dirección y la hace más interesante de escuchar. Si vuelves a ella una y otra vez, ya no hay punto culminante y se pierde su efecto.",
     aviso: "Aquí solo puede fallar el punto culminante. Busca la nota más aguda: ¿cuántas veces sale?" },
   menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"],
     regla: "La sensible se altera cuando forma parte de la dominante. Y si la melodía sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
