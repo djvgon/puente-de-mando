@@ -13,9 +13,9 @@ insert into privado.formatos (aplicacion, tipo, version, esquema) values
   "properties": {
     "acorde":  { "type": "string", "pattern": "^(Y|X[NS]·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}$" },
     "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
-                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada", "sin_preparar"] },
+                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"] },
     "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
-                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada", "sin_preparar"] },
+                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"] },
     "senaladas": { "type": "boolean" } } }$$),
 ('reglas', 'pasada', 1, $${
   "type": "object", "additionalProperties": false, "required": ["aciertos", "total"],
@@ -32,7 +32,7 @@ as $$
   select case x when 'quintas_seguidas' then 'seguidas' when 'octavas_seguidas' then 'seguidas'
                 when 'quinta_directa' then 'directas' when 'octava_directa' then 'directas'
                 when 'comun_perdida' then 'comunes' when 'salto' then 'cercanas' when 'bajo_directo' then 'contrario'
-                when 'sin_resolver' then 'tendenciales' when 'duplicada' then 'tendenciales' when 'sin_preparar' then 'tendenciales' else x end
+                when 'sin_resolver' then 'tendenciales' when 'duplicada' then 'tendenciales' else x end
   from (select case when p_datos ->> 'tipo' = 'correcto' and p_datos ->> 'marcada' = 'correcto' and p_datos ->> 'senaladas' = 'false' then 'tendenciales'
                     when p_datos ->> 'tipo' = 'correcto' then p_datos ->> 'marcada' else p_datos ->> 'tipo' end) c(x)
 $$;

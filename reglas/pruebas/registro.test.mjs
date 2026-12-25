@@ -113,9 +113,9 @@ test("las XS también: la mezclada, y las notas tendenciales sin encontrar", asy
   const correo = "clase.ines@example.com", p = await abrir({ donde: "reglas/#mezcla-xs" });
   await entrar(p, correo);
   await p.click('[data-empezar="mezcla-xs"]');
-  const tipos = ["comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada", "sin_preparar"];
+  const tipos = ["comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"];
   for (let i = 0; i < 20; i++) {
-    await p.click(`[data-respuesta="${tipos[i % 6]}"]`);
+    await p.click(`[data-respuesta="${tipos[i % 5]}"]`);
     if (await p.locator(".senalar").count()) { for (const v of [0, 1]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
   }

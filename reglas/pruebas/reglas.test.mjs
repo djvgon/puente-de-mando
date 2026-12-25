@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { CONCEPTOS, conceptoDe, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
-import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
+import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
 import { crearMemoria, DESCANSO, dominio, luzDe } from "../repaso.js";
@@ -188,10 +188,7 @@ function contarXS({ tono, acordes: [a, b] }) {
   if ([0, 1, 2].some((v) => Math.abs(b[v].paso - a[v].paso) >= 3)) f.push("salto");
   if (mueve(0) * mueve(3) > 0) f.push("bajo_directo");
   if (dominante(a)) for (let v = 0; v < 4; v++) if (mueve(v) && (pc(a[v]) === sensible ? mueve(v) !== 1 : pc(a[v]) === septima && ![-1, -2].includes(mueve(v)))) f.push("sin_resolver");
-  if (dominante(b)) {
-    for (const t of [sensible, septima]) if (b.filter((n) => pc(n) === t).length > 1) f.push("duplicada");
-    for (let v = 0; v < 4; v++) if ([sensible, septima].includes(pc(b[v])) && Math.abs(mueve(v)) > 2) f.push("sin_preparar");
-  }
+  if (dominante(b)) for (const t of [sensible, septima]) if (b.filter((n) => pc(n) === t).length > 1) f.push("duplicada");
   return f;
 }
 test("cada enlace de las XS incumple una regla como mucho, y es la que dice; y no hay quintas ni octavas que mirar", () => {
@@ -204,6 +201,7 @@ test("cada enlace de las XS incumple una regla como mucho, y es la que dice; y n
       assert.deepEqual(contarXS(e), caso.tipo === "correcto" ? [] : [caso.tipo], e.id);
       assert.deepEqual([otra.tipo, otra.voces], [e.tipo, e.voces], e.id);
       assert.equal(sospechas(e), 0, `${e.id}: nada de lo que miran las XN`);
+      for (const { que, acorde, v } of e.tendenciales) if (que === "septima" && acorde === 1) assert.ok(Math.abs(e.acordes[1][v].midi - e.acordes[0][v].midi) <= 2, `${e.id}: a la disonancia no se llega por salto`);
       if (e.debia && e.tipo !== "sin_resolver") {                 // lo que se propone en su lugar mejora de verdad
         const { v, nota: n } = e.debia, de = e.acordes[0][v], va = e.acordes[1][v];
         assert.ok(e.tipo === "bajo_directo" ? (n.midi - de.midi) * (va.midi - de.midi) < 0 && (n.midi - va.midi) % 12 === 0 : Math.abs(n.midi - de.midi) < Math.abs(va.midi - de.midi), e.id);
@@ -212,6 +210,20 @@ test("cada enlace de las XS incumple una regla como mucho, y es la que dice; y n
       for (const dice of dichos) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 130, dice);
     }
     assert.ok(distintos.size >= 14, `${textura} ${JSON.stringify(caso)}: ${distintos.size}`);
+  }
+});
+test("los acordes de las XS van cifrados como en clase", () => {
+  const de = (id) => reconstruirEnlaceXS(id), cifras = (id) => { const e = de(id); return e.acordes.map((a) => Object.values(cifrar(e.tono, a)).join("|")).join(" "); };
+  assert.equal(cifras("XS·coro·SibM·75-65-53-45·74-65-53-46"), "V|65d I|"); assert.equal(cifras("XS·piano·SibM·77-75-69-48·77-74-70-50"), "V|+6 I|6");
+  assert.equal(cifras("XS·piano·Solm·74-69-66-48·74-70-67-43"), "V|+4 I|"); assert.equal(cifras("XS·piano·Lam·77-74-69-50·76-71-68-52"), "IV| V|♯");
+  assert.equal(cifras("XS·coro·Rem·70-65-62-50·69-64-61-57"), "VI|6 V|♯"); assert.equal(cifras("XS·piano·ReM·78-74-71-50·76-73-67-57"), "VI|6 V|7+");
+  const azar = azarFijo(3);
+  for (let i = 0; i < 400; i++) {          // la fundamental que dice el cifrado, contada desde el bajo
+    const e = generarEnlaceXS({ tipo: "correcto", azar });
+    for (const a of e.acordes) {
+      const { grado, cifra } = cifrar(e.tono, a), n = ["I", "II", "III", "IV", "V", "VI", "VII"].indexOf(grado), sobre = { "": 0, "♯": 0, "7+": 0, 6: 2, "65d": 2, "+6": 4, 64: 4, "+4": 6 }[cifra];
+      assert.equal((a[3].paso - e.tono.grados[n].letra) % 7, sobre, `${e.id} ${grado}|${cifra}`);
+    }
   }
 });
 test("en las prácticas de las XS no se repite ningún enlace, y en la mezclada salen las cuatro reglas", () => {

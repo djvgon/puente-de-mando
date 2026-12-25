@@ -1,6 +1,7 @@
 // Dibuja dos acordes enlazados, uno en cada compás: en escritura para coro (dos voces por pentagrama) o de piano (tres arriba
 // y una abajo). Comparte medidas y signos con partitura.js.
 import { TRIADAS, VOCES } from "./acordes.js";
+import { cifrar } from "./enlaces-xs.js";
 import { acordeDeCoro, CABEZA, FA, G, linea, marco, PLICA, signo, SOL, toque, y } from "./partitura.js";
 
 const X = [92, 196], BARRA = 152, FIN = 256;
@@ -40,17 +41,24 @@ function acordeDePiano(notas, x0, { clase = {}, tocables = false }) {
   return { s, toques, cabezas };
 }
 
+// El cifrado, debajo de cada acorde: el grado y, a su derecha, las cifras una sobre otra.
+function cifrado({ grado, cifra }, x) {
+  const xc = x + { I: 11, II: 20, III: 29, IV: 26, V: 17, VI: 26, VII: 35 }[grado], c = (t, yy) => `<text class="cifra" x="${xc}" y="${yy}">${t}</text>`;
+  const cifras = { "7+": c("7", 304) + c("+", 317), "65d": c("6", 304) + c("5", 319) + linea(xc - 2, 317, xc + 11, 310, 1.1), 64: c("6", 304) + c("4", 319) }[cifra] ?? (cifra && c(cifra, 306));
+  return `<text class="grado" x="${x}" y="316">${grado}</text>${cifras}`;
+}
 const DONDE = [", primer acorde", ", segundo acorde"];
 const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };
 
-// Un enlace de las XS. Sin corregir, solo las notas y la tonalidad. Corregido: en rojo, la voz que falla y adónde va, y en verde,
+// Un enlace de las XS. Sin corregir, solo las notas, la tonalidad y el cifrado (lo pidió Diego para ver mejor la dominante). Corregido: en rojo, la voz que falla y adónde va, y en verde,
 // adónde debía ir; si está bien, en verde, las voces en las que se ve la regla. `marcadas`: notas ya señaladas ([acorde, voz]).
 export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcadas = [], titulo = "Dos acordes enlazados" } = {}) {
   const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = [{}, {}], flechas = [];
   for (const [i, v] of marcadas) clase[i][v] = "fuera";
   if (corregido) {
     const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], contrario: [0, 3], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
-    for (const v of voces) { clase[1][v] = color; if (e.tipo !== "duplicada") { clase[0][v] = color; flechas.push(v); } }
+    const soloSegundo = e.tipo === "duplicada" || (e.foco === "tendenciales" && e.tipo === "correcto" && e.tendenciales[0]?.acorde === 1);
+    for (const v of voces) { clase[1][v] = color; if (!soloSegundo) { clase[0][v] = color; flechas.push(v); } }
   }
   const porNotas = tocables === "notas";
   const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { clase: clase[i], tocables: tocables && !porNotas }));
@@ -68,8 +76,8 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
     for (let l = base - 50; l >= yy; l -= 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     s += `<g class="practicable">${t}</g>`;
   }
-  const nombre = TRIADAS.find((t) => t.id === e.tono.id).nombre;
-  return `<svg class="partitura" viewBox="0 0 274 304" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}"><text class="rotulo tonalidad" x="14" y="20">${nombre}</text>${marco(FIN)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${toques}</svg>`;
+  const cifras = e.acordes.map((x) => cifrar(e.tono, x)), nombre = TRIADAS.find((t) => t.id === e.tono.id).nombre;
+  return `<svg class="partitura" viewBox="0 0 274 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="rotulo tonalidad" x="14" y="20">${nombre}</text>${marco(FIN)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
 }
 
 // `corregido`: une las dos voces culpables y dice qué intervalo forman. En verde, si parecía un error y se admite.
