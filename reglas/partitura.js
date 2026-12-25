@@ -62,11 +62,13 @@ function escala(v, x0, separacion, barra, rotulos) {
   const x = (p) => x0 + (p - grave) * separacion;
   let s = "";
   for (let p = grave; p <= agudo; p++) {
-    const z = zona(p), grueso = { extrema: 3, practicable: 7, central: 12 }[z], yy = y(v, p);
+    const z = zona(p), grueso = { extrema: 3, practicable: 7, central: 15 }[z], yy = y(v, p);
     for (let l = base + 10; l <= yy; l += 10) s += linea(x(p) - 2, l, x(p) + CABEZA + 2, l, 1);
     for (let l = base - 50; l >= yy; l -= 10) s += linea(x(p) - 2, l, x(p) + CABEZA + 2, l, 1);
     s += `<g class="${z}">${signo(x(p), yy, "\ue0a4")}<rect x="${x(p) + (CABEZA - separacion) / 2}" y="${barra - grueso / 2}" width="${separacion}" height="${grueso}" fill="currentColor" stroke="none"/></g>`;
   }
+  // El registro central mide justo una quinta, en las cuatro voces.
+  s += `<text class="quinta" text-anchor="middle" x="${(x(central[0]) + x(central[1]) + CABEZA) / 2}" y="${barra + 3.8}">una quinta</text>`;
   for (const p of [grave, practicable[0], central[0], central[1], practicable[1], agudo])
     s += `<text class="rotulo ${zona(p)}" text-anchor="middle" x="${x(p) + CABEZA / 2}" y="${rotulos}">${nombrePaso(p)}</text>`;
   return s;

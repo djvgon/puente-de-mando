@@ -23,6 +23,7 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .partitura text { fill: currentColor; stroke: none; }
 .partitura .musica { font: 40px Bravura; }
 .partitura .rotulo { font: 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
+.partitura .quinta { fill: #fff; font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 .partitura .marcada { color: var(--mal); font-weight: 700; }
 
 /* Las zonas de la tesitura */
