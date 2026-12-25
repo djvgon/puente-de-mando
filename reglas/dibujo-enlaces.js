@@ -50,6 +50,7 @@ function cifrado({ grado, cifra }, x) {
 const DONDE = [", primer acorde", ", segundo acorde"];
 const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };
 
+// La tonalidad va debajo de la clave de fa, delante de los acordes cifrados, y nunca encima del pentagrama (Diego).
 // Un enlace de las XS. Sin corregir, solo las notas, la tonalidad y el cifrado (lo pidió Diego para ver mejor la dominante). Corregido: en rojo, la voz que falla y adónde va, y en verde,
 // adónde debía ir; si está bien, en verde, las voces en las que se ve la regla. `marcadas`: notas ya señaladas ([acorde, voz]).
 export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcadas = [], titulo = "Dos acordes enlazados" } = {}) {
@@ -77,7 +78,7 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
     s += `<g class="practicable">${t}</g>`;
   }
   const cifras = e.acordes.map((x) => cifrar(e.tono, x)), nombre = TRIADAS.find((t) => t.id === e.tono.id).nombre;
-  return `<svg class="partitura" viewBox="0 0 274 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="rotulo tonalidad" x="14" y="20">${nombre}</text>${marco(FIN)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 274 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="tonalidad" x="13" y="316">${nombre}</text>${marco(FIN)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
 }
 
 // `corregido`: une las dos voces culpables y dice qué intervalo forman. En verde, si parecía un error y se admite.
