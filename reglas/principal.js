@@ -1,5 +1,6 @@
 import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS } from "./acordes.js";
 import { dibujar, dibujarTesituras } from "./partitura.js";
+import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
 import { tocar } from "./sonido.js";
 
@@ -55,7 +56,7 @@ function preguntar() {
   pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
     <div class="papel">${dibujar(acorde)}${OIR}</div>
     <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${practica.aviso}</p>` : ""}
-      ${Object.keys(TIPOS).map((t) => `<button type="button" data-respuesta="${t}">${TIPOS[t].respuesta ?? ripio}</button>`).join("")}</div></div>`;
+      ${Object.keys(TIPOS).map((t) => `<button type="button" data-respuesta="${t}"><span>${TIPOS[t].respuesta ?? ripio}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
   scrollTo(0, 0);
 }
 

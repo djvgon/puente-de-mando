@@ -92,7 +92,7 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
       for (const [practica, total] of [["unisono", 10], ["todas", 15]]) {
         await p.click(`[data-practica="${practica}"]`);
         for (let i = 0; i < total; i++) {
-          const textos = await p.locator("[data-respuesta]").allTextContents();
+          const textos = await p.locator("[data-respuesta] > span").allTextContents();
           assert.ok(SIN_ERROR.includes(textos[0]));
           assert.deepEqual(textos.slice(1), ERRORES.map((t) => TIPOS[t].respuesta));
           await p.locator("[data-oir]").click();

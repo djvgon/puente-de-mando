@@ -8,6 +8,7 @@ versión: **no está unida al registro**. Lo que recuerda (mejor marca y reglas 
 | `acordes.js` | Las reglas: genera los acordes, dice qué regla rompe cada uno y redacta la explicación |
 | `practica.js` | Qué acorde sale después |
 | `partitura.js` · `fuente/` | El dibujo, con la fuente Bravura (licencia OFL, incluida) |
+| `platillo.js` | El platillo volante de la nota alienígena, dibujo propio |
 | `principal.js` · `sonido.js` · `estilo.css` | Las pantallas y el sonido |
 | `pruebas/` | `node --test reglas/pruebas/reglas.test.mjs` |
 

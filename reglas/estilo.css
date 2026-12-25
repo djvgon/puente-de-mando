@@ -61,7 +61,13 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .globo p { margin-top: .5rem; }
 .globo .fuente { font-size: .9rem; color: var(--suave); }
 .globo button { margin-top: .9rem; width: 100%; }
-@media (max-width: 43.99rem) { .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+/* El platillo de la nota alienígena */
+.respuestas button:has(.platillo) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: 0; }
+.platillo { flex: none; width: 3.6rem; height: 2.8rem; overflow: visible; }
+.platillo .luz { fill: #ffe45c; }
+.platillo .rayo { opacity: .35; }
+
+@media (max-width: 43.99rem) { .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
   .practicas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pregunta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -85,3 +91,15 @@ dialog li { margin-top: .7rem; } dialog ul { list-style: none; padding: 0; }
 dialog small { color: var(--suave); white-space: nowrap; }
 dialog svg { max-width: 30rem; margin: 1rem auto 0; }
 dialog button { margin-top: 1rem; width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .platillo .nave { animation: flotar 2.8s ease-in-out infinite; transform-origin: 32px 26px; }
+  .platillo .ser { animation: asomarse 2.8s ease-in-out infinite; }
+  .platillo .rayo { animation: rayo 1.4s ease-in-out infinite alternate; }
+  .platillo .luz { animation: luz .8s steps(2, jump-none) infinite alternate; }
+  .platillo .luz:nth-of-type(even) { animation-delay: -.8s; }
+}
+@keyframes flotar { 0%, 100% { transform: translate(-2px, 1px) rotate(-5deg); } 50% { transform: translate(2px, -2px) rotate(5deg); } }
+@keyframes asomarse { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+@keyframes rayo { to { opacity: .75; } }
+@keyframes luz { to { fill: #fff8d0; opacity: .45; } }
