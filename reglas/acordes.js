@@ -32,7 +32,7 @@ export const TIPOS = {
   incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1",
     regla: "El acorde necesita la fundamental y la tercera. La quinta puede faltar.",
     aviso: "Aquí solo puede faltar una nota del acorde. ¿Están la fundamental y la tercera?" },
-  alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1",
+  alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1", pregunta: "Sí, hay una nota alienígena. ¿Cuál es?",
     regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado.",
     aviso: "Aquí solo puede haberse colado una nota que no es del acorde. El bajo lleva la fundamental: di las tres notas y busca la intrusa." },
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",

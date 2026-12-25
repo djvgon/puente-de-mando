@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 import { ERRORES } from "../acordes.js";
+import { DESCANSAR, mejorTramo } from "../practica.js";
 import { crearMemoria, dominio, paraRepasar, reglaDe } from "../repaso.js";
 
 const { ENTRADA, DATOS, CLAVE, PG, BUZON, NAVEGADOR = "chromium" } = process.env;
@@ -43,13 +44,15 @@ const codigoDe = (correo) => dentro(`select codigo from privado.personas where c
 const fotosDe = (correo) => json(`select coalesce(json_agg(r order by r.ocurrido_en, r.ejercicio), '[]') from public.registros r where aplicacion = 'reglas' and codigo = '${codigoDe(correo)}'`);
 
 // Contesta mirando el acorde que se acaba de dibujar: el tipo lo sabe el motor, y aquí se lee de lo que dice el globo.
-async function vuelta(p, total, elegir) {
-  for (let i = 0; i < total; i++) {
+// Se contesta hasta que la página dice basta: al lograrlo, o tras cuarenta preguntas. Devuelve cuántas han sido.
+async function vuelta(p, elegir) {
+  let i = 0;
+  for (; !(await p.locator(".final").count()); i++) {
     await p.locator(`[data-respuesta="${elegir(i)}"]`).click();
     if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
   }
-  await p.locator(".final").waitFor();
+  return i;
 }
 // Da por hechas prácticas enteras y perfectas, como si las hubiera guardado la página hace unos días.
 function hecha(correo, practica, tipos, hace, fallos = [0]) {      // `fallos`: en qué ejercicios se dice que está bien, y no
@@ -66,15 +69,14 @@ test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async (
   const p = await abrir({ donde: "reglas/#cruce" });
   await entrar(p, ALBA);
   await p.click('[data-empezar="cruce"]');
-  await vuelta(p, 15, (i) => (i % 2 ? "cruce" : "correcto"));
-  const dice = Number((await p.locator(".final h2").textContent()).split(" ")[0]);
+  const n = await vuelta(p, (i) => (i % 2 ? "cruce" : "correcto"));
   await alDia(p);
   const fotos = fotosDe(ALBA);
-  assert.equal(fotos.length, 15);
-  assert.equal(fotos.filter((f) => f.aciertos === 1).length, dice);
+  assert.equal(fotos.length, n); assert.ok(n >= DESCANSAR);
+  const bien = fotos.map((f) => f.aciertos === 1), dice = mejorTramo(bien, 15);
   for (const f of fotos) { assert.equal(f.datos.tipo === f.datos.marcada, f.aciertos === 1); assert.match(f.datos.acorde, /^Y·/); }
   assert.deepEqual(json(`select json_build_array(titulo, lecciones, filtro, terminada_en is not null, repartida, valores) from public.pasadas where id = '${fotos[0].pasada_id}'`),
-    ["Reglas de escritura · Voces cruzadas", ["A-4"], { practica: "cruce" }, true, false, { aciertos: dice, total: 15 }]);
+    ["Reglas de escritura · Voces cruzadas", ["A-4"], { practica: "cruce" }, true, false, { aciertos: bien.filter(Boolean).length, total: n }]);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
 
   const otro = await abrir();
@@ -89,10 +91,10 @@ test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en
   const correo = "clase.emma@example.com", p = await abrir({ donde: "reglas/#seguidas-coro" });
   await entrar(p, correo);
   await p.click('[data-empezar="seguidas-coro"]');
-  await vuelta(p, 15, (i) => ["octavas_seguidas", "quintas_seguidas", "octava_directa"][i % 3]);
+  const n = await vuelta(p, (i) => ["octavas_seguidas", "quintas_seguidas", "octava_directa"][i % 3]);
   await alDia(p);
   const fotos = fotosDe(correo);
-  assert.equal(fotos.length, 15);
+  assert.equal(fotos.length, n);
   for (const f of fotos) assert.match(f.datos.acorde, /^XN·coro·/);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
   assert.deepEqual(json(`select json_agg(distinct privado.concepto_de(datos)) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and datos ->> 'tipo' <> 'correcto'`), ["seguidas"]);
@@ -116,14 +118,16 @@ test("las XS también: la mezclada, y las notas tendenciales sin encontrar", asy
   await entrar(p, correo);
   await p.click('[data-empezar="jefe-xs"]');
   const tipos = ["comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"];
-  for (let i = 0; i < 20; i++) {
+  let hechas = 0;
+  for (let i = 0; !(await p.locator(".final").count()); i++, hechas++) {
     await p.click(`[data-respuesta="${tipos[i % 5]}"]`);
     if (await p.locator(".senalar").count()) { for (const v of [0, 1]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
   }
   await p.locator(".final").waitFor(); await alDia(p);
   await p.evaluate(() => { location.hash = "tendenciales"; }); await p.click('[data-empezar="tendenciales"]');
-  for (let i = 0; i < 15; i++) {
+  await p.locator(".toque").first().waitFor();
+  for (; !(await p.locator(".final").count()); hechas++) {
     if (await p.locator("[data-respuesta]").count()) await p.click('[data-respuesta="correcto"]');
     else { for (const n of [0, 4]) await p.locator(`.toque[data-tocar="${n}"]`).focus().then(() => p.keyboard.press("Enter")); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
@@ -131,12 +135,77 @@ test("las XS también: la mezclada, y las notas tendenciales sin encontrar", asy
   await p.locator(".final").waitFor(); await alDia(p);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
   const fotos = fotosDe(correo).slice(antes), perdidas = fotos.filter((f) => f.datos.senaladas === false && f.datos.tipo === "correcto");
-  assert.equal(fotos.length, 35); for (const f of fotos) assert.match(f.datos.acorde, /^XS·(piano|coro)·/);
+  assert.equal(fotos.length, hechas); for (const f of fotos) assert.match(f.datos.acorde, /^XS·(piano|coro)·/);
   assert.ok(perdidas.length && perdidas.every((f) => f.aciertos === 0));
   // El registro y la página reparten las respuestas entre las reglas de la misma manera.
   const suyas = json(`select json_agg(json_build_array(datos, privado.concepto_de(datos))) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and tipo = 'foto'`);
   for (const [datos, regla] of suyas) assert.equal(regla, reglaDe(datos) ?? "correcto");
   assert.deepEqual(p.fallos, []);
+});
+
+// Para poder contestar bien: la página dice, solo aquí, qué acorde acaba de sacar.
+const conChuleta = (p) => p.route("**/reglas/practica.js", async (r) => {
+  const de = await r.fetch(), texto = await de.text();
+  assert.ok(texto.includes("actual = {"));
+  await r.fulfill({ response: de, body: texto.replace("actual = {", "actual = globalThis.chuleta = {") });
+});
+async function contestar(p, bien, senalada = true) {
+  const { tipo, voces } = await p.evaluate(() => chuleta);
+  await p.click(`[data-respuesta="${bien || !senalada ? tipo : tipo === "correcto" ? "cruce" : "correcto"}"]`);
+  if (await p.locator(".senalar").count()) { for (const v of senalada ? voces : [(voces[0] + 1) % 4]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+}
+const guardada = (correo, practica) => json(`select json_build_array(cardinality(fragmentos), terminada_en is not null, valores) from public.pasadas where aplicacion = 'reglas' and codigo = '${codigoDe(correo)}' and filtro ->> 'practica' = '${practica}'`);
+
+test("dos fallos al principio no impiden abrir el candado, y así lo cuentan la página, el registro y el profesor", async () => {
+  const correo = "clase.jaime@example.com", p = await abrir({ donde: "reglas/" });
+  await conChuleta(p); await p.goto(`${s.origen}/reglas/#tesitura`); await p.reload();
+  await entrar(p, correo);
+  await p.click('[data-empezar="tesitura"]');
+  for (let i = 0; i < 16; i++) {
+    if (i === 1) assert.equal(await p.locator(".cuenta").textContent(), "2 de 15");
+    if (i === 2) assert.match(await p.locator(".cuenta").textContent(), /^Pregunta 3Acierta 14 seguidas y se abre$/);
+    if (i === 15) assert.match(await p.locator(".cuenta").textContent(), /^Pregunta 16Acierta la siguiente y se abre$/);
+    assert.equal(await p.locator(".avance i").count(), 15); assert.equal(await p.locator(".avance .ahora").count(), 1);
+    await contestar(p, i > 1); await p.click("[data-seguir]");
+  }
+  assert.equal(await p.locator(".final h2").textContent(), "14 aciertos en las 15 últimas");
+  await p.getByText("Has abierto el candado").waitFor(); await alDia(p);
+  assert.deepEqual(guardada(correo, "tesitura"), [16, true, { aciertos: 14, total: 16 }]);
+  assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
+  const otro = await abrir(); await entrar(otro, correo);
+  await otro.locator('a[href="#tesitura"] .candado[src*="verde"]').waitFor();
+  await otro.click('a[href="#tesitura"]'); await otro.getByText("Superada: 14 de 15").waitFor();
+
+  // Quien lo deja a medias no la termina, pero lo contestado queda.
+  await conChuleta(otro); await otro.goto(`${s.origen}/reglas/#alienigena`); await otro.reload(); await otro.click('[data-empezar="alienigena"]');
+  let mal = 0;
+  for (let i = 0; i < 5; i++) {
+    const { tipo } = await otro.evaluate(() => chuleta), de = fotosDe(correo).length;
+    await contestar(otro, true, tipo !== "alienigena");           // dice que la hay, y señala otra
+    if (tipo === "alienigena") { mal++; assert.equal(await otro.locator(".globo h3").textContent(), "Hay una, pero no es esa."); }
+    await otro.click("[data-seguir]"); await alDia(otro); assert.equal(fotosDe(correo).length, de + 1);
+  }
+  assert.equal(fotosDe(correo).filter((f) => f.datos.tipo === "alienigena" && f.datos.senaladas === false && f.aciertos === 0).length, mal);
+  assert.deepEqual(guardada(correo, "alienigena"), [60, false, null]);
+  const profe = await abrir({ donde: "profesor/" });
+  await profe.locator("[name=correo]").fill(DOCENTE); await profe.locator("[name=clave]").fill(CLAVE); await profe.locator("form button").click();
+  await profe.locator("#ver, main, body").first().waitFor(); await profe.evaluate((c) => { location.hash = `alumno-${c}`; }, codigoDe(correo));
+  await profe.getByText("Sin terminar: 5 preguntas").waitFor();
+  await profe.getByText("Reglas de escritura · Nota alienígena").first().click();
+  await profe.locator("section.ejercicio").first().waitFor(); assert.equal(await profe.locator("section.ejercicio").count(), 5);
+  assert.deepEqual([...p.fallos, ...otro.fallos, ...profe.fallos], []);
+});
+
+test("el monstruo cae a los dieciocho aciertos, sin esperar a las veinte preguntas", async () => {
+  const correo = "clase.jaime@example.com";
+  for (const t of ERRORES) hecha(correo, t, quince(t), "1 minute");
+  const p = await abrir(); await conChuleta(p); await p.goto(`${s.origen}/reglas/#jefe`); await p.reload(); await entrar(p, correo);
+  await p.click('[data-empezar="jefe"]');
+  for (let i = 0; i < 18; i++) { await p.getByText(i === 17 ? "Le queda 1 vida" : `Le quedan ${18 - i} vidas`).waitFor(); await contestar(p, true); await p.click("[data-seguir]"); }
+  await p.getByText("Has vencido al monstruo del acorde").waitFor(); await alDia(p);
+  assert.deepEqual(guardada(correo, "jefe"), [18, true, { aciertos: 18, total: 18 }]);
+  const otro = await abrir(); await entrar(otro, correo); await otro.getByText("Monstruo vencido").waitFor();
+  assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
 test("sin conexión se sigue practicando, y al volver llega todo", async () => {
@@ -147,13 +216,13 @@ test("sin conexión se sigue practicando, y al volver llega todo", async () => {
   await alDia(p);
   await p.click("[data-seguir]");
   s.averia = (x) => (x.ruta.startsWith("/rest") ? "antes" : null);
-  await vuelta(p, 14, () => "unisono");
+  const n = 1 + await vuelta(p, () => "unisono");
   assert.equal(fotosDe(ALBA).length, antes + 1);
   await p.getByText("Sin conexión").waitFor();
   s.averia = () => null;
   await p.evaluate(() => dispatchEvent(new Event("online")));
   await alDia(p);
-  assert.equal(fotosDe(ALBA).length, antes + 15);
+  assert.equal(fotosDe(ALBA).length, antes + n);
 });
 
 test("las melodías también se guardan, y el registro las reparte igual que la página", async () => {
@@ -161,9 +230,9 @@ test("las melodías también se guardan, y el registro las reparte igual que la 
   await entrar(p, correo);
   await p.click('[data-empezar="menor"]');
   const tipos = ["correcto", "final", "cima", "sin_alterar", "segunda_aumentada", "sin_compensar", "extremos"];
-  await vuelta(p, 15, (i) => tipos[i % 7]); await alDia(p);
+  const n = await vuelta(p, (i) => tipos[i % 7]); await alDia(p);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
-  const fotos = fotosDe(correo).slice(-15); for (const f of fotos) assert.match(f.datos.acorde, /^M·(La|Mi|Re|Sol)m·/); assert.equal(new Set(fotos.map((f) => f.datos.marcada)).size, 7);
+  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) assert.match(f.datos.acorde, /^M·(La|Mi|Re|Sol)m·/); assert.equal(new Set(fotos.map((f) => f.datos.marcada)).size, 7);
   const suyas = json(`select json_agg(json_build_array(datos, privado.concepto_de(datos))) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and tipo = 'foto'`);
   for (const [datos, concepto] of suyas) assert.equal(concepto, reglaDe(datos) ?? "correcto");
 });
@@ -190,16 +259,16 @@ test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los
   assert.equal(await p.locator('a[href="#incompleto"] .candado[src*="verde"]').count(), 1);
   await p.click('a[href="#cruce"]'); await p.click('[data-empezar="cruce"]');
   assert.match(await p.locator(".aviso").textContent(), /lo que ya has superado/);
-  await vuelta(p, 15, () => "correcto");
+  await vuelta(p, () => "correcto");
   await alDia(p);
   assert.equal(fotosDe(BRUNO).slice(15).filter((f) => f.datos.tipo === "incompleto").length, 1, "un acorde de la regla superada");
   for (const t of ERRORES.slice(1)) hecha(BRUNO, t, quince(t), "1 minute");
   p = await abrir({ donde: "reglas/#jefe" });
   await entrar(p, BRUNO);
   await p.click('[data-empezar="jefe"]');
-  await vuelta(p, 20, () => "correcto");
+  const n = await vuelta(p, () => "correcto");
   await alDia(p);
-  assert.equal(json(`select json_agg(filtro ->> 'practica') from public.pasadas where aplicacion = 'reglas' and codigo = '${codigoDe(BRUNO)}' and cardinality(fragmentos) = 20`)[0], "jefe");
+  assert.deepEqual(guardada(BRUNO, "jefe").slice(0, 2), [n, true]);        // al terminar se queda con las preguntas que ha habido
 });
 
 test("los candados de Sintaxis armónica: la mejor nota de cada ficha de Armonizar, y su mínimo", async () => {
@@ -226,7 +295,7 @@ test("quien no entra puede practicar, y no se guarda nada", async () => {
   const p = await abrir({ donde: "reglas/#cruce" });
   await p.getByText("lo que practiques no se guarda").waitFor();
   await p.click('[data-empezar="cruce"]');
-  await vuelta(p, 15, () => "cruce");
+  await vuelta(p, () => "cruce");
   assert.equal(dentro("select count(*) from public.registros"), antes);
   // Y si luego entra alguien, no se le apunta lo que hizo el visitante.
   await entrar(p, "clase.celia@example.com");
@@ -319,7 +388,7 @@ test("los grupos de Análisis no tienen los cuestionarios, salvo quien está ade
     await entrar(p, CELIA);
     await p.getByText("Este cuestionario no es de tu asignatura").waitFor();
     assert.equal(await p.locator("[data-empezar]").count(), 0);
-    assert.deepEqual(await p.locator(".pestanas a").allTextContents(), ["Lenguaje musical", "Sintaxis armónica"]);
+    assert.deepEqual(await p.locator(".pestanas a").allTextContents(), ["Escalas y acordes", "Sintaxis armónica"]);
     await p.locator(".entrada a").click();
     await p.getByText("Fragmentos para analizar y armonizar").waitFor();
     await p.locator(".corcheas").click();
