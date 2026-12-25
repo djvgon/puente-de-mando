@@ -2,12 +2,12 @@
 // y una abajo). Comparte medidas y signos con partitura.js.
 import { TRIADAS, VOCES } from "./acordes.js";
 import { cifrar } from "./enlaces-xs.js";
-import { acordeDeCoro, CABEZA, FA, G, linea, marco, PLICA, signo, SOL, toque, y } from "./partitura.js";
+import { acordeDeCoro, CABEZA, conSuSigno, FA, G, linea, marco, PLICA, signo, SOL, toque, y } from "./partitura.js";
 
-const X = [92, 196], BARRA = 152, FIN = 256;
+const X = [108, 206], BARRA = 166, FIN = 266;
 
 // Tres notas con una sola plica arriba, y una abajo. En una segunda, una de las dos cabezas pasa al otro lado de la plica.
-function acordeDePiano(notas, x0, { clase = {}, tocables = false }) {
+function acordeDePiano(notas, x0, { tono, clase = {}, tocables = false }) {
   const cabezas = [];
   let s = "", toques = "";
   for (const voces of [[0, 1, 2], [3]]) {
@@ -29,7 +29,7 @@ function acordeDePiano(notas, x0, { clase = {}, tocables = false }) {
       for (let l = base + 10; l <= yy; l += 10) t += linea(x - 4, l, x + CABEZA + 4, l, 1.3);
       for (let l = base - 50; l >= yy; l -= 10) t += linea(x - 4, l, x + CABEZA + 4, l, 1.3);
       t += signo(x, yy, G.blanca);
-      if (notas[v].alteracion) {
+      if (conSuSigno(tono, notas[v])) {
         const columna = [0, 1, 2].find((c) => !puestas.some((p) => p.c === c && yy - p.y < 28));
         puestas.push({ c: columna, y: yy });
         t += signo(izquierda - 14 - columna * 11, yy, G[notas[v].alteracion]);
@@ -48,7 +48,7 @@ export function cifrado({ grado, cifra }, x, suelo = 316) {
   return `<text class="grado" x="${x}" y="${suelo}">${grado}</text>${cifras}`;
 }
 const DONDE = [", primer acorde", ", segundo acorde"];
-const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };
+export const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };
 
 // La tonalidad va debajo de la clave de fa, delante de los acordes cifrados, y nunca encima del pentagrama (Diego).
 // Un enlace de las XS. Sin corregir, solo las notas, la tonalidad y el cifrado (lo pidió Diego para ver mejor la dominante). Corregido: en rojo, la voz que falla y adónde va, y en verde,
@@ -64,35 +64,35 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
     if (e.foco === "tendenciales" && e.tipo === "correcto") for (const { v, en } of e.indirectas) { delete clase[1][v]; clase[1][en] = color; flechas.splice(flechas.findIndex((f) => f[0] === v), 1, [v, en]); }
   }
   const porNotas = tocables === "notas";
-  const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { clase: clase[i], tocables: tocables && !porNotas }));
+  const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { tono: e.tono, clase: clase[i], tocables: tocables && !porNotas }));
   let s = "", toques = a.toques + b.toques;
   if (porNotas) toques = [a, b].map(({ cabezas }, i) => cabezas.map((c, v) => toque(v, c.x, c.y, i * 4 + v, DONDE[i])).join("")).join("");
   for (const [v, w] of flechas) {
-    const de = a.cabezas[v], hasta = b.cabezas[w], x1 = de.x + CABEZA + 3, x2 = hasta.x - (e.acordes[1][w].alteracion ? 18 : 4), quieta = de.y === hasta.y;
+    const de = a.cabezas[v], hasta = b.cabezas[w], x1 = de.x + CABEZA + 3, x2 = hasta.x - (conSuSigno(e.tono, e.acordes[1][w]) ? 18 : 4), quieta = de.y === hasta.y;
     s += quieta ? linea(x1, de.y, x2, hasta.y, 2.4) : flecha(x1, de.y, x2, de.y + ((hasta.y - de.y) * (x2 - x1)) / (hasta.x - x1), v === w ? "" : 'stroke-dasharray="5 4"');
   }
   s = `<g class="${color}">${s}</g>`;
   if (corregido && e.debia) {
-    const { v, nota: n } = e.debia, base = v < (e.textura === "piano" ? 3 : 2) ? SOL : FA, yy = base - (n.paso - (base === SOL ? 23 : 11)) * 5, x = Math.max(...b.cabezas.map((c) => c.x)) + CABEZA + (n.alteracion ? 21 : 9);
-    let t = signo(x, yy, G.blanca) + (n.alteracion ? signo(x - 12, yy, G[n.alteracion]) : "");
+    const { v, nota: n } = e.debia, suelta = conSuSigno(e.tono, n), base = v < (e.textura === "piano" ? 3 : 2) ? SOL : FA, yy = base - (n.paso - (base === SOL ? 23 : 11)) * 5, x = Math.max(...b.cabezas.map((c) => c.x)) + CABEZA + (suelta ? 21 : 9);
+    let t = signo(x, yy, G.blanca) + (suelta ? signo(x - 12, yy, G[n.alteracion]) : "");
     for (let l = base + 10; l <= yy; l += 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     for (let l = base - 50; l >= yy; l -= 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     s += `<g class="practicable">${t}</g>`;
   }
   const cifras = e.acordes.map((x) => cifrar(e.tono, x)), nombre = TRIADAS.find((t) => t.id === e.tono.id).nombre;
-  return `<svg class="partitura" viewBox="0 0 274 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="tonalidad" x="13" y="316">${nombre}</text>${marco(FIN)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="tonalidad" x="13" y="316">${nombre}</text>${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
 }
 
 // `corregido`: une las dos voces culpables y dice qué intervalo forman. En verde, si parecía un error y se admite.
 export function dibujarEnlace(e, { corregido = false, tocables = false, titulo = `Dos acordes enlazados, en ${e.textura === "piano" ? "escritura de piano" : "escritura para coro"}` } = {}) {
   const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = corregido ? Object.fromEntries(e.voces.map((v) => [v, color])) : {};
-  const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { clase, tocables }));
+  const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { tono: e.tono, clase, tocables }));
   let encima = "";
   if (corregido && e.voces.length) {
     const directa = e.tipo.endsWith("directa") || (e.admitida && e.admitida.codigo !== "XN1e");
     const cual = e.admitida && e.tipo === "correcto" ? e.admitida.llega : e.tipo.startsWith("quinta") ? "5ª" : "8ª";
     for (const v of e.voces) {
-      const de = a.cabezas[v], hasta = b.cabezas[v], x1 = de.x + CABEZA + 3, x2 = hasta.x - (e.acordes[1][v].alteracion ? 18 : 4), y1 = de.y, y2 = y1 + ((hasta.y - y1) * (x2 - x1)) / (hasta.x - x1), giro = Math.atan2(y2 - y1, x2 - x1);
+      const de = a.cabezas[v], hasta = b.cabezas[v], x1 = de.x + CABEZA + 3, x2 = hasta.x - (conSuSigno(e.tono, e.acordes[1][v]) ? 18 : 4), y1 = de.y, y2 = y1 + ((hasta.y - y1) * (x2 - x1)) / (hasta.x - x1), giro = Math.atan2(y2 - y1, x2 - x1);
       encima += linea(x1, y1, x2, y2, 2, directa ? "" : 'stroke-dasharray="5 4"');
       if (directa) encima += `<path d="M${x2 - 8 * Math.cos(giro - 0.5)} ${y2 - 8 * Math.sin(giro - 0.5)}L${x2} ${y2}L${x2 - 8 * Math.cos(giro + 0.5)} ${y2 - 8 * Math.sin(giro + 0.5)}" fill="none" stroke-width="2"/>`;
     }
@@ -103,6 +103,6 @@ export function dibujarEnlace(e, { corregido = false, tocables = false, titulo =
     });
     encima = `<g class="${color}">${encima}</g>`;
   }
-  const total = marco(FIN) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + encima + a.toques + b.toques;
-  return `<svg class="partitura" viewBox="0 0 274 304" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${total}</svg>`;
+  const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + encima + a.toques + b.toques;
+  return `<svg class="partitura" viewBox="0 0 284 304" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${total}</svg>`;
 }

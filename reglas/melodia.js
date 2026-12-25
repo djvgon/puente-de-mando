@@ -197,7 +197,7 @@ export function explicarMelodia(e) {
     case "menor": { const suyas = sensibleYSexto(e), sensible = suyas.at(-1), sin = (i) => nota(tono, notas[i].midi - 1).sinOctava, con = (i) => di(i) + (notas[i].alteracion ? "" : " natural");
       return suyas.length > 1 ? `La melodía sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
         : `El 7.º grado (${sin(sensible)}) sube medio tono, a ${con(sensible)}: es la sensible y va a la tónica.`; }
-    case "saltos": { const s = e.grandes[0]; return `Salta ${una(e, s, s + 1)}, de ${di(s)} a ${di(s + 1)}, y luego ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.`; }
+    case "saltos": { const s = e.grandes[0]; return `Salta ${una(e, s, s + 1)} hacia ${sube(s, s + 1) ? "arriba" : "abajo"} (${di(s)}–${di(s + 1)}) y lo compensa: enseguida ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.`; }
     case "extremas": { if (!e.resueltos.length) return "Ninguna subida ni bajada tiene los extremos disonantes."; const [a, b, c] = e.resueltos[0];
       return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${sube(b, c) ? "sube" : "baja"} a ${di(c)}.`; }
   }

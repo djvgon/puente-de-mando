@@ -7,9 +7,10 @@ import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_
 import { CONCEPTOS, conceptoDe, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
-import { accidentales, armadura } from "../dibujo-melodia.js";
+import { accidentales } from "../dibujo-melodia.js";
 import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, TIPOS_M } from "../melodia.js";
-import { dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
+import { dibujarEnlace } from "../dibujo-enlaces.js";
+import { armadura, dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
 import { crearMemoria, DESCANSO, dominio, luzDe } from "../repaso.js";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
@@ -277,6 +278,24 @@ for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho
     }
     if (modo === "M") assert.ok(distintas.size >= (caso.tipo === "segunda_aumentada" ? 25 : 40), `${JSON.stringify(caso)}: ${distintas.size}`);
   }
+});
+test("los acordes y los enlaces llevan la armadura en los dos pentagramas, y cada nota se lee como suena", () => {
+  const VALE = { "\ue262": 1, "\ue260": -1, "\ue261": 0 }, azar = azarFijo(8);
+  const leer = (dibujo, tono, acordes) => {
+    const signos = [...dibujo.matchAll(/class="musica" x="([\d.]+)" y="([\d.]+)">([\ue260-\ue262])/g)].map((m) => ({ x: +m[1], y: +m[2], vale: VALE[m[3]] }));
+    const { suyas, pasos } = armadura(tono), clave = signos.splice(0, pasos.length * 2);
+    assert.deepEqual(clave.map((s) => [s.y, s.vale]), [23, 25].flatMap((abajo, i) => pasos.map((p) => [[105, 245][i] - (p - abajo) * 5, suyas[p % 7]])));
+    const sueltas = acordes.flatMap(({ notas, dos }) => [...new Set(notas.map((n, v) => (v < dos ? 105 - (n.paso - 23) * 5 : 245 - (n.paso - 11) * 5) + "/" + n.alteracion + "/" + (suyas[n.paso % 7] ?? 0)))]).filter((t) => t.split("/")[1] !== t.split("/")[2]).map((t) => t.split("/").slice(0, 2).join());
+    assert.deepEqual(signos.map((s) => `${s.y},${s.vale}`).sort(), sueltas.sort());
+    return sueltas.length;
+  };
+  for (const lista of Object.values(banco())) for (let i = 0; i < lista.length; i += Math.ceil(lista.length / 60)) assert.equal(leer(dibujar(lista[i]), lista[i].triada, [{ notas: lista[i].notas, dos: 2 }]), 0, "todo está en la armadura");
+  let sueltas = 0;
+  for (let i = 0; i < 120; i++) {
+    const textura = i % 2 ? "coro" : "piano", e = generarEnlace({ tipo: Object.keys(TIPOS_XN)[i % 5], textura, azar });
+    sueltas += leer(dibujarEnlace(e), e.tono, e.acordes.map((notas) => ({ notas, dos: textura === "coro" ? 2 : 3 })));
+  }
+  assert.ok(sueltas > 0);
 });
 test("cada melodía lleva su armadura, y delante de las notas solo lo que no está en ella", () => {
   const cuantas = { DoM: 0, SolM: 1, ReM: 2, FaM: 1, SibM: 2, Lam: 0, Mim: 1, Rem: 1, Solm: 2 }, azar = azarFijo(6);

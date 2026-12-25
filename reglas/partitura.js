@@ -7,25 +7,35 @@ const ANCHO = 266, ALTO = 304;
 export const SOL = 105, FA = 245;        // SOL y FA: la línea de abajo de cada pentagrama
 const X = 120;
 export const CABEZA = 11.8, PLICA = 30;
-export const G = { sol: "\ue050", fa: "\ue062", blanca: "\ue0a3", 1: "\ue262", "-1": "\ue260" };
+export const G = { sol: "\ue050", fa: "\ue062", blanca: "\ue0a3", 1: "\ue262", "-1": "\ue260", 0: "\ue261" };
 export const y = (v, paso) => (v < 2 ? SOL - (paso - 23) * 5 : FA - (paso - 11) * 5);   // 23 es mi3; 11, sol1
 export const linea = (x1, y1, x2, y2, g, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${g}" ${extra}/>`;
 export const signo = (x, yy, s) => `<text class="musica" x="${x}" y="${yy}">${s}</text>`;
 
-// Los dos pentagramas, con su corchete y sus claves, hasta la barra que los cierra.
-export function marco(fin) {
+// La armadura: dónde va cada alteración en clave de sol, en su orden, y qué notas (0 = do) la llevan. En clave de fa, dos pasos más abajo.
+const SOSTENIDOS = [31, 28, 32, 29, 26, 30, 27], BEMOLES = [27, 30, 26, 29, 25, 28, 24];
+export function armadura(tono) {
+  const suyas = Object.fromEntries(tono.grados.slice(0, 7).filter((g) => g.alteracion).map((g) => [g.letra, g.alteracion]));
+  return { suyas, pasos: (Object.values(suyas)[0] > 0 ? SOSTENIDOS : BEMOLES).filter((p) => p % 7 in suyas) };
+}
+export const dibujarArmadura = (tono, x, base = SOL) => { const { suyas, pasos } = armadura(tono); return pasos.map((p, i) => signo(x + i * 10, base - (p - (base === SOL ? 23 : 25)) * 5, G[suyas[p % 7]])).join(""); };
+// ¿Lleva la nota su alteración delante? Solo si no es la que ya da la armadura.
+export const conSuSigno = (tono, n) => n.alteracion !== (armadura(tono).suyas[n.paso % 7] ?? 0);
+
+// Los dos pentagramas, con su corchete, sus claves y su armadura, hasta la barra que los cierra.
+export function marco(fin, tono) {
   let s = "";
   for (const base of [SOL, FA]) for (let i = 0; i < 5; i++) s += linea(22, base - i * 10, fin, base - i * 10, 1);
   s += linea(22, SOL - 40, 22, FA, 1.6) + linea(fin, SOL - 40, fin, FA, 1.6);
   s += linea(14, SOL - 44, 14, FA + 4, 4.5) + `<path d="M12 ${SOL - 44}q8 -1 13 -7M12 ${FA + 4}q8 1 13 7" fill="none" stroke-width="2"/>`;
-  return s + signo(29, SOL - 10, G.sol) + signo(29, FA - 30, G.fa);
+  return s + signo(29, SOL - 10, G.sol) + signo(29, FA - 30, G.fa) + dibujarArmadura(tono, 60) + dibujarArmadura(tono, 60, FA);
 }
 // El círculo que se pulsa para señalar una voz.
 // `cual`: el número que se da al pulsarlo, si no basta con la voz. `donde`: en qué acorde está.
 export const toque = (v, x, yy, cual = v, donde = "") => `<circle class="toque" data-tocar="${cual}" cx="${x + CABEZA / 2}" cy="${yy}" r="13" role="button" tabindex="0" aria-pressed="false" aria-label="${VOCES[v][0].toUpperCase() + VOCES[v].slice(1)}${donde}"/>`;
 
 // Un acorde, dos voces en cada pentagrama. `clase`: el color de cada voz que lo lleve. Devuelve también dónde está cada cabeza.
-export function acordeDeCoro(notas, x0, { clase = {}, tocables = false }) {
+export function acordeDeCoro(notas, x0, { tono, clase = {}, tocables = false }) {
   const cabezas = [];
   let s = "", toques = "";
   for (const [alta, baja] of [[0, 1], [2, 3]]) {
@@ -40,7 +50,7 @@ export function acordeDeCoro(notas, x0, { clase = {}, tocables = false }) {
       for (let l = base - 50; l >= yy; l -= 10) t += linea(x[v] - 4, l, x[v] + CABEZA + 4, l, 1.3);
       const xp = arriba ? x[v] + CABEZA - 0.6 : x[v] + 0.6;
       t += linea(xp, yy + (arriba ? -1.7 : 1.7), xp, yy + (arriba ? -PLICA : PLICA), 1.2) + signo(x[v], yy, G.blanca);
-      if (n.alteracion && !(v === baja && pa === pb)) conSigno.push([v, yy, n.alteracion]);
+      if (conSuSigno(tono, n) && !(v === baja && pa === pb)) conSigno.push([v, yy, n.alteracion]);
       s += `<g class="${clase[v] ?? ""}" data-voz="${VOCES[v]}">${t}</g>`;
       cabezas[v] = { x: x[v], y: yy };
       if (tocables) toques += toque(v, x[v], yy);
@@ -59,13 +69,13 @@ export function acordeDeCoro(notas, x0, { clase = {}, tocables = false }) {
 // `ancho`, `debajo` y `encima` dejan sitio y dibujo para la tesitura.
 export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", ancho = ANCHO, debajo = "", encima = "", titulo = "Acorde a cuatro voces", tocables = false } = {}) {
   const color = Object.fromEntries(marcar.map((v) => [v, typeof clase === "string" ? clase : clase[v]]));
-  const { s, toques, cabezas } = acordeDeCoro(acorde.notas, X, { clase: color, tocables });
+  const { s, toques, cabezas } = acordeDeCoro(acorde.notas, X, { tono: acorde.triada, clase: color, tocables });
   let hasta = -99, rotulos = "";
   for (const v of [...nombres].sort((p, q) => cabezas[p].y - cabezas[q].y || p - q)) {
     hasta = Math.max(cabezas[v].y + 4, hasta + 14);
     rotulos += `<text class="rotulo ${color[v] ?? ""}" x="176" y="${hasta}">${VOCES[v]} ${acorde.notas[v].nombre}</text>`;
   }
-  return `<svg class="partitura" viewBox="0 0 ${ancho} ${ALTO}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${debajo}${marco(168)}${s}${rotulos}${encima}${toques}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 ${ancho} ${ALTO}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${debajo}${marco(168, acorde.triada)}${s}${rotulos}${encima}${toques}</svg>`;
 }
 
 // La tesitura de una voz, nota a nota, con sus tres zonas en color. Junto a la escala, una barra más gruesa cuanto más
@@ -98,7 +108,7 @@ export function dibujarConTesitura(acorde) {
   const barra = v === 1 ? Math.min(48, yy - 14) : Math.max(base + 14, y(v, Math.min(ZONAS[v].extremas[0], n.paso)) + 14);
   s += escala(v, 183, 14.4, barra, v === 1 ? barra - 11 : barra + 20);
   s += `<g class="fuera">${linea(X + CABEZA + 6, yy, FIN, yy, 1.4, 'stroke-dasharray="2 4"')}</g>`;
-  const encima = `<text class="rotulo fuera" text-anchor="end" x="${X - (n.alteracion ? 17 : 8)}" y="${yy + 4}">${n.nombre}</text>`;
+  const encima = `<text class="rotulo fuera" text-anchor="end" x="${X - 8}" y="${yy + 4}">${n.nombre}</text>`;
   const otras = v < 2 ? [2, 3] : [0, 1];
   return dibujar(acorde, { marcar: [v], clase: "fuera", nombres: otras, ancho: FIN + 4, debajo: s, encima, titulo: `Acorde a cuatro voces, con la tesitura ${DE_LA_VOZ[v]}: ${TEXTO_TESITURA[v]}` });
 }
