@@ -2,7 +2,7 @@
 // El marco es siempre el mismo, para que la partitura no baile de una pregunta a otra. Un espacio mide 10.
 import { nombrePaso, TEXTO_TESITURA, VOCES, ZONAS } from "./acordes.js";
 
-const DE_LA_VOZ = ["de la soprano", "del contralto", "del tenor", "del bajo"];
+const DE_LA_VOZ = ["de la soprano", "de la contralto", "del tenor", "del bajo"];
 const ANCHO = 266, ALTO = 304;
 export const SOL = 105, FA = 245;        // SOL y FA: la línea de abajo de cada pentagrama
 const X = 120;
@@ -21,7 +21,8 @@ export function marco(fin) {
   return s + signo(29, SOL - 10, G.sol) + signo(29, FA - 30, G.fa);
 }
 // El círculo que se pulsa para señalar una voz.
-export const toque = (v, x, yy) => `<circle class="toque" data-tocar="${v}" cx="${x + CABEZA / 2}" cy="${yy}" r="13" role="button" tabindex="0" aria-pressed="false" aria-label="${VOCES[v][0].toUpperCase() + VOCES[v].slice(1)}"/>`;
+// `cual`: el número que se da al pulsarlo, si no basta con la voz. `donde`: en qué acorde está.
+export const toque = (v, x, yy, cual = v, donde = "") => `<circle class="toque" data-tocar="${cual}" cx="${x + CABEZA / 2}" cy="${yy}" r="13" role="button" tabindex="0" aria-pressed="false" aria-label="${VOCES[v][0].toUpperCase() + VOCES[v].slice(1)}${donde}"/>`;
 
 // Un acorde, dos voces en cada pentagrama. `clase`: el color de cada voz que lo lleve. Devuelve también dónde está cada cabeza.
 export function acordeDeCoro(notas, x0, { clase = {}, tocables = false }) {
@@ -93,7 +94,7 @@ export function dibujarConTesitura(acorde) {
   const v = acorde.voces[0], n = acorde.notas[v], base = v < 2 ? SOL : FA, yy = y(v, n.paso), FIN = 376;
   let s = "";
   for (let i = 0; i < 5; i++) s += linea(168, base - i * 10, FIN, base - i * 10, 1);
-  // El contralto lleva la barra encima, porque debajo están los nombres del tenor y el bajo.
+  // La contralto lleva la barra encima, porque debajo están los nombres del tenor y el bajo.
   const barra = v === 1 ? Math.min(48, yy - 14) : Math.max(base + 14, y(v, Math.min(ZONAS[v].extremas[0], n.paso)) + 14);
   s += escala(v, 183, 14.4, barra, v === 1 ? barra - 11 : barra + 20);
   s += `<g class="fuera">${linea(X + CABEZA + 6, yy, FIN, yy, 1.4, 'stroke-dasharray="2 4"')}</g>`;

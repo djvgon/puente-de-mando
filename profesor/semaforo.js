@@ -5,10 +5,10 @@ import { TEMAS } from "../reglas/fichas.js";
 import { crearMemoria, luzDe, MINIMAS, paraRepasar } from "../reglas/repaso.js";
 import { coma, h } from "./piezas.js";
 
-const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", seguidas: "Seguidas", directas: "Directas" };
+const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", comunes: "Notas comunes", cercanas: "Cercanas", contrario: "Contrario", tendenciales: "Tendenciales", seguidas: "Seguidas", directas: "Directas" };
 // Todo el curso, tenga ya cuestionarios o no: [concepto, cabecera, nombre entero]. Sin concepto, está en preparación.
 const BLOQUES = [["Lenguaje musical", ["1", "2", "3"].map((n) => [null, n, `Tema ${n}`])],
-  ["Reglas de escritura", [...TODOS.map((t) => [t, CORTOS[t], REGLAS[t].titulo]), [null, "XS", "XS, al enlazar: lo que sí"], [null, "M", "M, la melodía"]]],
+  ["Reglas de escritura", [...TODOS.map((t) => [t, CORTOS[t], REGLAS[t].titulo]), [null, "M", "M, la melodía"]]],
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, l.slice(2), `Tema ${l.slice(2)}: ${nombre}`])]];
 const CONCEPTOS = BLOQUES.flatMap(([, c]) => c).filter(([id]) => id);
 

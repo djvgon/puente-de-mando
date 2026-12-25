@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { CONCEPTOS, conceptoDe, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
+import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
 import { crearMemoria, DESCANSO, dominio, luzDe } from "../repaso.js";
@@ -156,7 +157,7 @@ test("cada enlace rompe una regla como mucho, y es la que dice; las excepciones 
       assert.equal(reconstruirEnlace(e.id).tipo, caso.tipo, e.id);
       assert.equal(e.admitida?.codigo ?? null, caso.tipo === "correcto" ? caso.excepcion ?? null : e.admitida?.codigo ?? null);
       if (caso.excepcion === "XNe1") assert.ok(mismo(e), e.id);
-      for (const dice of [explicarEnlace(e), descartarEnlace({ ...e, admitida: null }, "quinta_directa")]) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 130, dice);
+      for (const dice of [explicarEnlace(e), descartarEnlace({ ...e, admitida: null }, "quinta_directa")]) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 140, dice);
     }
     assert.ok(hay >= 5, `${textura} ${JSON.stringify(caso)}: ${hay}`);
   }
@@ -177,6 +178,51 @@ test("en las prácticas de enlaces, uno de cada tres está bien y ninguno se rep
   }
   assert.ok(correctos / total > 0.28 && correctos / total < 0.4, String(correctos / total));
   assert.ok(conExcepcion / correctos > 0.35 && conExcepcion / correctos < 0.6, String(conExcepcion / correctos));
+});
+
+// Las XS, contadas de otra manera: en semitonos y sobre la escala, sin mirar lo que dice el generador.
+function contarXS({ tono, acordes: [a, b] }) {
+  const f = [], pc = (n) => n.midi % 12, mueve = (v) => b[v].midi - a[v].midi, raiz = tono.grados[0].clase, sensible = (raiz + 11) % 12, septima = (raiz + 5) % 12, quinta = (raiz + 7) % 12;
+  const dominante = (x) => { const c = x.map(pc); return c.includes(sensible) && c.includes(quinta) && c.every((y) => [sensible, quinta, septima, (raiz + 2) % 12].includes(y)); };
+  if ([0, 1, 2].some((v) => mueve(v) && b.some((n) => pc(n) === pc(a[v])))) f.push("comun_perdida");
+  if ([0, 1, 2].some((v) => Math.abs(b[v].paso - a[v].paso) >= 3)) f.push("salto");
+  if (mueve(0) * mueve(3) > 0) f.push("bajo_directo");
+  if (dominante(a)) for (let v = 0; v < 4; v++) if (mueve(v) && (pc(a[v]) === sensible ? mueve(v) !== 1 : pc(a[v]) === septima && ![-1, -2].includes(mueve(v)))) f.push("sin_resolver");
+  if (dominante(b)) {
+    for (const t of [sensible, septima]) if (b.filter((n) => pc(n) === t).length > 1) f.push("duplicada");
+    for (let v = 0; v < 4; v++) if ([sensible, septima].includes(pc(b[v])) && Math.abs(mueve(v)) > 2) f.push("sin_preparar");
+  }
+  return f;
+}
+test("cada enlace de las XS incumple una regla como mucho, y es la que dice; y no hay quintas ni octavas que mirar", () => {
+  const azar = azarFijo(5), casos = [...Object.keys(TIPOS_XS).slice(1).map((tipo) => ({ tipo })), ...Object.keys(REGLAS_XS).map((foco) => ({ tipo: "correcto", foco }))];
+  for (const textura of Object.keys(TEXTURAS)) for (const caso of casos) {
+    const distintos = new Set();
+    for (let i = 0; i < 80; i++) {
+      const e = generarEnlaceXS({ ...caso, textura, azar }), otra = reconstruirEnlaceXS(e.id);
+      distintos.add(e.id);
+      assert.deepEqual(contarXS(e), caso.tipo === "correcto" ? [] : [caso.tipo], e.id);
+      assert.deepEqual([otra.tipo, otra.voces], [e.tipo, e.voces], e.id);
+      assert.equal(sospechas(e), 0, `${e.id}: nada de lo que miran las XN`);
+      if (e.debia && e.tipo !== "sin_resolver") {                 // lo que se propone en su lugar mejora de verdad
+        const { v, nota: n } = e.debia, de = e.acordes[0][v], va = e.acordes[1][v];
+        assert.ok(e.tipo === "bajo_directo" ? (n.midi - de.midi) * (va.midi - de.midi) < 0 && (n.midi - va.midi) % 12 === 0 : Math.abs(n.midi - de.midi) < Math.abs(va.midi - de.midi), e.id);
+      }
+      const dichos = [explicarEnlaceXS(e), ...(e.tipo === "correcto" ? Object.keys(TIPOS_XS).slice(1).map((t) => descartarEnlaceXS(enfocar(e, t), t)) : [])];
+      for (const dice of dichos) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 130, dice);
+    }
+    assert.ok(distintos.size >= 14, `${textura} ${JSON.stringify(caso)}: ${distintos.size}`);
+  }
+});
+test("en las prácticas de las XS no se repite ningún enlace, y en la mezclada salen las cuatro reglas", () => {
+  for (const conceptos of [...Object.keys(REGLAS_XS).map((c) => [c]), Object.keys(REGLAS_XS)]) for (let i = 1; i <= 10; i++) {
+    const p = crearPractica({ conceptos, total: conceptos.length > 1 ? 20 : 15, azar: azarFijo(i * 13), ahora: () => HOY });
+    while (!p.terminada) p.responder(p.siguiente().tipo);
+    assert.equal(new Set(p.respuestas.map((r) => r.id)).size, p.total);
+    assert.deepEqual([...new Set(p.respuestas.map((r) => conceptoDe(r.tipo)))].filter((c) => c !== "correcto").sort(), [...conceptos].sort());
+  }
+  const mal = { tipo: "correcto", marcada: "correcto", senaladas: false, cuando: HOY };          // estaba bien, pero no encontró las tendenciales
+  assert.equal(crearMemoria([mal]).toca("tendenciales", HOY), true); assert.equal(dominio(Array(5).fill(mal), "tendenciales").nota, 0);
 });
 
 test("señalar mal las voces es un fallo de esa regla, y no de otra", () => {
@@ -285,9 +331,31 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       assert.match(await p.locator(".combate").textContent(), /quedan 18 vidas/);
       await vuelta(20, (i) => ERRORES[i % 6]);
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/);
-      await p.click("#vencido"); assert.equal(await p.locator("details.grupo").count(), 2);
-      assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XN"); assert.equal(await p.locator('a[href="#mezcla-coro"]').isVisible(), true);
+      await p.click("#vencido"); assert.equal(await p.locator("details.grupo").count(), 3);
+      assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XS"); assert.equal(await p.locator('a[href="#mezcla-xs"]').isVisible(), true); assert.equal(await p.locator('a[href="#mezcla-coro"]').isVisible(), false);
       assert.equal(await p.locator('a[href="#cruce"]').isVisible(), false); await p.locator("summary").first().click(); assert.equal(await p.locator('a[href="#cruce"]').isVisible(), true); await cabe();
+      // Las tendenciales: primero se pulsan en el acorde y luego se dice qué pasa. Un toque de más las da por no encontradas.
+      await p.click('a[href="#tendenciales"]'); await p.click('[data-empezar="tendenciales"]');
+      for (let i = 0; i < 15; i++) {
+        if (await p.locator("[data-respuesta]").count()) { await p.click('[data-respuesta="correcto"]'); await p.click("[data-seguir]"); continue; }       // un repaso sin dominante
+        assert.equal(await p.locator(".toque").count(), 8); await cabe();
+        if (i % 2) {              // las busca como lo haría un estudiante: por la altura de las notas y el nombre de la tonalidad
+          const notas = await p.locator(".toque").evaluateAll((l) => l.map((c) => { const y = Number(c.getAttribute("cy")); return Math.round(y < 172 ? 23 + (105 - y) / 5 : 11 + (245 - y) / 5) % 7; }));
+          const tonica = { Do: 0, Re: 1, Mi: 2, Fa: 3, Sol: 4, La: 5, Si: 6 }[(await p.locator(".papel .tonalidad").textContent()).match(/^[A-Z][a-z]+/)[0]], grado = (n) => (n - tonica + 7) % 7 + 1;
+          const cual = [0, 4].find((de) => { const g = notas.slice(de, de + 4).map(grado); return g.includes(5) && g.includes(7) && g.every((x) => [5, 7, 2, 4].includes(x)); });
+          const suyas = [0, 1, 2, 3].map((v) => cual + v).filter((n) => [7, 4].includes(grado(notas[n])));
+          for (const n of suyas) await p.locator(`.toque[data-tocar="${n}"]`).focus().then(() => p.keyboard.press("Enter"));
+          await p.click("[data-comprobar]");
+          assert.equal(await p.locator(".papel .fuera[data-voz]").count(), suyas.length, "se quedan señaladas mientras se contesta");
+          await p.click('[data-respuesta="sin_resolver"]'); assert.equal(await p.locator(".senalar").count(), 0, "ya las ha señalado"); await cabe();
+          await p.click("[data-seguir]"); continue;
+        }
+        for (const n of [0, 4]) await p.locator(`.toque[data-tocar="${n}"]`).focus().then(() => p.keyboard.press("Enter"));     // nunca son las dos sopranos
+        await p.click("[data-comprobar]");
+        assert.equal(await p.locator(".globo h3").textContent(), "Las notas tendenciales eran otras."); await cabe();
+        await p.click("[data-seguir]");
+      }
+      assert.match(await p.locator("#pagina h2").textContent(), /^\d+ aciertos de 15/); await p.click("[data-inicio]");
       await p.click("#ver"); await p.getByText("Tú, en este ejemplo").waitFor(); await cabe();
       assert.equal(await p.locator("#profesor tbody tr").count(), 19);
       await p.selectOption("#profesor select", "A4"); assert.equal(await p.locator("#profesor tbody tr").count(), 8);

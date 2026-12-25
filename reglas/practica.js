@@ -1,6 +1,7 @@
 // Qué acorde sale después. Lo que toca repasar sale más, y lo que se falla, hasta acertarlo tres veces seguidas.
 import { banco, ERRORES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, familiaDe } from "./catalogo.js";
+import { generarEnlaceXS } from "./enlaces-xs.js";
 import { EXCEPCIONES, generarEnlace, TEXTURAS } from "./enlaces.js";
 import { acertada, crearMemoria } from "./repaso.js";
 
@@ -39,6 +40,7 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     const triada = alguno([...new Set(deVoces.map((a) => a.triada))], azar);
     return alguno(deVoces.filter((a) => a.triada === triada), azar);
   }
+  const enlaceXSDe = (tipo) => generarEnlaceXS({ tipo, foco: tipo === "correcto" ? alguno(conceptos.filter((c) => CONCEPTOS[c].familia === "XS"), azar) : null, textura, vistos, azar });
   function enlaceDe(tipo) {
     const pedido = { tipo, textura: textura ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
     const posibles = conceptos.flatMap((c) => EXCEPCIONES[c] ?? []);
@@ -57,11 +59,11 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
       veces[tipo] = (veces[tipo] ?? 0) + 1;
       anterior = tipo;
       const familia = familiaDe(tipo === "correcto" ? alguno(conceptos, azar) : tipo);
-      actual = familia === "XN" ? enlaceDe(tipo) : acordeDe(tipo);
+      actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe }[familia](tipo);
       vistos.add(actual.id);
       return actual;
     },
-    // `senaladas`: si las voces que ha pulsado son las que fallan. Donde no se pide señalar, no cuenta.
+    // `senaladas`: si ha pulsado lo que había que pulsar. Donde no se pide señalar, no cuenta.
     responder(marcada, senaladas = true) {
       const r = { id: actual.id, tipo: actual.tipo, marcada, senaladas, cuando: ahora() };
       r.bien = acertada(r);

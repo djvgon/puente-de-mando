@@ -11,9 +11,11 @@ insert into privado.formatos (aplicacion, tipo, version, esquema) values
 ('reglas', 'foto', 1, $${
   "type": "object", "additionalProperties": false, "required": ["acorde", "tipo", "marcada"],
   "properties": {
-    "acorde":  { "type": "string", "pattern": "^(Y|XN·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}$" },
-    "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa"] },
-    "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa"] },
+    "acorde":  { "type": "string", "pattern": "^(Y|X[NS]·(piano|coro))·[A-Za-z]{3,5}(·[0-9]{2}(-[0-9]{2}){3}){1,2}$" },
+    "tipo":    { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
+                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada", "sin_preparar"] },
+    "marcada": { "enum": ["correcto", "incompleto", "alienigena", "tesitura", "distancia", "cruce", "unisono", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa",
+                           "comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada", "sin_preparar"] },
     "senaladas": { "type": "boolean" } } }$$),
 ('reglas', 'pasada', 1, $${
   "type": "object", "additionalProperties": false, "required": ["aciertos", "total"],
@@ -22,13 +24,17 @@ insert into privado.formatos (aplicacion, tipo, version, esquema) values
 on conflict do nothing;
 
 -- Qué regla se practica en cada respuesta. Quintas y octavas van juntas, como en su candado (reglas/catalogo.js).
--- Ver un error donde no lo hay cuenta como fallo de la regla que se ha marcado.
+-- Ver un error donde no lo hay cuenta como fallo de la regla que se ha marcado. En un enlace correcto solo se señalan las
+-- notas tendenciales: si se señalan mal, es un fallo de esa regla.
 create or replace function privado.concepto_de(p_datos jsonb) returns text
 language sql immutable set search_path = ''
 as $$
   select case x when 'quintas_seguidas' then 'seguidas' when 'octavas_seguidas' then 'seguidas'
-                when 'quinta_directa' then 'directas' when 'octava_directa' then 'directas' else x end
-  from (select case when p_datos ->> 'tipo' = 'correcto' then p_datos ->> 'marcada' else p_datos ->> 'tipo' end) c(x)
+                when 'quinta_directa' then 'directas' when 'octava_directa' then 'directas'
+                when 'comun_perdida' then 'comunes' when 'salto' then 'cercanas' when 'bajo_directo' then 'contrario'
+                when 'sin_resolver' then 'tendenciales' when 'duplicada' then 'tendenciales' when 'sin_preparar' then 'tendenciales' else x end
+  from (select case when p_datos ->> 'tipo' = 'correcto' and p_datos ->> 'marcada' = 'correcto' and p_datos ->> 'senaladas' = 'false' then 'tendenciales'
+                    when p_datos ->> 'tipo' = 'correcto' then p_datos ->> 'marcada' else p_datos ->> 'tipo' end) c(x)
 $$;
 revoke all on function privado.concepto_de(jsonb) from public, anon;
 grant execute on function privado.concepto_de(jsonb) to authenticated;
@@ -74,7 +80,7 @@ as $$
     select codigo, privado.concepto_de(datos) as concepto,
            aciertos::numeric / total as parte, ocurrido_en, id
     from public.registros
-    where aplicacion = 'reglas' and tipo = 'foto' and not (datos ->> 'tipo' = 'correcto' and datos ->> 'marcada' = 'correcto')
+    where aplicacion = 'reglas' and tipo = 'foto' and privado.concepto_de(datos) <> 'correcto'
     union all
     select r.codigo, p.lecciones[1], r.aciertos::numeric / r.total, r.ocurrido_en, r.id
     from public.registros r join public.pasadas p on p.id = r.pasada_id

@@ -35,8 +35,9 @@ export const REGLAS_XN = {
 // Lo que parece un error y se admite, con los códigos de la pauta.
 export const EXCEPCIONES = { seguidas: ["XN1e"], directas: ["XN2e", "XN3e", "XNe1"] };
 
-const semitonos = (a, b) => Math.abs(b.midi - a.midi), pasos = (a, b) => Math.abs(b.paso - a.paso);
-const conjunto = (a, b) => pasos(a, b) === 1 && semitonos(a, b) <= 2;
+const semitonos = (a, b) => Math.abs(b.midi - a.midi);
+export const pasos = (a, b) => Math.abs(b.paso - a.paso);
+export const conjunto = (a, b) => pasos(a, b) === 1 && semitonos(a, b) <= 2;
 // El intervalo entre dos voces, sin contar octavas de más: una duodécima es una quinta.
 function intervalo(a, b) {
   const s = semitonos(a, b) % 12, p = pasos(a, b) % 7;
@@ -71,18 +72,20 @@ export function analizar(a, b, { mismoAcorde = false, sensible = null } = {}) {
 
 // ---------- Escribir enlaces ----------
 // Los acordes que se enlazan bien entre sí, por grados. El VII, siempre en primera inversión.
-const SIGUE = { M: { 1: [2, 3, 4, 5, 6, 7], 2: [5, 7], 3: [4, 6], 4: [1, 2, 5, 7], 5: [1, 6], 6: [2, 3, 4, 5], 7: [1] }, m: { 1: [4, 5, 6, 7], 4: [1, 5, 7], 5: [1, 6], 6: [4, 5], 7: [1] } };
-const alguno = (lista, azar) => lista[Math.floor(azar() * lista.length)];
+export const SIGUE = { M: { 1: [2, 3, 4, 5, 6, 7], 2: [5, 7], 3: [4, 6], 4: [1, 2, 5, 7], 5: [1, 6], 6: [2, 3, 4, 5], 7: [1] }, m: { 1: [4, 5, 6, 7], 4: [1, 5, 7], 5: [1, 6], 6: [4, 5], 7: [1] } };
+export const alguno = (lista, azar) => lista[Math.floor(azar() * lista.length)];
 
 const hechas = new Map();
-// Todas las maneras de colocar un acorde: completo, sin duplicar la sensible y sin romper ninguna regla Y.
-function posiciones(tono, grado, sexta, textura) {
-  const llave = [tono.id, grado, sexta, textura].join();
+// Todas las maneras de colocar un acorde: completo, sin duplicar la sensible y sin romper ninguna regla Y. `inversion`: qué nota
+// lleva el bajo (0, la fundamental; 1, la tercera…). `septima`: con la séptima, y entonces puede faltar la quinta. `duplicar`: al
+// revés, solo las que duplican la sensible o la séptima.
+export function posiciones(tono, grado, inversion, textura, { septima = false, duplicar = false } = {}) {
+  const llave = [tono.id, grado, Number(inversion), textura, septima, duplicar].join();
   if (hechas.has(llave)) return hechas.get(llave);
   const conSensible = grado === 5 || grado === 7;
-  const tres = [0, 2, 4].map((g) => { const s = (grado - 1 + g) % 7; return (tono.modo === "m" && s === 6 && conSensible ? tono.grados[7] : tono.grados[s]); });
-  const triada = { grados: Array.from({ length: 5 }, (_, i) => (i % 2 ? { clase: -1 } : tres[i / 2])) }, clases = tres.map((x) => x.clase);
-  const sensible = conSensible ? (tono.grados[0].clase + 11) % 12 : null, abajo = clases[sexta ? 1 : 0], lista = [];
+  const suyas = (septima ? [0, 2, 4, 6] : [0, 2, 4]).map((g) => { const s = (grado - 1 + g) % 7; return (tono.modo === "m" && s === 6 && conSensible ? tono.grados[7] : tono.grados[s]); });
+  const triada = { grados: Array.from({ length: 2 * suyas.length - 1 }, (_, i) => (i % 2 ? { clase: -1 } : suyas[i / 2])) }, clases = suyas.map((x) => x.clase);
+  const sensible = conSensible ? (tono.grados[0].clase + 11) % 12 : null, abajo = clases[Number(inversion)], lista = [];
   const entre = (de, a) => Array.from({ length: a - de + 1 }, (_, i) => de + i).filter((m) => clases.includes(m % 12));
   const [ds, dc, dt] = textura === "piano" ? [[64, 81], [59, 77], [55, 74]] : TESITURA;
   for (const b of entre(...(textura === "piano" ? [41, 59] : TESITURA[3]))) if (b % 12 === abajo)
@@ -90,8 +93,9 @@ function posiciones(tono, grado, sexta, textura) {
       for (const c of entre(...dc)) if (c > t && c - t <= 12)
         for (const s of entre(...ds)) if (s > c && s - (textura === "piano" ? t : c) <= 12) {
           const m = [s, c, t, b], g = m.map((x) => clases.indexOf(x % 12)), veces = (n) => g.filter((x) => x === n).length;
-          if (![0, 1, 2].every(veces) || m.filter((x) => x % 12 === sensible).length > 1 || (!sexta && veces(1) > 1)) continue;
-          if (textura === "coro" && (clasificar(triada, m).length || nota(tono, c).paso - nota(tono, t).paso < 0)) continue;
+          if (!(septima ? [0, 1, 3] : [0, 1, 2]).every(veces) || (!inversion && !conSensible && veces(1) > 1)) continue;
+          if (duplicar !== (m.filter((x) => x % 12 === sensible).length > 1 || veces(3) > 1)) continue;
+          if (textura === "coro" && (clasificar(triada, m).some((f) => f.tipo !== "alienigena") || nota(tono, c).paso - nota(tono, t).paso < 0)) continue;
           lista.push(m.map((x) => nota(tono, x)));
         }
   hechas.set(llave, lista);
@@ -99,7 +103,7 @@ function posiciones(tono, grado, sexta, textura) {
 }
 
 // Lo que se pide a cualquier enlace, tenga error o no, para que lo único discutible sea una quinta o una octava.
-function cantable(a, b, { mismoAcorde, sensible, tonica }) {
+export function cantable(a, b, { mismoAcorde, sensible, tonica }) {
   for (let v = 0; v < 4; v++) {
     const s = semitonos(a[v], b[v]), p = pasos(a[v], b[v]);
     if (s > (v === 3 ? 12 : mismoAcorde ? 9 : 7) || (v === 3 && s > 9 && s < 12)) return false;
@@ -155,24 +159,24 @@ export function reconstruirEnlace(id) {
 }
 
 // ---------- Lo que dice el globo: una frase ----------
-const LA_VOZ = ["la soprano", "el contralto", "el tenor", "el bajo"];
+const LA_VOZ = ["la soprano", "la contralto", "el tenor", "el bajo"];
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const juntas = (e, acorde) => { const [i, j] = e.voces; return `${e.acordes[acorde][j].sinOctava}–${e.acordes[acorde][i].sinOctava}`; };
 const pareja = ([i, j]) => `${LA_VOZ[i]} y ${LA_VOZ[j]}`;
 const sentido = (e) => (e.acordes[1][e.voces[0]].midi > e.acordes[0][e.voces[0]].midi ? "suben" : "bajan");
-const llega = (e, que) => `${mayuscula(pareja(e.voces))} ${sentido(e)} a la vez y llegan a una ${que} (${juntas(e, 1)})`;
+const llega = (e, que) => `${mayuscula(pareja(e.voces))} ${sentido(e)} a la vez hasta una ${que} (${juntas(e, 1)})`;
 
 export function explicarEnlace(e) {
   switch (e.tipo) {
     case "quintas_seguidas": return `Entre ${pareja(e.voces)} hay dos quintas: ${juntas(e, 0)} y ${juntas(e, 1)}.`;
     case "octavas_seguidas": return `Entre ${pareja(e.voces)} hay dos octavas: ${juntas(e, 0)} y ${juntas(e, 1)}.`;
     case "quinta_directa": case "octava_directa":
-      return `${llega(e, e.tipo.split("_")[0])}, y ${e.voces[1] === 3 ? `${LA_VOZ[e.voces[0]]} salta` : "las dos saltan"}.`;
+      return `${llega(e, e.tipo.split("_")[0])}. ${e.voces[1] === 3 ? `${mayuscula(LA_VOZ[e.voces[0]])} debía llegar por grado conjunto, no por salto.` : "Una de las dos voces debía llegar por grado conjunto."}`;
   }
   const x = e.admitida, que = x?.llega === "8ª" ? "octava" : "quinta";
   switch (x?.codigo) {
     case "XN1e": return `Hay dos quintas entre ${pareja(x.voces)}, pero la segunda (${juntas(e, 1)}) es disminuida y no está en el bajo: se admite.`;
-    case "XN2e": case "XN3e": return `${llega(e, que)}, pero ${LA_VOZ[x.conjunta]} va por grado conjunto: se admite.`;
+    case "XN2e": case "XN3e": return `${llega(e, que)}, pero la voz ${x.conjunta === x.voces[0] ? "aguda" : "grave"} (${LA_VOZ[x.conjunta]}) va por grado conjunto y se admite.`;
     case "XNe1": return `${llega(e, que)}, pero es el mismo acorde en otra posición: se admite.`;
   }
   return "No hay quintas ni octavas seguidas, ni directas, entre ninguna pareja de voces.";

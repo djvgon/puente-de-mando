@@ -6,8 +6,8 @@ const DIA = 86400000;
 export const DESCANSO = [0, 1, 3, 7, 16, 35];      // días hasta el siguiente repaso, según el nivel
 const SEGUIDAS = [3, 2, 2, 2, 2, 2];               // aciertos seguidos para subir desde cada nivel
 
-// Ver un error donde no lo hay es no dominar la regla que se ha marcado.
-export const reglaDe = ({ tipo, marcada }) => (tipo !== "correcto" ? conceptoDe(tipo) : marcada !== "correcto" ? conceptoDe(marcada) : null);
+// Ver un error donde no lo hay es no dominar la regla que se ha marcado. En un enlace correcto solo se señalan las tendenciales.
+export const reglaDe = ({ tipo, marcada, senaladas = true }) => (tipo !== "correcto" ? conceptoDe(tipo) : marcada !== "correcto" ? conceptoDe(marcada) : senaladas ? null : "tendenciales");
 
 // Acertar es decir qué falla y, donde se pide, señalar además las voces.
 export const acertada = ({ tipo, marcada, senaladas = true }) => tipo === marcada && senaladas;

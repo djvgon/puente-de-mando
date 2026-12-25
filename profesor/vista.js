@@ -190,7 +190,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     if (Array.isArray(d.notas)) return h("ol.notas", {}, d.notas.map((n) => escrita(n.bien,
       [[n.romano, n.romano2].filter(Boolean).join(" = "), n.cifra && cifra(n.cifra), [n.funcion, n.funcion2].filter(Boolean).join(" = "), n.tonalidad].filter(Boolean), n.falla)));
     if (Array.isArray(d.momentos)) return h("div", {}, d.voz_dada && h("p", {}, sedaba(d)), h("ol.notas", {}, d.momentos.map((m) => h("li", {}, h("span", {}, m.alta ?? "·"), h("span", {}, m.baja ?? "·")))), d.falla?.length > 0 && h("p.falla", {}, `✗ Falla: ${d.falla.map(nombreFalla).join(", ")}`));
-    if (d.acorde && d.marcada) return h("p", {}, `El ${d.acorde.startsWith("XN") ? "enlace" : "acorde"} ${d.tipo === "correcto" ? "estaba bien" : `tenía este error: ${TITULOS[d.tipo].toLowerCase()}`}`,
+    if (d.acorde && d.marcada) return h("p", {}, `El ${d.acorde.startsWith("X") ? "enlace" : "acorde"} ${d.tipo === "correcto" ? "estaba bien" : `tenía este error: ${TITULOS[d.tipo].toLowerCase()}`}`,
       d.senaladas === false && ". Acertó el error, pero no señaló bien las voces",
       d.marcada !== d.tipo && [". Contestó: ", TITULOS[d.marcada].toLowerCase()], ".");
     return h("code", {}, JSON.stringify(d));

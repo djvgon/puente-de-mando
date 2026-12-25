@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 import { ERRORES } from "../acordes.js";
-import { crearMemoria, dominio, paraRepasar } from "../repaso.js";
+import { crearMemoria, dominio, paraRepasar, reglaDe } from "../repaso.js";
 
 const { ENTRADA, DATOS, CLAVE, PG, BUZON, NAVEGADOR = "chromium" } = process.env;
 let playwright;
@@ -109,6 +109,34 @@ test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
+test("las XS también: la mezclada, y las notas tendenciales sin encontrar", async () => {
+  const correo = "clase.ines@example.com", p = await abrir({ donde: "reglas/#mezcla-xs" });
+  await entrar(p, correo);
+  await p.click('[data-empezar="mezcla-xs"]');
+  const tipos = ["comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada", "sin_preparar"];
+  for (let i = 0; i < 20; i++) {
+    await p.click(`[data-respuesta="${tipos[i % 6]}"]`);
+    if (await p.locator(".senalar").count()) { for (const v of [0, 1]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+    await p.click("[data-seguir]");
+  }
+  await p.locator(".final").waitFor(); await alDia(p);
+  await p.evaluate(() => { location.hash = "tendenciales"; }); await p.click('[data-empezar="tendenciales"]');
+  for (let i = 0; i < 15; i++) {
+    if (await p.locator("[data-respuesta]").count()) await p.click('[data-respuesta="correcto"]');
+    else { for (const n of [0, 4]) await p.locator(`.toque[data-tocar="${n}"]`).focus().then(() => p.keyboard.press("Enter")); await p.click("[data-comprobar]"); }
+    await p.click("[data-seguir]");
+  }
+  await p.locator(".final").waitFor(); await alDia(p);
+  assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
+  const fotos = fotosDe(correo), perdidas = fotos.filter((f) => f.datos.senaladas === false && f.datos.tipo === "correcto");
+  assert.equal(fotos.length, 35); for (const f of fotos) assert.match(f.datos.acorde, /^XS·(piano|coro)·/);
+  assert.ok(perdidas.length && perdidas.every((f) => f.aciertos === 0));
+  // El registro y la página reparten las respuestas entre las reglas de la misma manera.
+  const suyas = json(`select json_agg(json_build_array(datos, privado.concepto_de(datos))) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and tipo = 'foto'`);
+  for (const [datos, regla] of suyas) assert.equal(regla, reglaDe(datos) ?? "correcto");
+  assert.deepEqual(p.fallos, []);
+});
+
 test("sin conexión se sigue practicando, y al volver llega todo", async () => {
   const p = await abrir({ donde: "reglas/#unisono" }), antes = fotosDe(ALBA).length;
   await entrar(p, ALBA);
@@ -143,7 +171,7 @@ test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los
   await p.click('[data-empezar="jefe"]');
   await vuelta(p, 20, () => "correcto");
   await alDia(p);
-  assert.equal(json(`select json_agg(filtro ->> 'practica') from public.pasadas where aplicacion = 'reglas' and cardinality(fragmentos) = 20`)[0], "jefe");
+  assert.equal(json(`select json_agg(filtro ->> 'practica') from public.pasadas where aplicacion = 'reglas' and codigo = '${codigoDe(BRUNO)}' and cardinality(fragmentos) = 20`)[0], "jefe");
 });
 
 test("los candados de Sintaxis armónica: la mejor nota de cada ficha de Armonizar, y su mínimo", async () => {

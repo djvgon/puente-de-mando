@@ -3,7 +3,7 @@ import { ponerBarra } from "../../pieza/1.0.0/barra.js";
 import { h } from "../../profesor/piezas.js";
 import { leyenda, semaforo } from "../../profesor/semaforo.js";
 import { CONCEPTOS, TODOS } from "../catalogo.js";
-import { montar } from "../cuestionarios.js";
+import { DE_ENLACE, montar } from "../cuestionarios.js";
 import { MODOS, TEMAS } from "../fichas.js";
 import { crearMemoria, dominio, paraRepasar } from "../repaso.js";
 
@@ -27,7 +27,7 @@ const puente = {
   abrirFicha: () => ({ foto() {}, terminar() {} }),
   pedir: async () => ({ fin: "sin_sesion", datos: null }),          // lo guardado está en el propio navegador
 };
-const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora, senalar: ["distancia", "quintas_seguidas", "octavas_seguidas", "quinta_directa", "octava_directa"] });
+const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("reglas"), barra: $("barra"), promesa: Promise.resolve(puente), ahora, senalar: ["distancia", ...DE_ENLACE] });
 
 // `como`: aciertos de las diez últimas de cada regla.
 const historial = (como, hace) => TODOS.flatMap((c, i) => Array.from({ length: (como[i] ?? null) === null ? 0 : 10 }, (_, k) => { const t = CONCEPTOS[c].tipos[k % CONCEPTOS[c].tipos.length]; return { tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 }; }));
