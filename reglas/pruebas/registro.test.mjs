@@ -74,7 +74,9 @@ test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async (
 
   const otro = await abrir();
   await entrar(otro, ALBA);
-  await otro.locator('a[href="#cruce"]').getByText(`${dice} de 15`).waitFor();
+  await otro.locator('a[href="#cruce"] .candado[src*="amarillo"]').waitFor();
+  await otro.click('a[href="#cruce"]');
+  await otro.getByText(`Tu mejor marca: ${dice} de 15`).waitFor();
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
@@ -100,7 +102,7 @@ test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los
   let p = await abrir();
   await entrar(p, BRUNO);
   await p.locator(".repaso").getByText("Acorde incompleto").waitFor();
-  assert.match(await p.locator('a[href="#incompleto"]').textContent(), /Superada: 15 de 15/);
+  assert.equal(await p.locator('a[href="#incompleto"] .candado[src*="verde"]').count(), 1);
   await p.click('a[href="#cruce"]'); await p.click('[data-empezar="cruce"]');
   assert.match(await p.locator(".aviso").textContent(), /lo que ya has superado/);
   await vuelta(p, 15, () => "correcto");
@@ -173,7 +175,7 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   await p.locator(".semaforo").first().waitFor();
   const fila = p.locator(".semaforo tbody tr", { hasText: "Bruno" });
   assert.match(await fila.textContent(), /6 de 6/);
-  assert.equal(await fila.locator(".luz.verde").count() >= 1, true);
+  assert.equal(await fila.locator(".barra.verde").count() >= 1, true);
   await fila.locator("a").click();
   await p.getByText("Reglas de escritura · Voces cruzadas").first().click();
   await p.getByText(/El acorde (estaba bien|tenía este error)/).first().waitFor();

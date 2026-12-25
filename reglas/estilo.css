@@ -12,11 +12,11 @@ button.principal { background: var(--marca); border-color: var(--marca); color: 
 button.principal:hover { background: #7d0dbd; }
 
 .banda { background: var(--ciruela); color: #fff; padding: .35rem 1rem; }
-.banda div { max-width: 60rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.banda div { max-width: 66rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .banda h1 { font-size: 1.1rem; }
 .banda a { color: inherit; text-decoration: none; }
 .banda button { background: none; color: #fff; border-color: #6d5c7d; }
-main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 
 /* La partitura */
 .partitura { display: block; width: 100%; height: auto; color: var(--tinta); stroke: currentColor; }
@@ -44,22 +44,27 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 
 /* Portada */
 #barra[hidden] { display: none; }
-#barra { max-width: 60rem; margin: .75rem auto 0; padding: 0 1rem; }
-.pestanas { display: flex; gap: .25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--linea); overflow-x: auto; }
+#barra { max-width: 68rem; margin: .75rem auto 0; padding: 0 1rem; }
+.pestanas { display: flex; gap: .25rem; margin-bottom: .9rem; border-bottom: 1px solid var(--linea); overflow-x: auto; }
 .pestanas a { padding: .6rem .8rem; color: var(--suave); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
 .pestanas a[aria-current] { color: var(--marca); font-weight: 600; border-color: var(--marca); }
 .entrada { max-width: 42rem; }
 .entrada p { margin-top: .5rem; color: var(--suave); }
-.practicas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0; }
-.practicas a { display: flex; flex-direction: column; justify-content: space-between; padding: .6rem .8rem .8rem; color: inherit; text-decoration: none; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
-.practicas a:hover { border-color: var(--marca); }
-.practicas a > span { display: flex; align-items: center; gap: .7rem; }
-.practicas .partitura { max-width: 12rem; margin: 0 auto; }
-.practicas strong, .guarida strong { display: block; line-height: 1.2; }
-.practicas small, .repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }
+.nota { margin-top: 1rem; font-size: .9rem; color: var(--suave); max-width: 46rem; }
+.bloques { display: grid; gap: .75rem; align-items: start; }
+.bloque { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .7rem .6rem .5rem; }
+.bloque h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .45rem; padding: 0 .3rem .45rem; font-size: 1rem; line-height: 1.25; }
+.bloque h2 b { padding: .1rem .45rem; border-radius: 6px; background: var(--marca); color: #fff; } .bloque h2 small { font-weight: 400; color: var(--suave); font-size: .85rem; }
+.bloque ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem; }
+.regla { display: flex; align-items: center; gap: .5rem; height: 100%; min-height: 44px; padding: .35rem .3rem; color: inherit; text-decoration: none; border-radius: 8px; } a.regla:hover { background: var(--lila); }
+.regla > span { flex: 1; } .regla strong { display: block; font-size: .93rem; line-height: 1.2; } .regla small { display: block; color: var(--suave); font-size: .8rem; line-height: 1.25; margin-top: .15rem; }
+.regla .candado { width: 1.75rem; height: 2.4rem; } .regla .monstruo { width: 2.6rem; }
+.regla.jefe { background: var(--ciruela); color: #fff; } .regla.jefe small { color: #d8cbe4; } a.regla.jefe:hover { background: #38244a; } .regla.cerrada .monstruo { filter: brightness(.45) saturate(.4); }
+.proximo { background: none; border-style: dashed; } .proximo h2 b { background: #8b8196; } .proximo .regla { color: var(--suave); } .proximo .regla strong { font-weight: 400; } .proximo .candado { opacity: .4; }
 .candado { flex: none; width: 2.3rem; height: 3.1rem; object-fit: contain; }
 .candado.grande { width: 6rem; height: 8rem; }
-.repaso { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.25rem; padding: .9rem 1.1rem; background: #fff4d6; border-radius: 10px; }
+.repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }
+.repaso { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-bottom: .75rem; padding: .6rem 1rem; background: #fff4d6; border-radius: 10px; }
 .repaso p { flex: 1 1 14rem; }
 .guarida { display: flex; align-items: center; gap: 1rem 1.25rem; padding: 1rem 1.25rem; color: #fff; background: var(--ciruela); border-radius: 10px; text-decoration: none; }
 .guarida strong { font-size: 1.2rem; } .guarida small, .guarida .marca { color: #d8cbe4; } .guarida .superada { color: #8fe0ad; }
@@ -70,11 +75,9 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .volver { margin-bottom: .8rem; } .volver a { color: var(--marca); }
 .presentacion { display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.25rem; }
 .presentacion:not(.guarida) { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
-.presentacion .candado { width: 4.2rem; height: 5.8rem; } .presentacion .monstruo { width: 11rem; }
+.presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion .monstruo { width: 11rem; }
 .presentacion > div { display: grid; gap: .7rem; justify-items: start; max-width: 34rem; } .marca { color: var(--suave); }
 a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
-.mi-semaforo { margin-top: 1.75rem; } .mi-semaforo ul { list-style: none; padding: 0; margin-top: .75rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem 1.25rem; }
-.mi-semaforo li { display: flex; align-items: center; gap: .7rem; } .mi-semaforo strong, .mi-semaforo small { display: block; line-height: 1.25; } .mi-semaforo small { color: var(--suave); font-size: .875rem; }
 .fichas { width: 100%; margin-top: 1.25rem; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
 .fichas :is(th, td) { padding: .35rem .5rem; border-bottom: 1px solid var(--linea); text-align: center; } .fichas th:first-child { text-align: left; font-weight: 400; } .fichas thead th { font-size: .9rem; color: var(--suave); }
 .fichas a { display: inline-flex; flex-direction: column; align-items: center; min-width: 44px; padding: .2rem; color: inherit; text-decoration: none; border-radius: 8px; } .fichas a:hover { background: var(--lila); } .fichas small { line-height: 1.2; }
@@ -110,9 +113,9 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .platillo .luz { fill: #ffe45c; }
 .platillo .rayo { opacity: .35; }
 
-@media (max-width: 43.99rem) { .practicas .candado { width: 1.8rem; height: 2.5rem; } .practicas a { padding: .5rem .6rem .7rem; } .practicas a > span { gap: .45rem; } .practicas strong { font-size: .95rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas :is(th, td) { padding: .3rem .1rem; } .fichas th:first-child { padding-left: .5rem; width: 34%; line-height: 1.2; font-size: .93rem; } .fichas thead th { font-size: .8rem; } .fichas .candado { width: 1.9rem; height: 2.6rem; } .pestanas a { flex: 1; padding-inline: .3rem; font-size: .93rem; line-height: 1.2; text-align: center; white-space: normal; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (max-width: 43.99rem) { .bloque li:has(.jefe) { grid-column: 1 / -1; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas :is(th, td) { padding: .3rem .1rem; } .fichas th:first-child { padding-left: .5rem; width: 34%; line-height: 1.2; font-size: .93rem; } .fichas thead th { font-size: .8rem; } .fichas .candado { width: 1.9rem; height: 2.6rem; } .pestanas a { flex: 1; padding-inline: .3rem; font-size: .93rem; line-height: 1.2; text-align: center; white-space: normal; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
-  .practicas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bloques { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bloque ul { grid-template-columns: 1fr; }
   .pregunta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .pregunta > .cabeza { grid-column: 1 / -1; }
   .papel .partitura { max-width: 23rem; }

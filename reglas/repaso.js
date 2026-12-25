@@ -31,10 +31,12 @@ export function crearMemoria(respuestas = []) {
   return memoria;
 }
 
-// El semáforo: qué parte se acierta de las diez últimas respuestas de cada regla. Lo ven el estudiante, solo el suyo,
+// Los puntos: tantos como respuestas, llenos los aciertos.
+export const barra = (u, luz) => `<span class="barra ${luz}" aria-hidden="true">${Array.from({ length: ULTIMAS }, (_, i) => `<i class="${i < u.aciertos ? "si" : ""}"></i>`).join("")}</span>`;
+
+// Cómo se lleva cada regla: qué parte se acierta de las diez últimas respuestas de cada regla. Lo ven el estudiante, solo el suyo,
 // y el profesor, el de todos; el registro cuenta igual (semaforo_de_reglas).
-const ULTIMAS = 10, MINIMAS = 5;       // con menos de cinco respuestas no se puede decir nada
-export const SIGNOS = { verde: "✓", ambar: "~", rojo: "✗", gris: "·" };
+export const ULTIMAS = 10, MINIMAS = 5;       // con menos de cinco respuestas no se puede decir nada
 export function luzDe(regla) {
   if (!regla || regla.de < MINIMAS) return "gris";
   const parte = regla.aciertos / regla.de;

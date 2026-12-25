@@ -155,14 +155,15 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       };
       await p.click('[data-empezar="unisono"]'); await vuelta(15, () => "unisono");
       await p.click("[data-inicio]");
-      assert.match(await p.locator('a[href="#unisono"]').textContent(), /Tu mejor marca: \d+ de 15/);
-      assert.match(await p.locator('a[href="#jefe"]').textContent(), /Llevas 0 de 6/);
+      assert.doesNotMatch(await p.locator('a[href="#unisono"]').textContent(), /Sin hacer/);
+      assert.equal(await p.locator(".bloque").count(), 4); assert.equal(await p.locator(".proximo a").count(), 0); await cabe();
+      assert.match(await p.locator('a[href="#jefe"]').textContent(), /llevas 0/);
       await p.click('a[href="#jefe"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor();
       assert.equal(await p.locator("[data-empezar]").count(), 0);
       await p.click('a[href="#inicio"] >> nth=-1');
 
       await p.click("#mitad");
-      assert.deepEqual(await p.locator(".mi-semaforo .luz").evaluateAll((l) => l.map((x) => x.className.split(" ")[1])), ["verde", "verde", "rojo", "ambar", "gris", "gris"]);
+      assert.deepEqual(await p.locator(".regla .barra").evaluateAll((l) => l.map((x) => x.className.split(" ")[1])), ["verde", "verde", "rojo", "ambar", "gris", "gris"]);
       assert.match(await p.locator(".repaso").textContent(), /Acorde incompleto y nota alienígena/);
       await p.click('[data-empezar="repaso"]'); await vuelta(10, () => "incompleto"); await p.click("[data-inicio]");
 

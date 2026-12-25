@@ -5,7 +5,7 @@ import { monstruo } from "./monstruo.js";
 import { dibujar, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
-import { crearMemoria, luzDe, SIGNOS, ultimas } from "./repaso.js";
+import { barra as puntos, crearMemoria, luzDe, ultimas } from "./repaso.js";
 import { tocar } from "./sonido.js";
 
 const PREGUNTAS = 15, PREGUNTAS_JEFE = 20, PREGUNTAS_REPASO = 10, MEZCLAR = 3;   // MEZCLAR: repasos dentro de cada práctica
@@ -16,14 +16,19 @@ const TODAS_LAS_VOCES = [0, 1, 2, 3];
 const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 const DIBUJOS = new URL("dibujos/", import.meta.url).href;
 const PESTANAS = { lenguaje: "Lenguaje musical", inicio: "Reglas de escritura", sintaxis: "Sintaxis armónica" };
-const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todavía se te resiste", gris: "Aún hay pocas respuestas" };
+const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todavía se te resiste" };
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const enLista = (cosas) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
 
 const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, tipos: [t], total: PREGUNTAS, aviso: TIPOS[t].aviso }]));
 PRACTICAS.jefe = { titulo: "El monstruo de las cuatro voces", tipos: ERRORES, total: PREGUNTAS_JEFE, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
 
-// Un ejemplo fijo de cada error para la portada.
+// Lo que falta por construir, para que se vea entero. Los nombres salen de la Pauta de corrección de Diego.
+const PROXIMOS = [["XS", "Al enlazar, lo que sí", ["Notas comunes", "Movimiento mínimo de las voces", "Movimiento contrario del bajo", "Notas tendenciales"]],
+  ["XN", "Al enlazar, lo que no", ["Quintas y octavas seguidas", "Quintas y octavas directas", "Seguidas y directas, mezcladas"]],
+  ["M", "La melodía", ["Dirección y punto culminante", "Sexto y séptimo grado en menor", "Saltos", "Extremos melódicos"]]];
+
+// Un ejemplo fijo de cada error, para su primera pantalla.
 const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "DoM·72-64-67-48", unisono: "Lam·76-72-72-57" };
 function reconstruir(id) {
   const [nombre, alturas] = id.split("·"), triada = TRIADAS.find((t) => t.id === nombre), midi = alturas.split("-").map(Number);
@@ -91,18 +96,23 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   };
   const pestanas = (cual) => `<nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS).map(([id, t]) => `<a href="#${id}"${id === cual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
+  // Todo de un golpe de vista: los cuatro bloques de la pauta, un candado por regla y, debajo de su nombre, cómo se lleva.
   function portada() {
     const hoy = tocanHoy(), n = abiertos().length;
+    const casilla = (t) => {
+      const u = ultimas(datos.respuestas, t), luz = luzDe(u), dice = luz === "gris" ? marca(t) : LUCES[luz];
+      return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${TIPOS[t].titulo}</strong>
+        ${puntos(u, luz)}<small>${dice}</small></span></a></li>`;
+    };
+    const jefe = `<li><a class="regla jefe ${n < 6 ? "cerrada" : ""}" href="#jefe">${monstruo(superada("jefe") ? "vencido" : "")}<span><strong>${PRACTICAS.jefe.titulo}</strong>
+      <small>${n < 6 ? `Abre los seis candados: llevas ${n}` : superada("jefe") || datos.marcas.jefe ? marca("jefe") : "Te espera"}</small></span></a></li>`;
     pagina.innerHTML = `${pestanas("inicio")}
-      <div class="entrada"><h2>¿Está bien escrito este acorde?</h2>
-      <p>Verás un acorde para coro mixto. Di si está bien o qué regla rompe: nunca hay más de un error. Cada candado se abre con un 9.</p></div>
       ${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => TIPOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} acordes.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
-      <div class="practicas">${ERRORES.map((t) => { const a = reconstruir(EJEMPLOS[t]); return `
-        <a href="#${t}">${dibujar(a, { marcar: a.voces, titulo: "Ejemplo: " + TIPOS[t].titulo.toLowerCase() })}<span>${candado(t)}<span><strong>${TIPOS[t].titulo}</strong><small>${marca(t)}</small></span></span></a>`; }).join("")}</div>
-      <a class="guarida ${n < 6 ? "cerrada" : ""}" href="#jefe">${monstruo(superada("jefe") ? "vencido" : "")}<span><strong>${PRACTICAS.jefe.titulo}</strong>
-        <small>${n < 6 ? `Abre los seis candados para enfrentarte a él. Llevas ${n} de 6.` : superada("jefe") ? marca("jefe") : `Los seis candados están abiertos. Te espera.${datos.marcas.jefe ? ` ${marca("jefe")}.` : ""}`}</small></span></a>
-      <section class="mi-semaforo"><h3>Cómo llevas cada regla</h3>
-      <ul>${ERRORES.map((t) => { const u = ultimas(datos.respuestas, t), luz = luzDe(u); return `<li><span class="luz ${luz}" aria-hidden="true">${SIGNOS[luz]}</span><span><strong>${TIPOS[t].titulo}</strong><small>${LUCES[luz]}${u.de ? `: ${u.aciertos} de ${u.de}` : ""}</small></span></li>`; }).join("")}</ul></section>`;
+      <div class="bloques">
+        <section class="bloque y"><h2><b>Y</b> El acorde</h2><ul>${ERRORES.map(casilla).join("")}${jefe}</ul></section>
+        ${PROXIMOS.map(([codigo, titulo, reglas_]) => `<section class="bloque proximo"><h2><b>${codigo}</b> ${titulo} <small>En preparación</small></h2><ul>${reglas_.map((r) => `<li><span class="regla">${imagen("gris")}<strong>${r}</strong></span></li>`).join("")}</ul></section>`).join("")}
+      </div>
+      <p class="nota">Cada candado se abre con un 9. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
   }
   function lenguaje() {
     pagina.innerHTML = `${pestanas("lenguaje")}<div class="entrada"><h2>${PESTANAS.lenguaje}</h2><p>Todavía no hay cuestionarios en esta pestaña.</p></div>`;
@@ -116,7 +126,7 @@ export function montar({ pagina, reglas, barra, promesa, ahora = Date.now }) {
   function presentar(id) {
     const p = PRACTICAS[id], jefe = id === "jefe", faltan = 6 - abiertos().length;
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
-      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? monstruo(superada(id) ? "vencido" : "") : candado(id)}<div><h2>${p.titulo}</h2>
+      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? monstruo(superada(id) ? "vencido" : "") : `<div class="ejemplo">${dibujar(reconstruir(EJEMPLOS[id]), { marcar: reconstruir(EJEMPLOS[id]).voces, titulo: "Ejemplo del error" })}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>
       ${jefe ? `<p>Saldrán ${p.total} acordes con las seis reglas mezcladas. Cada acierto le quita una vida, y tiene ${VIDA}.</p>` : `<p>${TIPOS[id].regla}</p><p>Son ${p.total} acordes. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
       <p class="marca">${marca(id)}</p>
       ${jefe && faltan ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan === 1 ? "falta un candado" : `faltan ${faltan} candados`}: ${enLista(ERRORES.filter((t) => !superada(t)).map((t) => TIPOS[t].titulo.toLowerCase()))}.</p>`
