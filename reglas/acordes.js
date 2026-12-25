@@ -50,7 +50,7 @@ export const TIPOS = {
 };
 export const ERRORES = Object.keys(TIPOS).slice(1);
 
-// Las maneras de decir que no hay error son ripios. Los cinco primeros son de Diego: no reescribirlos sin él.
+// Las maneras de decir que no hay error son ripios. Los cinco primeros y el de Begoña son de Diego: no reescribirlos sin él.
 export const SIN_ERROR = [
   "Lo he observado, él me ha observado a mí, y hemos llegado a la conclusión de que como acorde está perfecto. Lo digo con afecto.",
   "No me vaciles, alcanciles, este acorde no tiene error.",
@@ -63,7 +63,7 @@ export const SIN_ERROR = [
   "No cuela, Manuela: este acorde es perfecto, de los de escuela.",
   "Echa el freno, Moreno: este acorde está requetebueno.",
   "Ni un pero, Baldomero: a este acorde le doy un diez entero.",
-  "Ni lo sueñes, Begoña: este acorde no tiene ni pizca de ponzoña.",
+  "Troña que troña, Begoña: este acorde no tiene ni pizca de ponzoña.",
   "Tranquila, Priscila: aquí no hay error, cada voz está en su fila.",
   "De eso nada, Inmaculada: este acorde no esconde ninguna trastada.",
   "Menuda trampa, Valentín: este acorde está bien de principio a fin.",
