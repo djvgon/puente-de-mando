@@ -17,7 +17,7 @@ export const familiaDe = (tipo) => CONCEPTOS[conceptoDe(tipo)].familia;
 
 const PREGUNTAS = 15, MEZCLADAS = 20;
 export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: TIPOS[t].aviso }]));
-PRACTICAS.jefe = { titulo: "El monstruo de las cuatro voces", conceptos: ERRORES, total: MEZCLADAS, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
+PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las cuatro.
 for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.aviso };
 PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las cuatro reglas. Mira en orden: nota común, saltos, bajo y notas tendenciales." };

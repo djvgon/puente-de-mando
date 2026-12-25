@@ -8,7 +8,7 @@ const ojo = (x) => `<g class="ojo"><circle cx="${x}" cy="58" r="14" fill="#fff" 
 
 // Uno por grupo, cada cual de su color: piel, sombra, brazos y lunares.
 const COLORES = { Y: ["#9a3fd6", "#6d1fa3", "#8a2fc9", "#c98af2"], XS: ["#1f9e8f", "#12695f", "#188777", "#7fdccf"], XN: ["#d8503f", "#98291c", "#c03f2f", "#f7a598"] };
-const NOMBRES = { Y: "de las cuatro voces", XS: "de los enlaces", XN: "de las quintas y octavas" };
+const NOMBRES = { Y: "del acorde", XS: "de los enlaces", XN: "de las quintas y octavas" };
 
 export const monstruo = (estado = "", cual = "Y") => { const [piel, sombra, brazo, lunar] = COLORES[cual]; return `<svg class="monstruo ${estado}" viewBox="0 0 200 200" role="img" aria-label="El monstruo ${NOMBRES[cual]}${estado === "vencido" ? ", vencido" : ""}">
   <ellipse cx="100" cy="190" rx="62" ry="6" fill="#241630" opacity=".18"/>
