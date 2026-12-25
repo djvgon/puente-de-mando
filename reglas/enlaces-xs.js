@@ -13,13 +13,13 @@ export const TIPOS_XS = {
   duplicada: { respuesta: "Una nota tendencial está duplicada.", titulo: "Una nota tendencial está duplicada", pregunta: "Sí, una nota tendencial está duplicada. ¿Qué dos voces la tienen?" },
 };
 export const REGLAS_XS = {
-  comunes: { titulo: "Notas comunes", codigo: "XS1", tipos: ["comun_perdida"],
+  comunes: { titulo: "Mantener las notas comunes", codigo: "XS1", tipos: ["comun_perdida"],
     regla: "Si una nota está en los dos acordes, se queda en la misma voz.",
     aviso: "Aquí solo puede fallar la nota común. Busca una nota que esté en los dos acordes: ¿se queda en la misma voz?" },
-  cercanas: { titulo: "Voces que se mueven poco", codigo: "XS2", tipos: ["salto"],
+  cercanas: { titulo: "Movimientos pequeños en las voces", codigo: "XS2", tipos: ["salto"],
     regla: "Cada voz va a la nota que tenga más cerca: por grado conjunto o, como mucho, de tercera. El bajo sí puede saltar.",
     aviso: "Aquí solo puede haber una voz que salta más de lo necesario. Mira la soprano, la contralto y el tenor; el bajo sí puede saltar." },
-  contrario: { titulo: "Bajo en movimiento contrario", codigo: "XS3", tipos: ["bajo_directo"],
+  contrario: { titulo: "Movimiento contrario con el bajo", codigo: "XS3", tipos: ["bajo_directo"],
     regla: "Si la soprano sube, procura que el bajo baje, y al revés. No siempre se puede, pero el enlace gana mucho.",
     aviso: "Aquí solo puede fallar el bajo. Compáralo con la soprano: ¿van en direcciones contrarias?" },
   tendenciales: { titulo: "Notas tendenciales", codigo: "XS4", tipos: ["sin_resolver", "duplicada"],

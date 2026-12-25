@@ -31,8 +31,8 @@ PRACTICAS["jefe-xn"] = { titulo: "El monstruo de las quintas y octavas", concept
 // Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
 export const GRUPOS = {
   Y: { titulo: "El acorde", jefe: "jefe", mezcla: "acordes con las seis reglas mezcladas" },
-  XS: { titulo: "Al enlazar acordes, lo que sí", jefe: "jefe-xs", mezcla: "enlaces con las cuatro reglas mezcladas" },
-  XN: { titulo: "Al enlazar acordes, lo que no", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, de piano y de coro" },
+  XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las cuatro reglas mezcladas" },
+  XN: { titulo: "Al enlazar acordes, lo que no hacer", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, de piano y de coro" },
 };
 export const grupoDe = (id) => PRACTICAS[id]?.familia ?? "Y";
 export const esJefe = (id) => Object.values(GRUPOS).some((g) => g.jefe === id);
