@@ -1,5 +1,5 @@
-import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS } from "./acordes.js";
-import { dibujar, dibujarTesituras } from "./partitura.js";
+import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TIPOS, TRIADAS, VOCES, ZONAS } from "./acordes.js";
+import { dibujar, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
 import { tocar } from "./sonido.js";
@@ -50,6 +50,16 @@ const cabeza = (ahora) => {
 };
 const OIR = '<button type="button" data-oir>Escuchar</button>';
 
+// Los tres colores, con lo que Diego explica en clase de cada zona. Con `v`, además, sus notas.
+function leyenda(v) {
+  const z = v === undefined ? null : ZONAS[v], n = nombrePaso;
+  const de = (texto) => (z ? ` (${texto()})` : "");
+  return `<ul class="zonas">
+    <li class="extrema"><strong>Notas extremas</strong>${de(() => `${n(z.extremas[0])}, ${n(z.extremas[0] + 1)}, ${n(z.extremas[1] - 1)} y ${n(z.extremas[1])}`)}: de vez en cuando, y llegando por grado conjunto, nunca por salto.</li>
+    <li class="practicable"><strong>Tesitura practicable</strong>${de(() => `de ${n(z.practicable[0])} a ${n(z.practicable[1])}`)}.</li>
+    <li class="central"><strong>Registro central, o registro ducha</strong>${de(() => `de ${n(z.central[0])} a ${n(z.central[1])}`)}: donde la voz se siente más cómoda.</li></ul>`;
+}
+
 function preguntar() {
   acorde = practica.motor.siguiente();
   const numero = practica.motor.numero;
@@ -71,6 +81,7 @@ function corregir(marcada) {
       <h3>${bien || acorde.tipo === "correcto" || marcada !== "correcto" ? titular : `Sí hay un error: ${r.titulo.toLowerCase()}.`}</h3>
       <p>${explicar(acorde)}</p>
       ${porque ? `<p>Habías marcado «${TIPOS[marcada].respuesta.replace(/\.$/, "")}». ${porque}</p>` : ""}
+      ${acorde.tipo === "tesitura" ? `<div class="zona-voz">${dibujarTesitura(acorde.voces[0], acorde.notas[acorde.voces[0]])}${leyenda(acorde.voces[0])}</div>` : ""}
       ${r.codigo ? `<p class="fuente">Regla ${r.codigo}. Está en el libro: ${r.donde}.</p>` : ""}
       <button type="button" class="principal" data-seguir>${ultima ? "Ver el resultado" : "Siguiente"}</button></div></div>`;
   document.querySelector("[data-seguir]").focus({ preventScroll: true });
@@ -101,7 +112,8 @@ function muestra() {
 }
 
 reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las seis reglas</h2><ul>${ERRORES.map((t) => `<li><strong>${TIPOS[t].titulo}.</strong> ${TIPOS[t].regla} <small>${TIPOS[t].codigo} · ${TIPOS[t].donde}</small></li>`).join("")}</ul>
-  ${dibujarTesituras()}<button type="button" class="principal" data-cerrar>Cerrar</button>`;
+  <h3>La tesitura de cada voz</h3>${leyenda()}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
+  <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button, a");

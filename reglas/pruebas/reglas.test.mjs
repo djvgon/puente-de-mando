@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
-import { banco, clasificar, descartar, ERRORES, explicar, nota, SIN_ERROR, TIPOS, TRIADAS } from "../acordes.js";
+import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, ZONAS } from "../acordes.js";
 import { crearPractica } from "../practica.js";
 import { servir } from "./servir.mjs";
 
@@ -34,7 +34,8 @@ test("cada acorde rompe una regla como mucho, y es la que dice", () => {
       assert.deepEqual(clasificar(a.triada, a.midi).map((f) => f.tipo), tipo === "correcto" ? [] : [tipo], a.id);
       assert.equal(a.midi[3] % 12, a.triada.grados[0].clase, `${a.id}: el bajo lleva la fundamental`);
       const clases = new Set(a.midi.map((m) => m % 12)), quinta = a.triada.grados[4].clase;
-      if (tipo !== "alienigena") assert.ok(clases.has(quinta), `${a.id}: no puede faltar solo la quinta`);
+      if (!["alienigena", "correcto"].includes(tipo)) assert.ok(clases.has(quinta), `${a.id}: en un error no falta además la quinta`);
+      assert.equal(a.sinQuinta, !clases.has(quinta));
       assert.ok(!/undefined|NaN/.test(explicar(a)), explicar(a));
       for (const otra of Object.keys(TIPOS)) if (otra !== tipo) assert.ok(typeof descartar(a, otra) === "string");
     }
@@ -47,6 +48,12 @@ test("una nota alienígena no forma otro acorde conocido", () => {
   for (const a of banco().alienigena) assert.ok(!conocidos.includes([...new Set(a.midi.map((m) => m % 12))].sort((x, y) => x - y).join()), a.id);
 });
 
+test("las zonas de cada voz caben en su tesitura", () => {
+  assert.deepEqual(ZONAS.map((z) => z.extremas.map(nombrePaso).join("–")), TEXTO_TESITURA);
+  const soprano = Object.values(ZONAS[0]).map((z) => z.map(nombrePaso).join("–"));
+  assert.deepEqual(soprano, ["do3–la4", "mi3–fa4", "sol3–re4"]);          // las que dio Diego
+});
+
 test("las notas se nombran como en el libro", () => {
   assert.equal(nota(triada("DoM"), 60).nombre, "do3");
   assert.equal(nota(triada("ReM"), 66).nombre, "fa♯3");
@@ -55,10 +62,10 @@ test("las notas se nombran como en el libro", () => {
 
 const azarFijo = (n) => () => ((n = (n * 16807) % 2147483647) / 2147483647);
 test("uno de cada tres está bien, no se repiten y lo que se falla sale más", () => {
-  let correctos = 0, floja = 0, normal = 0;
+  let sinQuinta = 0, correctos = 0, floja = 0, normal = 0;
   for (let i = 1; i <= 400; i++) {
     const p = crearPractica({ total: 15, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: 0 } } });
-    while (!p.terminada) { p.siguiente(); p.responder("no-sabe"); }
+    while (!p.terminada) { const a = p.siguiente(); sinQuinta += a.tipo === "correcto" && a.sinQuinta; p.responder("no-sabe"); }
     assert.equal(new Set(p.respuestas.map((r) => r.id)).size, 15);
     correctos += p.respuestas.filter((r) => r.tipo === "correcto").length;
     const q = crearPractica({ total: 15, azar: azarFijo(i), memoria: { distancia: { flojo: true, seguidas: -99 } } });
@@ -67,6 +74,7 @@ test("uno de cada tres está bien, no se repiten y lo que se falla sale más", (
     normal += q.respuestas.filter((r) => r.tipo === "cruce").length;
   }
   assert.ok(correctos / 6000 > 0.3 && correctos / 6000 < 0.4, String(correctos / 6000));
+  assert.ok(sinQuinta / correctos > 0.2 && sinQuinta / correctos < 0.3, `sin quinta: ${sinQuinta} de ${correctos}`);
   assert.ok(floja > 2 * normal, `${floja} frente a ${normal}`);
 });
 
@@ -89,7 +97,7 @@ test("se hace una práctica entera, en ordenador y en móvil", async () => {
       p.on("pageerror", (e) => fallos.push(e.message));
       await p.goto(sitio.direccion);
       await p.click("#ver-reglas"); await p.click("[data-cerrar]");
-      for (const [practica, total] of [["unisono", 10], ["todas", 15]]) {
+      for (const [practica, total] of [["unisono", 10], ["tesitura", 10], ["todas", 15]]) {
         await p.click(`[data-practica="${practica}"]`);
         for (let i = 0; i < total; i++) {
           const textos = await p.locator("[data-respuesta] > span").allTextContents();

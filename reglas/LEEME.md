@@ -17,10 +17,13 @@ versión: **no está unida al registro**. Lo que recuerda (mejor marca y reglas 
 **De dónde sale cada cosa.** Las reglas, de la «Pauta de corrección» v5. Las respuestas y sus textos son del profesor:
 van siempre en el mismo orden y no se barajan. El generador parte de `generar_acordes_Y.py`, con estos cambios:
 
-- A un acorde al que solo le falta la quinta no se le llama incompleto, porque la pauta dice que puede omitirse. Tampoco
-  sale como correcto. En los incompletos falta siempre la tercera, como en los ejemplos del profesor.
+- A un acorde al que solo le falta la quinta no se le llama incompleto, porque la pauta dice que puede omitirse. Sale
+  como correcto uno de cada cuatro acordes sin error, con la fundamental tres veces. En los incompletos falta siempre la tercera, como en los ejemplos del profesor.
 - La nota ajena es la segunda, la cuarta o la séptima del acorde, que están a distancia de segunda de una de sus notas.
   Se quita lo que forme otro acorde conocido (con la sexta, una inversión; con la séptima, un acorde de séptima completo).
 - Los acordes correctos doblan siempre la fundamental.
+- Las zonas de color de la tesitura (extremas, practicable y registro central) son del profesor: las de la
+  soprano y, a partir de ellas, el contralto una quinta más grave, el tenor una octava y el bajo una quinta más grave que
+  el tenor (`ZONAS`, en `acordes.js`). Por confirmar: si el tope practicable de contralto y bajo es si o si bemol.
 
 **Repaso.** Al fallar una regla, o al verla donde no estaba, sale unas cuatro veces más hasta acertarla tres veces seguidas.

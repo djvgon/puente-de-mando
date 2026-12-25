@@ -5,6 +5,11 @@ export const VOCES = ["soprano", "contralto", "tenor", "bajo"];
 const LA_VOZ = ["la soprano", "el contralto", "el tenor", "el bajo"];
 export const TESITURA = [[60, 81], [53, 74], [48, 69], [41, 62]];
 export const TEXTO_TESITURA = ["do3–la4", "fa2–re4", "do2–la3", "fa1–re3"];
+// Las zonas de cada voz, en pasos (do3 = 21): de fuera adentro, extremas, practicable y registro central.
+// Son de Diego: contralto, una quinta más grave que la soprano; tenor, una octava; bajo, una quinta más grave que el tenor.
+// Van por nombre de nota: el tope practicable de contralto y bajo es si, natural, mientras él no diga otra cosa.
+export const ZONAS = [21, 17, 14, 10].map((grave) => ({ extremas: [grave, grave + 12], practicable: [grave + 2, grave + 10], central: [grave + 4, grave + 8] }));
+export const nombrePaso = (paso) => LETRAS[paso % 7] + Math.floor(paso / 7);
 const REBASE = [5, 4, 4, 5];           // cuánto se sale una voz, como mucho, en los errores de tesitura
 
 const LETRAS = ["do", "re", "mi", "fa", "sol", "la", "si"], NATURAL = [0, 2, 4, 5, 7, 9, 11];
@@ -90,8 +95,9 @@ function sirve(triada, m, fallo) {
     if (veces(4)) return ajena !== 6 && veces(0) === 1 && veces(2) === 1;   // con la séptima sale un acorde de séptima completo
     return veces(0) === 2;
   }
-  // La quinta puede omitirse, así que un acorde al que solo le falta la quinta no sale: ni como correcto ni como error.
-  if (!veces(4)) return false;
+  // La quinta puede omitirse: sin ella el acorde es correcto, con la fundamental tres veces. En los errores no falta nunca,
+  // para que no haya dos cosas que mirar.
+  if (!veces(4)) return !fallo && veces(0) === 3;
   // Los correctos doblan la fundamental. Con otro duplicado no habría unísonos entre las voces de arriba ni contraltos fuera de tesitura.
   return Boolean(fallo) || veces(0) === 2;
 }
@@ -117,7 +123,7 @@ export function banco() {
             const m = [s, a, t, b], fallos = clasificar(triada, m);
             if (fallos.length > 1 || !sirve(triada, m, fallos[0]) || !seDibuja(triada, m)) continue;
             const tipo = fallos[0]?.tipo ?? "correcto";
-            todos[tipo].push({ id: `Y·${triada.id}·${m.join("-")}`, triada, midi: m, notas: m.map((x) => nota(triada, x)), tipo, voces: fallos[0]?.voces ?? [] });
+            todos[tipo].push({ id: `Y·${triada.id}·${m.join("-")}`, triada, midi: m, notas: m.map((x) => nota(triada, x)), tipo, voces: fallos[0]?.voces ?? [], sinQuinta: !m.some((x) => grado(triada, x) === 4) });
           }
   }
   return todos;
@@ -132,7 +138,8 @@ const tiene = (ac, g) => ac.midi.some((x) => grado(ac.triada, x) === g);
 export function explicar(ac) {
   const [v, w] = ac.voces, n = ac.notas, tres = tresNotas(ac), acorde = `${ac.triada.nombre} es ${tres.join("–")}`;
   switch (ac.tipo) {
-    case "correcto": return `Es ${ac.triada.nombre} (${tres.join("–")}), con las cuatro voces en su tesitura, las distancias correctas y sin cruces ni unísonos.`;
+    case "correcto": if (ac.sinQuinta) return `Es ${ac.triada.nombre} (${tres.join("–")}) sin la quinta, el ${tres[2]}. La quinta puede omitirse sin que el acorde se resienta: están la fundamental y la tercera, y no hay nada más que corregir.`;
+      return `Es ${ac.triada.nombre} (${tres.join("–")}), con las cuatro voces en su tesitura, las distancias correctas y sin cruces ni unísonos.`;
     case "incompleto": return `Falta la tercera del acorde. ${acorde}, y el ${tres[1]} no aparece en ninguna voz.`;
     case "alienigena": return `${mayuscula(LA_VOZ[v])} tiene ${n[v].nombre}, que no pertenece al acorde: ${acorde}.`;
     case "tesitura": return `${mayuscula(LA_VOZ[v])} está en ${n[v].nombre}, fuera de su tesitura (${TEXTO_TESITURA[v]}).`;
@@ -146,7 +153,7 @@ export function explicar(ac) {
 export function descartar(ac, marcada) {
   switch (marcada) {
     case "correcto": return "";
-    case "incompleto": return tiene(ac, 4) ? `No falta ninguna nota: están ${tresNotas(ac).join(", ").replace(/, ([^,]*)$/, " y $1")}.` : "Falta la quinta, pero la quinta puede omitirse. La que no puede faltar es la tercera.";
+    case "incompleto": return tiene(ac, 4) ? `No falta ninguna nota: están ${tresNotas(ac).join(", ").replace(/, ([^,]*)$/, " y $1")}.` : `La que no puede faltar es la tercera, y está: el ${tresNotas(ac)[1]}.`;
     case "alienigena": return `Todas las notas son del acorde: ${ac.triada.nombre} es ${tresNotas(ac).join("–")}.`;
     case "tesitura": return "Las cuatro voces están dentro de su tesitura. Tocar el extremo es correcto; rebasarlo, no.";
     case "distancia": return `Las distancias están bien: de soprano a contralto, ${intervalo(ac, 0)}; de contralto a tenor, ${intervalo(ac, 1)}; de tenor a bajo, ${intervalo(ac, 2)}.`;

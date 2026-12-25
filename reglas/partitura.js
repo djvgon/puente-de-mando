@@ -1,6 +1,6 @@
 // Dibuja un acorde en escritura para coro: dos pentagramas, dos voces en cada uno, con las plicas contrarias.
 // El marco es siempre el mismo, para que la partitura no baile de una pregunta a otra. Un espacio mide 10.
-import { VOCES } from "./acordes.js";
+import { nombrePaso, VOCES, ZONAS } from "./acordes.js";
 
 const ANCHO = 266, ALTO = 304, SOL = 105, FA = 245;        // SOL y FA: la línea de abajo de cada pentagrama
 const X = 120, CABEZA = 11.8, PLICA = 30;
@@ -51,21 +51,35 @@ export function dibujar(acorde, { marcar = [], nombres = false, titulo = "Acorde
   return `<svg class="partitura" viewBox="0 0 ${ANCHO} ${ALTO}" role="img" aria-label="${titulo}">${s}</svg>`;
 }
 
-// Las cuatro tesituras, de extremo a extremo, para el cuadro de las reglas.
-export function dibujarTesituras() {
-  const extremos = [[21, 33, "do3–la4"], [17, 29, "fa2–re4"], [14, 26, "do2–la3"], [10, 22, "fa1–re3"]];
+// La tesitura de una voz, nota a nota, con sus tres zonas en color. Debajo, una barra más gruesa cuanto más cómoda es la
+// zona, para que no dependa solo del color. `fuera`: la nota que se ha salido, en negro y aparte.
+export function dibujarTesitura(v, fuera) {
+  const { extremas: [grave, agudo], practicable, central } = ZONAS[v], base = v < 2 ? SOL : FA, PASO = 21;
+  const zona = (p) => (p >= central[0] && p <= central[1] ? "central" : p >= practicable[0] && p <= practicable[1] ? "practicable" : "extrema");
+  const porDebajo = fuera && fuera.paso < grave, x0 = porDebajo ? 96 : 50, x = (p) => x0 + (p - grave) * PASO;
+  const ancho = x(agudo) + (fuera && !porDebajo ? 68 : 30);
+  const cabeza = (p, xx, clase, extra = "") => {
+    let t = "";
+    for (let l = base + 10; l <= y(v, p); l += 10) t += linea(xx - 4, l, xx + CABEZA + 4, l, 1.3);
+    for (let l = base - 50; l >= y(v, p); l -= 10) t += linea(xx - 4, l, xx + CABEZA + 4, l, 1.3);
+    return `${t}<g class="${clase}">${extra}${signo(xx, y(v, p), "\ue0a4")}</g>`;
+  };
+  const pasos = [grave, agudo, ...(fuera ? [fuera.paso] : [])];
+  const arriba = Math.min(base - 58, y(v, Math.max(...pasos)) - 14), barra = Math.max(base + 14, y(v, Math.min(...pasos)) + 16);
   let s = "";
-  for (const base of [SOL, FA]) for (let i = 0; i < 5; i++) s += linea(10, base - i * 10, 450, base - i * 10, 1);
-  s += signo(16, SOL - 10, G.sol) + signo(16, FA - 30, G.fa);
-  extremos.forEach(([bajo, alto, texto], v) => {
-    const x = 70 + v * 98, base = v < 2 ? SOL : FA;
-    [[bajo, x], [alto, x + 34]].forEach(([paso, xx]) => {
-      const yy = y(v, paso);
-      for (let l = base + 10; l <= yy; l += 10) s += linea(xx - 4, l, xx + CABEZA + 4, l, 1.3);
-      for (let l = base - 50; l >= yy; l -= 10) s += linea(xx - 4, l, xx + CABEZA + 4, l, 1.3);
-      s += signo(xx, yy, "\ue0a4");
-    });
-    s += `<text class="rotulo" x="${x - 4}" y="${ALTO - 18}">${VOCES[v]}</text><text class="rotulo" x="${x - 4}" y="${ALTO - 4}">${texto}</text>`;
-  });
-  return `<svg class="partitura" viewBox="0 0 460 ${ALTO}" role="img" aria-label="Tesituras: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3">${s}</svg>`;
+  for (let i = 0; i < 5; i++) s += linea(4, base - i * 10, ancho - 4, base - i * 10, 1);
+  s += v < 2 ? signo(10, SOL - 10, G.sol) : signo(10, FA - 30, G.fa);
+  for (let p = grave; p <= agudo; p++) {
+    const z = zona(p), grueso = { extrema: 3, practicable: 7, central: 12 }[z];
+    s += cabeza(p, x(p), z) + `<rect class="${z}" x="${x(p) - 4.5}" y="${barra + 6 - grueso / 2}" width="${PASO}" height="${grueso}" fill="currentColor" stroke="none"/>`;
+  }
+  for (const p of [grave, practicable[0], central[0], central[1], practicable[1], agudo])
+    s += `<text class="rotulo ${zona(p)}" text-anchor="middle" x="${x(p) + CABEZA / 2}" y="${barra + 26}">${nombrePaso(p)}</text>`;
+  if (fuera) {
+    const xx = porDebajo ? 58 : x(agudo) + 38;
+    s += cabeza(fuera.paso, xx, "fuera", fuera.alteracion ? signo(xx - 12, y(v, fuera.paso), G[fuera.alteracion]) : "");
+    s += `<text class="rotulo fuera" text-anchor="middle" x="${xx + CABEZA / 2}" y="${barra + 26}">${fuera.nombre}</text>`;
+  }
+  const texto = `Tesitura ${["de la soprano", "del contralto", "del tenor", "del bajo"][v]}, de ${nombrePaso(grave)} a ${nombrePaso(agudo)}` + (fuera ? `. La nota del acorde, ${fuera.nombre}, queda fuera` : "");
+  return `<svg class="partitura tesitura" viewBox="0 ${arriba} ${ancho} ${barra + 32 - arriba}" role="img" aria-label="${texto}">${s}</svg>`;
 }

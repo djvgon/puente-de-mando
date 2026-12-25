@@ -1,7 +1,7 @@
 // Qué acorde sale después. Lo que se falla sale más, hasta acertarlo tres veces seguidas.
 import { banco, ERRORES } from "./acordes.js";
 
-const SEGUIDAS = 3, INSISTIR = 4;
+const SEGUIDAS = 3, INSISTIR = 4, SIN_QUINTA = 0.25;   // de los acordes correctos, cuántos salen sin la quinta
 const alguno = (lista, azar) => lista[Math.floor(azar() * lista.length)];
 function porPeso(lista, peso, azar) {
   let x = azar() * lista.reduce((a, e) => a + peso(e), 0);
@@ -27,7 +27,8 @@ export function crearPractica({ tipos = ERRORES, total = 10, memoria = {}, azar 
       anterior = tipo;
       // Primero las voces y la tonalidad, y luego el acorde, para que no mande la variante que tiene más acordes.
       // El tope evita lo contrario: que se repitan los dos únicos acordes con el tenor y el bajo demasiado lejos.
-      const libres = banco()[tipo].filter((a) => !vistos.has(a.id));
+      const sinQuinta = tipo === "correcto" && azar() < SIN_QUINTA;
+      const libres = banco()[tipo].filter((a) => !vistos.has(a.id) && (tipo !== "correcto" || a.sinQuinta === sinQuinta));
       const cuantos = {};
       for (const a of libres) cuantos[a.voces.join()] = (cuantos[a.voces.join()] ?? 0) + 1;
       const voces = porPeso(Object.keys(cuantos), (v) => Math.min(cuantos[v], 20), azar);
