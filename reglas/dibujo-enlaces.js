@@ -59,15 +59,17 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
   if (corregido) {
     const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], contrario: [0, 3], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
     const soloSegundo = e.tipo === "duplicada" || (e.foco === "tendenciales" && e.tipo === "correcto" && e.tendenciales[0]?.acorde === 1);
-    for (const v of voces) { clase[1][v] = color; if (!soloSegundo) { clase[0][v] = color; flechas.push(v); } }
+    for (const v of voces) { clase[1][v] = color; if (!soloSegundo) { clase[0][v] = color; flechas.push([v, v]); } }
+    // Resolución indirecta: una flecha de puntos, de la sensible a la nota de la otra voz que la resuelve.
+    if (e.foco === "tendenciales" && e.tipo === "correcto") for (const { v, en } of e.indirectas) { delete clase[1][v]; clase[1][en] = color; flechas.splice(flechas.findIndex((f) => f[0] === v), 1, [v, en]); }
   }
   const porNotas = tocables === "notas";
   const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { clase: clase[i], tocables: tocables && !porNotas }));
   let s = "", toques = a.toques + b.toques;
   if (porNotas) toques = [a, b].map(({ cabezas }, i) => cabezas.map((c, v) => toque(v, c.x, c.y, i * 4 + v, DONDE[i])).join("")).join("");
-  for (const v of flechas) {
-    const de = a.cabezas[v], hasta = b.cabezas[v], x1 = de.x + CABEZA + 3, x2 = hasta.x - (e.acordes[1][v].alteracion ? 18 : 4), quieta = de.y === hasta.y;
-    s += quieta ? linea(x1, de.y, x2, hasta.y, 2.4) : flecha(x1, de.y, x2, de.y + ((hasta.y - de.y) * (x2 - x1)) / (hasta.x - x1));
+  for (const [v, w] of flechas) {
+    const de = a.cabezas[v], hasta = b.cabezas[w], x1 = de.x + CABEZA + 3, x2 = hasta.x - (e.acordes[1][w].alteracion ? 18 : 4), quieta = de.y === hasta.y;
+    s += quieta ? linea(x1, de.y, x2, hasta.y, 2.4) : flecha(x1, de.y, x2, de.y + ((hasta.y - de.y) * (x2 - x1)) / (hasta.x - x1), v === w ? "" : 'stroke-dasharray="5 4"');
   }
   s = `<g class="${color}">${s}</g>`;
   if (corregido && e.debia) {

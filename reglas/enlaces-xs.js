@@ -73,8 +73,13 @@ export function analizarXS(tono, a, b) {
   if (conElBajo.length && !contra.length) { if (sube(0)) errores.push({ tipo: "bajo_directo", voces: [0, 3] }); else dudoso = true; }
   else if (conElBajo.includes(0)) dudoso = true;
   // XS4
+  const indirectas = [], tonica = tono.grados[0].clase;
   if (uno) for (const { que, v } of deLas(a, uno, 0)) {
     const bien = quieta(v) || (que === "sensible" ? b[v].midi === a[v].midi + 1 : b[v].paso === a[v].paso - 1);
+    // Resolución indirecta: la sensible no sube, pero su tónica la da la soprano, a la misma altura (Diego). En otra octava o en otra voz, no está claro.
+    const en = !bien && (que === "sensible" ? [0, 1, 2, 3].filter((w) => w !== v && b[w].midi === a[v].midi + 1) : [0, 1, 2, 3].filter((w) => w !== v && b[w].paso === a[v].paso - 1));
+    if (!bien && que === "sensible" && v !== 0 && en.includes(0)) { indirectas.push({ v, en: 0 }); continue; }
+    if (!bien && (en.length || (que === "sensible" && v !== 0 && clase(b[0]) === tonica))) { dudoso = true; continue; }
     // La sensible, en una voz interior, puede bajar a la quinta de la tónica; y en el V4/3–I6 la séptima a veces sube.
     if (!bien && (que === "sensible" ? [1, 2].includes(v) && clase(b[v]) === tono.grados[4].clase : clase(a[3]) === tono.grados[1].clase)) dudoso = true;
     else if (!bien) errores.push({ tipo: "sin_resolver", voces: [v], que });
@@ -82,13 +87,13 @@ export function analizarXS(tono, a, b) {
   for (const t of [uno, dos]) for (const que of ["sensible", "septima"]) if (t?.[que].length > 1) { if (t === uno) dudoso = true; errores.push({ tipo: "duplicada", voces: t[que], que }); }
   // La preparación no se pregunta, pero tampoco se enseña mal: a la séptima, que es disonancia, nunca se llega por salto (Diego).
   if (dos?.septima.some((v) => !quieta(v) && !conjunto(a[v], b[v]))) dudoso = true;
-  return { errores, dudoso, tendenciales, mantienen, comunes };
+  return { errores, dudoso, tendenciales, indirectas, mantienen, comunes };
 }
 
 // ---------- Escribir enlaces ----------
 const montar = (tono, textura, a, b, r, mas = {}) => ({
   familia: "XS", id: `XS·${textura}·${tono.id}·${a.map((x) => x.midi).join("-")}·${b.map((x) => x.midi).join("-")}`, tono, textura, acordes: [a, b],
-  tipo: r.errores[0]?.tipo ?? "correcto", voces: r.errores[0]?.voces ?? [], que: r.errores[0]?.que ?? null, tendenciales: r.tendenciales, mantienen: r.mantienen, comunes: r.comunes, debia: null, ...mas });
+  tipo: r.errores[0]?.tipo ?? "correcto", voces: r.errores[0]?.voces ?? [], que: r.errores[0]?.que ?? null, tendenciales: r.tendenciales, indirectas: r.indirectas, mantienen: r.mantienen, comunes: r.comunes, debia: null, ...mas });
 
 // Mira un enlace con las dos familias de reglas: además de lo suyo, no puede haber nada de lo que miran las XN.
 function mirar(tono, a, b) {
@@ -114,9 +119,11 @@ const sirve = { comunes: (r) => r.mantienen.length, cercanas: () => true, contra
 // Un enlace al azar del tipo pedido. `foco`: la regla que se practica, para que en los correctos haya algo suyo que mirar.
 export function generarEnlaceXS({ tipo, foco = null, textura = null, vistos = new Set(), azar = Math.random }) {
   const regla = tipo === "correcto" ? foco ?? alguno(Object.keys(REGLAS_XS), azar) : Object.keys(REGLAS_XS).find((c) => REGLAS_XS[c].tipos.includes(tipo)), dominante = regla === "tendenciales";
+  // Uno de cada ocho correctos, más o menos, lleva la resolución indirecta; y falla tanto la sensible como la séptima, y no siempre en el bajo.
+  const indirecta = azar() < 0.12, falla = azar() < 0.5 ? "sensible" : "septima", enElBajo = azar() < 0.3;
   for (let vez = 0; vez < 4000; vez++) {
     const x = textura ?? alguno(Object.keys(TEXTURAS), azar), tono = alguno(TONALIDADES, azar), sigue = SIGUE[tono.modo], inversion = () => Number(azar() < 0.3);
-    const primero = dominante && (tipo === "sin_resolver" || (tipo === "correcto" && azar() < 0.6));       // la dominante, primero o después
+    const primero = dominante && (tipo === "sin_resolver" || (tipo === "correcto" && (indirecta || azar() < 0.6)));       // la dominante, primero o después
     const uno = primero ? 5 : Number(alguno(Object.keys(sigue).filter((g) => (dominante ? sigue[g].includes(5) && g !== "3" : !["3", "7"].includes(g))), azar));
     const otro = primero ? alguno([1, 1, 6], azar) : dominante ? 5 : alguno(sigue[uno].filter((g) => g !== 3 && g !== 7), azar), septima = dominante && azar() < 0.7;
     const poner = (g) => { const s = septima && g === 5; return posiciones(tono, g, s ? alguno([0, 0, 0, 1, 2, 3], azar) : inversion(), x, { septima: s, duplicar: tipo === "duplicada" && g === 5 }); };
@@ -125,8 +132,9 @@ export function generarEnlaceXS({ tipo, foco = null, textura = null, vistos = ne
     const segundos = poner(otro).map((b) => [b, mirar(tono, a, b)]).filter(([, r]) => r), buenos = segundos.filter(([, r]) => !r.errores.length).map(([b]) => b);
     const caben = [];
     for (const [b, r] of segundos) {
-      if (tipo === "correcto") { if (!r.errores.length && sirve[regla](r, a, b)) caben.push([b, r, null]); continue; }
+      if (tipo === "correcto") { if (!r.errores.length && sirve[regla](r, a, b) && (!primero || vez > 2000 || indirecta === r.indirectas.length > 0)) caben.push([b, r, null]); continue; }
       if (r.errores.length !== 1 || r.errores[0].tipo !== tipo || r.errores[0].voces.length !== (tipo === "duplicada" || tipo === "bajo_directo" ? 2 : 1)) continue;
+      if (tipo === "sin_resolver" && (r.errores[0].que !== falla || (r.errores[0].voces[0] === 3) !== enElBajo) && vez < 2000) continue;
       const debia = mejor(tono, a, b, r.errores[0], buenos);
       if (debia) caben.push([b, r, debia.nota ? debia : null]);
     }
@@ -160,6 +168,8 @@ export function explicarEnlaceXS(e) {
   if (e.foco === "tendenciales" && e.tendenciales.length) {
     const ellas = e.tendenciales.map(({ que, acorde, v: t }) => `${EL[que]} (${nombre(e, acorde, t)})`);
     if (e.tendenciales[0].acorde === 1) return `${mayuscula(lista(ellas))} ${ellas.length > 1 ? "están" : "está"} una sola vez.`;
+    const indirecta = e.indirectas[0];
+    if (indirecta) return `La sensible (${nombre(e, 0, indirecta.v)}) no sube en su voz, pero resuelve indirectamente: el ${nombre(e, 1, indirecta.en)} lo da ${LA_VOZ[indirecta.en]}.`;
     return `${mayuscula(lista(e.tendenciales.map(({ v: t }, i) => (a[t].midi === b[t].midi ? `${ellas[i]} se mantiene` : `${ellas[i]} ${b[t].midi > a[t].midi ? "sube" : "baja"} a ${nombre(e, 1, t)}`))))}.`;
   }
   const comunes = [...new Set(e.mantienen.map((t) => nombre(e, 0, t)))];
