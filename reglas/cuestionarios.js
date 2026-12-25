@@ -146,8 +146,8 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
     pagina.innerHTML = `${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} preguntas.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
       <div class="grupos">
         ${grupo("Y", "El acorde", `${n} de 6 candados abiertos`, ERRORES.map(casilla).join("") + jefe, va === "Y")}
-        ${hayEnlaces ? grupo("XS", "Al enlazar, lo que sí", dicen("XS"), Object.keys(REGLAS_XS).map(casilla).join("") + mezclaXS, va === "XS") + grupo("XN", "Al enlazar, lo que no", dicen("XN"), FILAS_XN.map(fila).join(""), va === "XN")
-          : `<div class="grupo cerrado">${imagen("gris")}<p><strong>Al enlazar dos acordes</strong><small>Se abre al vencer al monstruo de las cuatro voces</small></p></div>`}
+        ${hayEnlaces ? grupo("XS", "Al enlazar acordes, lo que sí", dicen("XS"), Object.keys(REGLAS_XS).map(casilla).join("") + mezclaXS, va === "XS") + grupo("XN", "Al enlazar acordes, lo que no", dicen("XN"), FILAS_XN.map(fila).join(""), va === "XN")
+          : `<div class="grupo cerrado">${imagen("gris")}<p><strong>Al enlazar acordes</strong><small>Se abre al vencer al monstruo de las cuatro voces</small></p></div>`}
         <p class="nota">Más adelante: la melodía.</p>
       </div>
       <p class="nota">Cada candado se abre con un 9. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
@@ -282,7 +282,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
     const flojas = [...new Set([...conceptos, ...motor.repasos])].filter((t) => memoria.toca(t, ahora()));
     const filas = Object.keys(TITULOS).map((t) => [t, r.filter((x) => x.tipo === t)]).filter(([, x]) => x.length);
     const texto = id === "repaso" ? (flojas.length ? "" : "Repaso hecho. Volverán a salirte más adelante, cada vez más espaciadas.")
-      : jefe ? (bien ? `<b>Has vencido al monstruo de las cuatro voces.</b>${estreno ? " Se ha abierto lo siguiente: enlazar dos acordes." : ""}` : `Le quedaban ${VIDA - n === 1 ? "1 vida" : `${VIDA - n} vidas`}. Los acordes serán distintos la próxima vez.`)
+      : jefe ? (bien ? `<b>Has vencido al monstruo de las cuatro voces.</b>${estreno ? " Se ha abierto lo siguiente: enlazar acordes." : ""}` : `Le quedaban ${VIDA - n === 1 ? "1 vida" : `${VIDA - n} vidas`}. Los acordes serán distintos la próxima vez.`)
         : bien ? `<b class="superada">${estreno ? "Has abierto el candado." : "Candado abierto."}</b>` : `El candado se abre con ${paraSuperar(total)} aciertos. Da otra vuelta: los ${familia ? "enlaces" : "acordes"} serán distintos.`;
     pagina.innerHTML = `<div class="final">${jefe ? monstruo(bien ? "vencido" : "rie") : id === "repaso" ? "" : `<img class="candado grande ${estreno ? "estreno" : ""}" src="${DIBUJOS}candado-${superada(id) ? "verde" : "amarillo"}.png" alt="">`}
       <h2 tabindex="-1">${n} aciertos de ${total}</h2>
@@ -316,7 +316,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
   // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
   const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XS", "Al enlazar, lo que sí"], ["XN", "Al enlazar, lo que no"]].map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.filter((t) => CONCEPTOS[t].familia === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${f === "Y" ? enDibujo(t) : f === "XS" ? dibujarCorregido(ejemploDe(t)) : dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true })}</li>`; }).join("")}</ul>`).join("")}
+    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí"], ["XN", "Al enlazar acordes, lo que no"]].map(([f, titulo]) => `<h3>${titulo}</h3><ul>${TODOS.filter((t) => CONCEPTOS[t].familia === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${f === "Y" ? enDibujo(t) : f === "XS" ? dibujarCorregido(ejemploDe(t)) : dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true })}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${voz[0].toUpperCase() + voz.slice(1)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 
