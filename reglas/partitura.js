@@ -10,10 +10,11 @@ const y = (v, paso) => (v < 2 ? SOL - (paso - 23) * 5 : FA - (paso - 11) * 5);  
 const linea = (x1, y1, x2, y2, g, extra = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${g}" ${extra}/>`;
 const signo = (x, yy, s) => `<text class="musica" x="${x}" y="${yy}">${s}</text>`;
 
-// `marcar`: voces destacadas, en rojo si no se da otra `clase`. `nombres`: las voces que llevan al lado su nombre y su nota.
+// `marcar`: voces destacadas, en rojo si no se da otra `clase` (una, o una para cada voz). `nombres`: las voces que llevan al lado su nombre y su nota.
+// `tocables`: cada nota lleva encima un círculo que se puede pulsar.
 // `ancho`, `debajo` y `encima` dejan sitio y dibujo para la tesitura.
-export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", ancho = ANCHO, debajo = "", encima = "", titulo = "Acorde a cuatro voces" } = {}) {
-  let s = debajo;
+export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", ancho = ANCHO, debajo = "", encima = "", titulo = "Acorde a cuatro voces", tocables = false } = {}) {
+  let s = debajo, toques = "";
   for (const base of [SOL, FA]) for (let i = 0; i < 5; i++) s += linea(22, base - i * 10, 168, base - i * 10, 1);
   s += linea(22, SOL - 40, 22, FA, 1.6) + linea(168, SOL - 40, 168, FA, 1.6);
   s += linea(14, SOL - 44, 14, FA + 4, 4.5) + `<path d="M12 ${SOL - 44}q8 -1 13 -7M12 ${FA + 4}q8 1 13 7" fill="none" stroke-width="2"/>`;
@@ -33,22 +34,23 @@ export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", 
       const xp = arriba ? x[v] + CABEZA - 0.6 : x[v] + 0.6;
       t += linea(xp, yy + (arriba ? -1.7 : 1.7), xp, yy + (arriba ? -PLICA : PLICA), 1.2) + signo(x[v], yy, G.blanca);
       if (n.alteracion && !(v === baja && pa === pb)) conSigno.push([v, yy, n.alteracion]);
-      s += `<g class="${marcar.includes(v) ? clase : ""}" data-voz="${VOCES[v]}">${t}</g>`;
+      s += `<g class="${marcar.includes(v) ? clase[v] ?? clase : ""}" data-voz="${VOCES[v]}">${t}</g>`;
+      if (tocables) toques += `<circle class="toque" data-tocar="${v}" cx="${x[v] + CABEZA / 2}" cy="${yy}" r="13" role="button" tabindex="0" aria-pressed="false" aria-label="${VOCES[v][0].toUpperCase() + VOCES[v].slice(1)}"/>`;
       if (nombres.includes(v)) rotulos.push([yy, v]);
     }
     const izquierda = Math.min(x[alta], x[baja]);
     conSigno.sort((p, q) => p[1] - q[1]).forEach(([v, yy, a], i) => {
       const cerca = i && yy - conSigno[0][1] < 28 ? 11 : 0;
-      s += `<g class="${marcar.includes(v) ? clase : ""}">${signo(izquierda - 14 - cerca, yy, G[a])}</g>`;
+      s += `<g class="${marcar.includes(v) ? clase[v] ?? clase : ""}">${signo(izquierda - 14 - cerca, yy, G[a])}</g>`;
     });
   }
   rotulos.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   let hasta = -99;
   for (const [yy, v] of rotulos) {
     hasta = Math.max(yy + 4, hasta + 14);
-    s += `<text class="rotulo ${marcar.includes(v) ? clase : ""}" x="176" y="${hasta}">${VOCES[v]} ${acorde.notas[v].nombre}</text>`;
+    s += `<text class="rotulo ${marcar.includes(v) ? clase[v] ?? clase : ""}" x="176" y="${hasta}">${VOCES[v]} ${acorde.notas[v].nombre}</text>`;
   }
-  return `<svg class="partitura" viewBox="0 0 ${ancho} ${ALTO}" role="img" aria-label="${titulo}">${s}${encima}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 ${ancho} ${ALTO}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${s}${encima}${toques}</svg>`;
 }
 
 // La tesitura de una voz, nota a nota, con sus tres zonas en color. Junto a la escala, una barra más gruesa cuanto más
@@ -100,4 +102,21 @@ export function dibujarConDistancia(acorde) {
   const punta = (yy, s) => `<path d="M${x - 4.5} ${yy + 8 * s}L${x} ${yy}L${x + 4.5} ${yy + 8 * s}" fill="none" stroke-width="2"/>`;
   const texto = ["más de", v === 2 ? "dos octavas" : "una octava"].map((t, i) => `<text class="rotulo marcada" x="176" y="${medio - 3 + i * 14}">${t}</text>`).join("");
   return dibujar(acorde, { marcar: [v, w], encima: `<g class="marcada">${linea(x, de + 1, x, a - 1, 2)}${punta(de, 1)}${punta(a, -1)}</g>${texto}`, titulo: `Acorde a cuatro voces: entre ${VOCES[v]} y ${VOCES[w]} hay más de ${v === 2 ? "dos octavas" : "una octava"}` });
+}
+
+// Dos voces cruzadas: sus nombres, a la derecha, en el orden en que deberían estar, y una línea de cada nombre a su nota.
+// Como las notas están al revés, las líneas se cruzan. Contralto y tenor van en pentagramas distintos y ahí el cruce no
+// se ve: la nota del tenor se repite, en color, a su altura en el pentagrama de arriba.
+export function dibujarConCruce(acorde) {
+  const [v, w] = acorde.voces, separadas = v === 1, alta = y(v, acorde.notas[v].paso), baja = y(v, acorde.notas[w].paso), medio = (alta + baja) / 2;
+  const xAlta = X + CABEZA + 3, eco = X + CABEZA + 9, xBaja = separadas ? eco + CABEZA + 3 : X + 1;
+  const hilo = (voz, x, yy, fin) => `<path d="M${x} ${yy}C${(x + 192) / 2} ${yy} ${(x + 192) / 2} ${fin} 192 ${fin}" fill="none" stroke-width="2"/><text class="rotulo" x="197" y="${fin + 4}">${VOCES[voz]}</text>`;
+  let copia = "";
+  if (separadas) {
+    const real = y(w, acorde.notas[w].paso);
+    for (let l = SOL + 10; l <= baja; l += 10) copia += linea(eco - 4, l, eco + CABEZA + 4, l, 1.3);
+    copia += signo(eco, baja, G.blanca) + `<path d="M${X + CABEZA + 4} ${real}Q${eco + CABEZA / 2} ${real - 4} ${eco + CABEZA / 2} ${baja + 9}" fill="none" stroke-width="1.6" stroke-dasharray="2 4"/>`;
+  }
+  const encima = `<g class="marcada">${hilo(v, xAlta, alta, medio - 22)}</g><g class="fuera">${copia}${hilo(w, xBaja, baja, medio + 22)}</g>`;
+  return dibujar(acorde, { marcar: [v, w], clase: { [v]: "marcada", [w]: "fuera" }, encima, titulo: `Acorde a cuatro voces: ${VOCES[v]} y ${VOCES[w]} están cruzadas` });
 }

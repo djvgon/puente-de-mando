@@ -1,5 +1,5 @@
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TIPOS, TRIADAS, VOCES } from "./acordes.js";
-import { dibujar, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
+import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { crearPractica } from "./practica.js";
 import { tocar } from "./sonido.js";
@@ -8,7 +8,7 @@ const pagina = document.querySelector("#pagina"), reglas = document.querySelecto
 const LLAVE = "reglas-escritura-2", PREGUNTAS = 15, PREGUNTAS_TODAS = 20;
 const paraSuperar = (total) => Math.ceil(total * 0.9);        // un 9: 14 de 15, o 18 de 20 (decisión de Diego)
 const TODAS_LAS_VOCES = [0, 1, 2, 3];
-const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
+const dibujarCorregido = (a) => (a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : a.tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
 
 // Lo que recuerda este aparato: qué reglas se fallan y la mejor marca de cada práctica.
 const guardado = { memoria: {}, marcas: {} };

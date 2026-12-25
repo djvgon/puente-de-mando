@@ -27,7 +27,7 @@ main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 
 /* Las zonas de la tesitura */
 .extrema { color: #c62318; } .practicable { color: #1b7f43; } .central { color: #1d57c9; } .partitura .fuera { color: var(--marca); }
-.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, .fuera .rotulo { font-weight: 600; }
+.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada) .rotulo { font-weight: 600; }
 /* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
 .papel.ancho .partitura { max-width: none; }
 .papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }

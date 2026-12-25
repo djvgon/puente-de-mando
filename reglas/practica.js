@@ -29,9 +29,10 @@ export function crearPractica({ tipos = ERRORES, total = 15, memoria = {}, azar 
       // El tope evita lo contrario: que se repitan los dos únicos acordes con el tenor y el bajo demasiado lejos.
       const sinQuinta = tipo === "correcto" && azar() < SIN_QUINTA;
       const libres = banco()[tipo].filter((a) => !vistos.has(a.id) && (tipo !== "correcto" || a.sinQuinta === sinQuinta));
+      // La mitad de los cruces son de contralto y tenor: en pentagramas distintos son los que más cuesta ver (Diego).
       const cuantos = {};
       for (const a of libres) cuantos[a.voces.join()] = (cuantos[a.voces.join()] ?? 0) + 1;
-      const voces = porPeso(Object.keys(cuantos), (v) => Math.min(cuantos[v], 20), azar);
+      const voces = porPeso(Object.keys(cuantos), (v) => Math.min(cuantos[v], 20) * (tipo === "cruce" && v === "1,2" ? 2 : 1), azar);
       const deVoces = libres.filter((a) => a.voces.join() === voces);
       const triada = alguno([...new Set(deVoces.map((a) => a.triada))], azar);
       actual = alguno(deVoces.filter((a) => a.triada === triada), azar);
