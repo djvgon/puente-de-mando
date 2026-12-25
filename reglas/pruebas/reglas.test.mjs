@@ -56,6 +56,13 @@ test("entre tenor y bajo puede haber más de una octava, o de dos", () => {
   assert.deepEqual(clasificar(triada("SolM"), alturas("re4 si3 sol3 sol1")).map((f) => f.tipo), []);
 });
 
+test("cada acorde lleva la armadura de su tónica en los dos pentagramas, y ninguna alteración más", () => {
+  const signos = { DoM: "", SolM: "♯", ReM: "♯♯", FaM: "♭", SibM: "♭♭", Lam: "", Mim: "♯", Sim: "♯♯", Rem: "♭", Solm: "♭♭" };
+  for (const lista of Object.values(banco())) for (const { id } of TRIADAS) {
+    const a = lista.find((x) => x.triada.id === id);
+    if (a) assert.equal([...dibujar(a).matchAll(/[\ue260-\ue262]/g)].map(([s]) => ({ "\ue262": "♯", "\ue260": "♭" })[s]).join(""), signos[id].repeat(2), a.id);
+  }
+});
 test("una nota alienígena no forma otro acorde conocido", () => {
   const conocidos = [];
   for (let r = 0; r < 12; r++) for (const f of [[0, 4, 7], [0, 3, 7], [0, 3, 6], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 6, 9]]) conocidos.push(f.map((i) => (r + i) % 12).sort((a, b) => a - b).join());
