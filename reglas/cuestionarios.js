@@ -217,6 +217,8 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
 
   // En la práctica de las notas tendenciales, lo primero es encontrarlas (Diego); solo después se dice qué pasa con ellas.
   const buscaTendenciales = () => practica.conceptos.length === 1 && practica.conceptos[0] === "tendenciales" && acorde.tendenciales?.length > 0;
+  // El final no es cuestión de errores, sino de si concluye más o menos (Diego): en su práctica, esa es la pregunta.
+  const delFinal = () => practica.conceptos.length === 1 && practica.conceptos[0] === "reposo" && esMelodia(acorde);
   function preguntar() {
     acorde = practica.motor.siguiente();
     if (buscaTendenciales()) pedirTendenciales(); else ofrecer();
@@ -237,7 +239,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
     pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
       <div class="papel ${esMelodia(acorde) ? "ancho" : ""}">${dibujarPregunta(acorde, marcadas.length ? { marcadas } : undefined)}${OIR}</div>
       <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${aviso}</p>` : ""}
-        ${Object.keys(respuestas).map((t) => `<button type="button" data-respuesta="${t}"><span>${respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
+        ${Object.keys(respuestas).map((t) => `<button type="button" data-respuesta="${t}"><span>${t === "correcto" && delFinal() ? "Resulta conclusiva." : respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
   }
 
   // Ha acertado qué falla: ahora, dónde. El acorde no se mueve de su sitio; solo cambian las respuestas.
@@ -275,7 +277,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = DE_
     practica.ficha?.foto({ ejercicio, segundos: (performance.now() - practica.comienzo) / 1000, aciertos: Number(bien), total: 1, datos: { acorde: id, tipo, marcada, ...(senaladas ? {} : { senaladas }) } });
     datos.respuestas.push({ tipo, marcada, cuando, ...(senaladas ? {} : { senaladas }) });
     guardarEnElAparato();
-    const titular = perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
+    const titular = perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (delFinal() ? (bien ? "Eso es: resulta conclusiva." : "Sí resulta conclusiva.") : bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : tipo === "final" ? (marcada === "correcto" ? "No resulta tan conclusiva." : "No hay ningún error, pero no resulta tan conclusiva.") : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
       <div class="papel ${tipo === "tesitura" || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">

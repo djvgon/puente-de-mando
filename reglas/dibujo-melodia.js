@@ -26,7 +26,7 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
   ritmo.forEach((c, i) => { if (i) { barras.push(xx + (HUECO * unidad) / 2 - 7); xx += HUECO * unidad; } for (const d of c) { x.push(xx); xx += peso[d] * unidad; } });
   const dura = ritmo.flat(), sube = (n) => n.paso < 27, tope = (i) => alto(notas[i]) - (sube(notas[i]) && dura[i] < 4 ? PLICA + 3 : 9);
 
-  const bien = e.tipo === "correcto", color = bien ? "practicable" : "marcada", clase = {};
+  const bien = e.tipo === "correcto", color = bien ? "practicable" : e.tipo === "final" ? "central" : "marcada", clase = {};
   let encima = "";
   const pintar = (...l) => { for (const i of l) clase[i] = color; };
   // Un corchete por encima, de una nota a otra, con lo que hay entre las dos.
@@ -81,11 +81,11 @@ export function dibujarMelodia(e, { corregido = false, titulo = "Una melodía" }
       pintar(...e.marcadas);
       if (e.tipo === "salto_grande") corchete(i, j);
       if (e.tipo === "extremos") sinResolver(i, j);
-      if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 36, FIN - 23), REDONDA)).join("") + frase("tónica o tercera", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); }
+      if (e.tipo === "final") { const dos = finales(e); verde(dos.map((n) => buena(n, Math.min(x[i] + 36, FIN - 23), REDONDA)).join("") + frase("más conclusivo", ANCHO - 4, Math.min(tope(i), ...dos.map((n) => alto(n) - 9), SOL - 43) - 4, "end")); encima += `<text class="rotulo ${color}" text-anchor="middle" x="${x[i] + 8}" y="${Math.max(SOL + 20, alto(notas[i]) + 20, ...dos.map((n) => alto(n) + 20))}">${notas[i].g === 4 ? "quinta" : `${notas[i].g + 1}.º grado`}</text>`; }
       if (e.tipo === "segunda_aumentada") { corchete(i, j, "segunda aumentada", 21); for (const k of [i, j]) gradoDe(k, cima(i, j) - 5); falta(i); }
       if (e.tipo === "sin_alterar") { gradoDe(i, cima(i) - 5); falta(i); }
       if (e.tipo === "sin_compensar") salto(i);
-    } else if (e.foco === "reposo") pintar(notas.length - 1);
+    } else if (e.foco === "reposo") { const i = notas.length - 1; pintar(i); encima += `<text class="rotulo ${color}" text-anchor="end" x="${ANCHO - 4}" y="${Math.min(tope(i), SOL - 43) - 4}">${notas[i].g ? "tercera" : "tónica"}: conclusivo</text>`; }
     else if (e.foco === "culminante") pintar(e.cima);
     else if (e.foco === "menor") elevados(sensibleYSexto(e));
     else if (e.foco === "saltos") { let libre = -99; for (const g of e.grandes) if (x[g] > libre) { salto(g); libre = x[g] + 125; } }

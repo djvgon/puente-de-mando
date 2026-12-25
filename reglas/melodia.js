@@ -5,7 +5,7 @@ import { alguno, TONALIDADES } from "./enlaces.js";
 
 export const TIPOS_M = {
   correcto: { respuesta: null },
-  final: { respuesta: "No acaba en la tónica ni en su tercera.", titulo: "No acaba en la tónica ni en su tercera" },
+  final: { respuesta: "No está mal, pero no resulta tan conclusiva.", titulo: "No resulta tan conclusiva" },
   cima: { respuesta: "No tiene un punto culminante claro.", titulo: "No tiene un punto culminante claro" },
   sin_alterar: { respuesta: "Falta alterar la sensible.", titulo: "Falta alterar la sensible" },
   segunda_aumentada: { respuesta: "Hay una segunda aumentada.", titulo: "Hay una segunda aumentada" },
@@ -15,8 +15,8 @@ export const TIPOS_M = {
 };
 export const REGLAS_M = {
   reposo: { titulo: "El final", codigo: "MG1d", tipos: ["final"],
-    regla: "La melodía acaba en la tónica o en la tercera de la tónica. En otra nota se queda en el aire.",
-    aviso: "Aquí solo puede fallar la última nota. ¿Es la tónica o su tercera?" },
+    regla: "Una melodía resulta conclusiva si acaba en la tónica o en su tercera. Si acaba en la quinta, o en otra nota, no está mal, pero no resulta tan conclusiva.",
+    aviso: "Aquí no hay errores que buscar. Mira la última nota: ¿la melodía resulta conclusiva?" },
   culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"],
     regla: "La nota más aguda es la cima de la frase. Si vuelves a ella una y otra vez, ya no hay cima.",
     aviso: "Aquí solo puede fallar el punto culminante. Busca la nota más aguda: ¿cuántas veces sale?" },
@@ -189,7 +189,7 @@ export function resolucion({ tono, compases, notas, marcadas: [i, j] }) {
   const enV = tono.modo === "m" && j + 1 >= compases.slice(0, -2).join("").length && j + 1 < notas.length - 1, x = tono.grados[(notas[j].g + sentido + 7) % 7 === 6 && enV ? 7 : (notas[j].g + sentido + 7) % 7];
   return nota(tono, Math.floor((paso + 14) / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][x.letra] + x.alteracion);
 }
-// La tónica y su tercera más cercanas a la última nota: donde debía acabar.
+// La tónica y su tercera más cercanas a la última nota: donde resultaría más conclusiva. Acabar en otra no es un error (Diego).
 export const finales = ({ tono, notas }) => [0, 2].map((g) => {
   const ultima = notas.at(-1), caben = Array.from({ length: 24 }, (_, i) => ultima.midi - 12 + i).filter((m) => m % 12 === tono.grados[g].clase);
   return nota(tono, caben.sort((a, b) => abs(a - ultima.midi) - abs(b - ultima.midi))[0]);
@@ -199,7 +199,7 @@ const una = (e, i, j) => `una ${nombreEntre(e, i, j)}`;
 export function explicarMelodia(e) {
   const { notas, tono } = e, di = (i) => notas[i].sinOctava, [i, j] = e.marcadas, sube = (a, b) => notas[b].paso > notas[a].paso, delGrado = (g) => notaDe(tono, 60 + tono.grados[g].clase).sinOctava;
   switch (e.tipo) {
-    case "final": return `Acaba en ${di(i)}. Debía acabar en ${delGrado(0)}, que es la tónica, o en ${delGrado(2)}, su tercera.`;
+    case "final": return `Acaba en ${di(i)}, ${notas[i].g === 4 ? "la quinta del acorde de tónica" : "que no es del acorde de tónica"}. No está mal, pero concluye más en ${delGrado(0)}, la tónica, o en ${delGrado(2)}, su tercera.`;
     case "cima": return `La nota más aguda (${di(i)}) sale ${{ 3: "tres", 4: "cuatro", 5: "cinco" }[e.marcadas.length]} veces, así que ninguna destaca.`;
     case "sin_alterar": return `En la dominante, el 7.º grado (${di(i)}) sube medio tono, porque es la sensible: tiene que ser ${masAlta(tono, notas[i])}.`;
     case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como la melodía sube, el 6.º grado también tiene que subir medio tono: ${masAlta(tono, notas[i])}.`;
@@ -209,7 +209,7 @@ export function explicarMelodia(e) {
   }
   const fin = notas.at(-1);
   switch (e.foco) {
-    case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera de la tónica" : "la tónica"}.`;
+    case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera de la tónica" : "la tónica"}: resulta conclusiva.`;
     case "culminante": return `La nota más aguda (${di(e.cima)}) sale una sola vez.`;
     case "menor": { const suyas = sensibleYSexto(e), sensible = suyas.at(-1), sin = (i) => nota(tono, notas[i].midi - 1).sinOctava, con = (i) => di(i) + (notas[i].alteracion ? "" : " natural");
       return suyas.length > 1 ? `La melodía sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
