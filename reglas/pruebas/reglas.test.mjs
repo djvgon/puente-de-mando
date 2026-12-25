@@ -9,6 +9,7 @@ import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstrui
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { accidentales } from "../dibujo-melodia.js";
 import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, resolucion, TIPOS_M } from "../melodia.js";
+import { REPERTORIO } from "../repertorio.js";
 import { dibujarEnlace } from "../dibujo-enlaces.js";
 import { armadura, dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
 import { crearPractica } from "../practica.js";
@@ -339,6 +340,18 @@ test("en las prácticas de la melodía no se repite ninguna, y en la mezclada sa
     assert.equal(new Set(p.respuestas.map((r) => r.id)).size, p.total);
     assert.deepEqual([...new Set(p.respuestas.map((r) => conceptoDe(r.tipo)))].filter((c) => c !== "correcto").sort(), [...conceptos].sort());
   }
+});
+test("el repertorio: cien melodías distintas, veinte por regla, cada una con el error de la suya y los valores largos en el tiempo fuerte", () => {
+  assert.equal(new Set(REPERTORIO.map(([, id]) => id)).size, 100);
+  for (const [regla, id] of REPERTORIO) {
+    const e = reconstruirMelodia(id); assert.equal(e.id, id);
+    assert.ok(e.tipo === "correcto" || conceptoDe(e.tipo) === regla, id); assert.deepEqual(contarM(e), e.tipo === "correcto" ? [] : [e.tipo], id);
+    assert.ok(e.compases.every((c) => ["1111", "211", "22", "4"].includes(c)), id);
+  }
+  for (const regla of Object.keys(REGLAS_M)) assert.equal(REPERTORIO.filter(([r]) => r === regla).length, 20);
+  const suyas = new Set(REPERTORIO.map(([, id]) => id)), p = crearPractica({ conceptos: Object.keys(REGLAS_M), total: 20, azar: azarFijo(4) });
+  while (!p.terminada) p.responder(p.siguiente().tipo);
+  assert.ok(p.respuestas.every((r) => suyas.has(r.id)), "los cuestionarios no usan otras");
 });
 test("en las prácticas de las XS no se repite ningún enlace, y en la mezclada salen las cuatro reglas", () => {
   for (const conceptos of [...Object.keys(REGLAS_XS).map((c) => [c]), Object.keys(REGLAS_XS)]) for (let i = 1; i <= 10; i++) {

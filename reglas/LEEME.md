@@ -11,6 +11,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `enlaces.js` | Lo mismo con los enlaces de dos acordes: quintas y octavas, seguidas y directas |
 | `enlaces-xs.js` | Las XS: nota común, movimientos pequeños, movimiento contrario con el bajo y notas tendenciales |
 | `melodia.js` · `dibujo-melodia.js` | Las M: final, punto culminante, alteraciones en menor, saltos y extremos · cómo se dibujan |
+| `repertorio.js` | Las cien melodías de los cuestionarios, veinte por regla. No salen otras: para cambiar una, se cambia aquí |
 | `catalogo.js` | Qué se puede practicar: las reglas, sus prácticas y a qué regla cuenta cada error |
 | `practica.js` | Qué acorde sale después |
 | `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |

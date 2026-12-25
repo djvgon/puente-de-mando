@@ -2,13 +2,16 @@
 import { banco, ERRORES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, familiaDe } from "./catalogo.js";
 import { generarEnlaceXS } from "./enlaces-xs.js";
-import { generarMelodia } from "./melodia.js";
+import { reconstruirMelodia } from "./melodia.js";
 import { EXCEPCIONES, generarEnlace, TEXTURAS } from "./enlaces.js";
 import { acertada, crearMemoria } from "./repaso.js";
+import { REPERTORIO } from "./repertorio.js";
 
 const INSISTIR = 4, SIN_QUINTA = 0.25;   // de los acordes correctos, cuántos salen sin la quinta
 const CON_EXCEPCION = 0.5;                 // de los enlaces correctos, cuántos llevan algo que parece un error y se admite
 const alguno = (lista, azar) => lista[Math.floor(azar() * lista.length)];
+let leidas = null;
+const melodias = () => (leidas ??= REPERTORIO.map(([foco, id]) => ({ ...reconstruirMelodia(id), foco })));
 function porPeso(lista, peso, azar) {
   let x = azar() * lista.reduce((a, e) => a + peso(e), 0);
   return lista.find((e) => (x -= peso(e)) < 0) ?? lista.at(-1);
@@ -42,10 +45,12 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     return alguno(deVoces.filter((a) => a.triada === triada), azar);
   }
   const enlaceXSDe = (tipo) => generarEnlaceXS({ tipo, foco: tipo === "correcto" ? alguno(conceptos.filter((c) => CONCEPTOS[c].familia === "XS"), azar) : null, textura, vistos, azar });
-  // En una sola regla, melodías en modo mayor, que no llevan nada más que mirar; mezcladas, de los dos modos, para que el modo no dé pistas.
+  // Las melodías no se inventan sobre la marcha: salen del repertorio que revisa Diego. Si de un error no quedan, otro de su misma regla.
   function melodiaDe(tipo) {
-    const suyas = conceptos.filter((c) => CONCEPTOS[c].familia === "M"), pedido = { tipo, foco: tipo === "correcto" ? alguno(suyas, azar) : null, vistos, azar };
-    return (suyas.length > 1 && azar() < 0.5 && generarMelodia({ ...pedido, modo: "m" })) || generarMelodia(pedido);
+    const suyas = conceptos.filter((c) => CONCEPTOS[c].familia === "M"), regla = tipo === "correcto" ? alguno(suyas, azar) : conceptoDe(tipo);
+    const deRegla = melodias().filter((e) => e.foco === regla && (e.tipo === "correcto") === (tipo === "correcto")), libres = deRegla.filter((e) => !vistos.has(e.id));
+    const suyos = libres.filter((e) => e.tipo === tipo);
+    return alguno(suyos.length ? suyos : libres.length ? libres : deRegla, azar);
   }
   function enlaceDe(tipo) {
     const pedido = { tipo, textura: textura ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
@@ -62,11 +67,11 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
       const repaso = huecos.get(respuestas.length), quedan = total - respuestas.length - [...huecos.keys()].filter((h) => h >= respuestas.length).length;
       const tipo = repaso ? alguno(CONCEPTOS[repaso].tipos, azar) : (azar() < correctosPorSalir / quedan ? "correcto" : elegirError());
       if (tipo === "correcto") correctosPorSalir--;
-      veces[tipo] = (veces[tipo] ?? 0) + 1;
-      anterior = tipo;
       const familia = familiaDe(tipo === "correcto" ? alguno(conceptos, azar) : tipo);
       actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe, M: melodiaDe }[familia](tipo);
       vistos.add(actual.id);
+      anterior = actual.tipo;
+      veces[anterior] = (veces[anterior] ?? 0) + 1;
       return actual;
     },
     // `senaladas`: si ha pulsado lo que había que pulsar. Donde no se pide señalar, no cuenta.

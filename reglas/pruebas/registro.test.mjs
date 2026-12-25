@@ -252,7 +252,7 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   await p.locator("[name=correo]").fill(DOCENTE); await p.locator("[name=clave]").fill(CLAVE); await p.locator("form button").click();
   await p.locator(".cuadro-de-luces").waitFor();
   const fila = (nombre) => p.locator(".cuadro-de-luces tbody tr", { hasText: nombre });
-  const columna = await p.locator(".cuadro-de-luces thead tr:nth-child(2) th").allTextContents().then((x) => x.lastIndexOf("11"));
+  const columna = await p.locator(".cuadro-de-luces thead tr:nth-child(2) th").allTextContents().then((x) => x.findLastIndex((t) => t.endsWith("11")));
   assert.equal(await fila("Héctor").locator("td").nth(columna + 2).textContent(), "7,4");
   assert.equal(await fila("Héctor").locator("td").first().textContent(), "7,4", "su media");
   assert.equal(await fila("David").locator("td.repasos").textContent(), "2");
