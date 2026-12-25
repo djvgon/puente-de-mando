@@ -26,27 +26,27 @@ export const TRIADAS = [
   return { id, nombre, grados };
 });
 
-// Los siete tipos, en el orden de las respuestas. No se barajan nunca (decisión de Diego).
+// Los siete tipos, en el orden de las respuestas. Las reglas, en palabras de adolescente (Diego). No se barajan nunca (decisión de Diego).
 export const TIPOS = {
   correcto: { respuesta: null },
   incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1",
-    regla: "El acorde lleva fundamental, tercera y quinta. La quinta puede omitirse; la tercera, no.",
-    aviso: "Aquí solo puede faltar una nota del acorde. Comprueba si están la fundamental y la tercera." },
+    regla: "El acorde necesita la fundamental y la tercera. La quinta puede faltar.",
+    aviso: "Aquí solo puede faltar una nota del acorde. ¿Están la fundamental y la tercera?" },
   alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1",
-    regla: "Todas las notas pertenecen al acorde: ninguna es ajena a su fundamental, su tercera y su quinta.",
-    aviso: "Aquí solo puede haber una nota que no pertenezca al acorde. Di primero cuáles son sus tres notas: el bajo lleva la fundamental." },
+    regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado.",
+    aviso: "Aquí solo puede haberse colado una nota que no es del acorde. El bajo lleva la fundamental: di las tres notas y busca la intrusa." },
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
-    regla: "Cada voz se queda dentro de su tesitura. Tocar el extremo es correcto; rebasarlo, no.",
+    regla: "Cada voz tiene una nota más grave y otra más aguda, y no puede pasar de ahí. Llegar justo hasta ellas está bien.",
     aviso: "Aquí solo puede haber una voz fuera de su tesitura: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3." },
   distancia: { respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
-    regla: "Entre soprano y contralto, y entre contralto y tenor, no hay más de una octava. Entre tenor y bajo, no más de dos.",
-    aviso: "Aquí solo puede haber demasiada distancia entre dos voces contiguas. Entre tenor y bajo se admiten hasta dos octavas; entre las demás, una." },
+    regla: "Entre soprano y contralto, y entre contralto y tenor, como mucho una octava. Entre tenor y bajo, como mucho dos.",
+    aviso: "Aquí solo puede haber dos voces vecinas demasiado separadas. El máximo es una octava; entre tenor y bajo, dos." },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
-    regla: "Ninguna voz está por debajo de la que debería tener debajo. Las plicas dicen qué voz es cada una.",
-    aviso: "Aquí solo puede haber un cruzamiento. Fíjate en las plicas: hacia arriba, soprano y tenor; hacia abajo, contralto y bajo." },
+    regla: "Cada voz va por encima de la siguiente: soprano, contralto, tenor y bajo. Si dos cambian el orden, se han cruzado.",
+    aviso: "Aquí solo puede haber dos voces cruzadas. Mira las plicas: hacia arriba, soprano y tenor; hacia abajo, contralto y bajo." },
   unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",
-    regla: "Dos voces no comparten la misma nota: al hacerlo se pierde una voz. Es siempre la última opción.",
-    aviso: "Aquí solo puede haber dos voces en la misma nota. En un pentagrama se ve como una nota con dos plicas; entre pentagramas, como la misma nota escrita en los dos." },
+    regla: "Dos voces no cantan la misma nota: sonaría como si faltara una.",
+    aviso: "Aquí solo puede haber dos voces en la misma nota. Búscala: una nota con dos plicas, o la misma nota escrita en los dos pentagramas." },
 };
 export const ERRORES = Object.keys(TIPOS).slice(1);
 
