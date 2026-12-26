@@ -17,7 +17,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |
 | `cuestionarios.js` · `principal.js` | Las pantallas · unirlas al registro |
 | `fichas.js` | Los candados de Sintaxis armónica |
-| `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` | Los dibujos y el sonido |
+| `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` · `raton.js` | Los dibujos y el sonido |
 | `ejemplo/` | Las mismas pantallas con datos inventados, para enseñarlas |
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
 | `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |

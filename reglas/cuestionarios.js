@@ -11,6 +11,7 @@ import { monstruo } from "./monstruo.js";
 import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { COMO_MUCHO, crearPractica, mejorTramo, paraSuperar } from "./practica.js";
+import { vigilarRaton } from "./raton.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
 import { tocar } from "./sonido.js";
 
@@ -70,6 +71,7 @@ function vestir(barra) {
 // `enPreparacion`: grupos que se anuncian, pero en los que aún no se entra.
 // `ahora`: la hora, para que el ejemplo pueda adelantar los días.
 export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SENALAR, ahora = Date.now, enPreparacion = [] }) {
+  vigilarRaton();
   let puente = null, quien = null, datos, memoria;
   let fuera = false, sabido = null;          // `fuera`: su asignatura no tiene estos cuestionarios. `sabido`: cuando se sepa
   let practica = null, acorde, ripio, elegidas, cuantas;
