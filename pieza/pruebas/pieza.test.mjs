@@ -34,6 +34,8 @@ async function abrir(c, ruta = "/demostracion/") {
   await p.waitForFunction(() => globalThis.puente);
   return p;
 }
+// Al cerrarse, las páginas de la comprobación anterior avisan de que se van: que no se cuenten en la siguiente.
+const sinRestos = async () => { await new Promise((f) => setTimeout(f, 500)); s.peticiones.length = 0; };
 const enBarra = (p, texto) => p.locator("#barra, #puerta").getByText(texto).first().waitFor({ timeout: 15000 });
 async function entrar(p, alias, clave = CLAVE) {
   const f = p.locator("#barra form, #puerta form");   // nunca hay dos a la vez
@@ -586,6 +588,7 @@ test("al dar de baja a un alumno deja de guardarse, y se le dice", { skip: PG ? 
 
 // Lo que el aparato dice de si se está trabajando. `document.hidden` se finge: en estas pruebas ninguna pestaña se tapa de verdad.
 test("avisa de si se trabaja, se para o se sale, sin estorbar a lo demás", async () => {
+  await sinRestos();
   const c = await aparato({ preparar: () => {
     let tapada = false, adelanto = 0;
     const reloj = Date.now;
@@ -619,6 +622,7 @@ test("avisa de si se trabaja, se para o se sale, sin estorbar a lo demás", asyn
 });
 
 test("si la base de datos todavía no admite estos avisos, deja de darlos y se practica igual", async () => {
+  await sinRestos();
   s.averia = ({ ruta }) => (ruta.endsWith("/estoy") ? { estado: 404, texto: '{"code":"PGRST202","message":"no existe"}' } : null);
   const p = await dentroDe(await aparato(), "cloe"), id = await idFicha(p);
   await fichaEntera(p);
