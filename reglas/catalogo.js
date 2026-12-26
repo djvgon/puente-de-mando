@@ -19,9 +19,9 @@ export const familiaDe = (tipo) => CONCEPTOS[conceptoDe(tipo)].familia;
 const PREGUNTAS = 15, MEZCLADAS = 20;
 export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: TIPOS[t].aviso }]));
 PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
-// Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las cuatro.
+// Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las tres.
 for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.aviso };
-PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las cuatro reglas. Mira en orden: nota común, saltos, bajo y notas tendenciales." };
+PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las tres reglas. Mira en orden: nota común, saltos y notas tendenciales." };
 
 const DEL_ENLACE = Object.keys(REGLAS_XN);
 // Cada fila de la portada, con su candado de piano y su candado de coro: `seguidas-piano`, `directas-coro`…
@@ -34,7 +34,7 @@ PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.
 // Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
 export const GRUPOS = {
   Y: { titulo: "El acorde", jefe: "jefe", mezcla: "acordes con las seis reglas mezcladas" },
-  XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las cuatro reglas mezcladas" },
+  XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las tres reglas mezcladas" },
   XN: { titulo: "Al enlazar acordes, lo que no hacer", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, de piano y de coro" },
   M: { titulo: "La melodía", jefe: "jefe-m", mezcla: "melodías con las cinco reglas mezcladas" },
 };

@@ -213,7 +213,6 @@ function contarXS({ tono, acordes: [a, b] }) {
   const dominante = (x) => { const c = x.map(pc); return c.includes(sensible) && c.includes(quinta) && c.every((y) => [sensible, quinta, septima, (raiz + 2) % 12].includes(y)); };
   if ([0, 1, 2].some((v) => mueve(v) && b.some((n) => pc(n) === pc(a[v])))) f.push("comun_perdida");
   if ([0, 1, 2].some((v) => Math.abs(b[v].paso - a[v].paso) >= 3)) f.push("salto");
-  if (mueve(0) * mueve(3) > 0) f.push("bajo_directo");
   if (dominante(a)) for (let v = 0; v < 4; v++) if (mueve(v) && (pc(a[v]) === sensible ? mueve(v) !== 1 && !b.some((n) => n.midi === a[v].midi + 1) : pc(a[v]) === septima && ![-1, -2].includes(mueve(v)))) f.push("sin_resolver");
   if (dominante(b)) for (const t of [sensible, septima]) if (b.filter((n) => pc(n) === t).length > 1) f.push("duplicada");
   return f;
@@ -231,7 +230,7 @@ test("cada enlace de las XS incumple una regla como mucho, y es la que dice; y n
       for (const { que, acorde, v } of e.tendenciales) if (que === "septima" && acorde === 1) assert.ok(Math.abs(e.acordes[1][v].midi - e.acordes[0][v].midi) <= 2, `${e.id}: a la disonancia no se llega por salto`);
       if (e.debia && e.tipo !== "sin_resolver") {                 // lo que se propone en su lugar mejora de verdad
         const { v, nota: n } = e.debia, de = e.acordes[0][v], va = e.acordes[1][v];
-        assert.ok(e.tipo === "bajo_directo" ? (n.midi - de.midi) * (va.midi - de.midi) < 0 && (n.midi - va.midi) % 12 === 0 : Math.abs(n.midi - de.midi) < Math.abs(va.midi - de.midi), e.id);
+        assert.ok(Math.abs(n.midi - de.midi) < Math.abs(va.midi - de.midi), e.id);
       }
       const dichos = [explicarEnlaceXS(e), ...(e.tipo === "correcto" ? Object.keys(TIPOS_XS).slice(1).map((t) => descartarEnlaceXS(enfocar(e, t), t)) : [])];
       for (const dice of dichos) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 130, dice);
@@ -266,7 +265,7 @@ test("los acordes de las XS van cifrados como en clase", () => {
   }
 });
 test("cada grupo acaba en un monstruo que mezcla todas sus reglas", () => {
-  assert.deepEqual(Object.values(GRUPOS).map((g) => [g.jefe, g.candados.length]), [["jefe", 6], ["jefe-xs", 4], ["jefe-xn", 4], ["jefe-m", 5]]);
+  assert.deepEqual(Object.values(GRUPOS).map((g) => [g.jefe, g.candados.length]), [["jefe", 6], ["jefe-xs", 3], ["jefe-xn", 4], ["jefe-m", 5]]);
   for (const [f, { jefe }] of Object.entries(GRUPOS)) { assert.deepEqual([...PRACTICAS[jefe].conceptos].sort(), TODOS.filter((c) => CONCEPTOS[c].familia === f).sort()); assert.equal(PRACTICAS[jefe].total, 20); }
   const p = crearPractica({ ...PRACTICAS["jefe-xn"], azar: azarFijo(4), ahora: () => HOY });
   while (!p.terminada) p.responder(p.siguiente().tipo);
@@ -381,7 +380,7 @@ test("el repertorio: cien melodías distintas, veinte por regla, cada una con el
   while (!p.terminada) p.responder(p.siguiente().tipo);
   assert.ok(p.respuestas.every((r) => suyas.has(r.id)), "los cuestionarios no usan otras");
 });
-test("en las prácticas de las XS no se repite ningún enlace, y en la mezclada salen las cuatro reglas", () => {
+test("en las prácticas de las XS no se repite ningún enlace, y en la mezclada salen las tres reglas", () => {
   for (const conceptos of [...Object.keys(REGLAS_XS).map((c) => [c]), Object.keys(REGLAS_XS)]) for (let i = 1; i <= 10; i++) {
     const p = crearPractica({ conceptos, total: conceptos.length > 1 ? 20 : 15, azar: azarFijo(i * 13), ahora: () => HOY });
     while (!p.terminada) p.responder(p.siguiente().tipo);
