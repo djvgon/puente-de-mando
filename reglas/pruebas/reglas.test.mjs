@@ -554,3 +554,33 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
     }));
   } finally { await navegador.close(); sitio.cerrar(); }
 });
+
+test("al salir una pregunta nueva, la respuesta que cae donde se ha pulsado «Siguiente» no se ve distinta", async () => {
+  const pedir = createRequire(import.meta.url);
+  let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
+  const sitio = await servir({}), navegador = await pw[process.env.NAVEGADOR ?? "chromium"].launch();
+  try {
+    await Promise.all([["cruce", "[data-empezar]", "[data-respuesta]"], ["comunes", "[data-empezar]", "[data-respuesta]"]].flatMap((x) => [375, 1100].map(async (width) => {
+      const [id, empezar, respuestas] = x, p = await navegador.newPage({ viewport: { width, height: 1500 } });
+      p.setDefaultTimeout(8000);
+      const aspectos = () => p.locator(respuestas).evaluateAll((l) => new Set(l.map((b) => { const { borderColor, outlineStyle, backgroundColor, boxShadow } = getComputedStyle(b); return [borderColor, outlineStyle, backgroundColor, boxShadow].join(); })).size);
+      await p.goto(`${sitio.origen}/reglas/ejemplo/#${id}`); await p.click(empezar);
+      // «Siguiente» ocupa toda la ventana, para pulsarlo donde estaba la última respuesta. Si la pregunta nueva no tiene ahí ninguna, otra vez.
+      let encima = 0;
+      for (let vez = 0; vez < 8 && !encima; vez++) {
+        const { x: izquierda, y: arriba } = await p.locator(respuestas).last().boundingBox();
+        for (let i = 0; i < 40 && !(await p.locator("[data-seguir]").count()); i++) await p.locator(`:is(${respuestas}, .voces [data-tocar], [data-comprobar]):not(:disabled)`).nth(i % 4).click({ timeout: 500 }).catch(() => {});
+        await p.locator("[data-seguir]").evaluate((b) => { b.style.cssText = "position: fixed; inset: 0; z-index: 99"; });
+        await p.mouse.click(izquierda + 30, arriba + 15); await p.locator(respuestas).first().waitFor();
+        await p.waitForTimeout(200);                       // lo que tarda el navegador en ver qué hay ahora bajo la flecha
+        encima = await p.locator(`:is(${respuestas}):hover`).count();
+      }
+      assert.equal(encima, 1, `${id} ${width}: hay una bajo la flecha`);
+      assert.equal(await aspectos(), 1, `${id} ${width}: todas iguales`);
+      const { x: a, y: b } = await p.locator(respuestas).nth(1).boundingBox();
+      await p.mouse.move(a + 30, b + 15); await p.mouse.move(a + 40, b + 20);
+      for (let i = 0; i < 20 && await aspectos() !== 2; i++) await p.waitForTimeout(50);          // Safari tarda un poco en repintarlo
+      assert.equal(await aspectos(), 2, `${id} ${width}: al mover el ratón, se marca la de debajo (${await p.evaluate((r) => `html «${document.documentElement.className}», debajo: ${document.querySelectorAll(`:is(${r}):hover`).length}, desactivadas: ${document.querySelectorAll(`:is(${r}):disabled`).length}`, respuestas)})`);
+    })));
+  } finally { await navegador.close(); sitio.cerrar(); }
+});
