@@ -2,7 +2,15 @@
 // «Siguiente» se quedaba con el borde del ratón; en el ordenador, la que cae bajo la flecha. Ese borde solo sale si el ratón se mueve después de pulsar.
 export function vigilarRaton() {
   const clases = document.documentElement.classList;
-  clases.add("raton-quieto");
-  document.addEventListener("click", () => clases.add("raton-quieto"), true);
-  document.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && (e.movementX || e.movementY)) clases.remove("raton-quieto"); }, { passive: true });
+  // Se compara dónde estaba, y no `movementX`, que Safari puede dejar en cero.
+  let donde = null;
+  const quieto = () => clases.add("raton-quieto"), sitio = (e) => `${e.screenX},${e.screenY}`;
+  quieto();
+  document.addEventListener("click", quieto, true);
+  document.addEventListener("pointerdown", (e) => { donde = sitio(e); }, true);
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (donde !== null && donde !== sitio(e)) clases.remove("raton-quieto");
+    donde = sitio(e);
+  }, { passive: true });
 }
