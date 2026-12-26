@@ -480,7 +480,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
         else { assert.ok(ripios.length >= DESCANSAR); assert.equal(await p.locator("#pagina h2").textContent(), "Descansa y vuelve luego"); }
         return senaladas;
       };
-      await p.click('[data-empezar="unisono"]'); await vuelta(null, () => "unisono");
+      await p.click('[data-empezar="unisono"]'); await vuelta(null, (i) => (i % 7 === 6 ? "cruce" : "unisono"));       // «cruce» nunca es: así no se supera por suerte
       await p.click("[data-inicio]");
       assert.doesNotMatch(await p.locator('a[href="#unisono"]').textContent(), /Sin hacer/);
       // Solo se ve el grupo por el que se va: los seis candados y el monstruo. El de los enlaces, cerrado hasta vencerlo.

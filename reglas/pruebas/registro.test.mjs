@@ -69,7 +69,7 @@ test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async (
   const p = await abrir({ donde: "reglas/#cruce" });
   await entrar(p, ALBA);
   await p.click('[data-empezar="cruce"]');
-  const n = await vuelta(p, (i) => (i % 2 ? "cruce" : "correcto"));
+  const n = await vuelta(p, (i) => (i % 7 === 6 ? "unisono" : i % 2 ? "cruce" : "correcto"));       // «unisono» nunca es: así no se supera por suerte
   await alDia(p);
   const fotos = fotosDe(ALBA);
   assert.equal(fotos.length, n); assert.ok(n >= DESCANSAR);
