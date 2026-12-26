@@ -9,6 +9,7 @@
 | `005-entrada.sql` | A qué correos se les envía un código para entrar |
 | `006-contrapunto.sql` | Tres datos más en la foto de Contrapunto: qué nota se daba, el nivel y en qué voz |
 | `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
+| `011-precision.sql` | Aciertos a la primera en la última hora, y qué se falla más |
 | `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
