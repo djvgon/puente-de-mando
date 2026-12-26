@@ -113,14 +113,14 @@ test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en
 
 test("las XS también: la mezclada, y las notas tendenciales sin encontrar", async () => {
   const correo = "clase.ines@example.com", antes = 60;
-  for (const [c, t] of [["comunes", "comun_perdida"], ["cercanas", "salto"], ["contrario", "bajo_directo"], ["tendenciales", "sin_resolver"]]) hecha(correo, c, quince(t), "1 minute");       // sus cuatro candados
+  for (const [c, t] of [["comunes", "comun_perdida"], ["cercanas", "salto"], ["tendenciales", "sin_resolver"]]) hecha(correo, c, quince(t), "1 minute");       // sus tres candados
   const p = await abrir({ donde: "reglas/#jefe-xs" });
   await entrar(p, correo);
   await p.click('[data-empezar="jefe-xs"]');
-  const tipos = ["comun_perdida", "salto", "bajo_directo", "sin_resolver", "duplicada"];
+  const tipos = ["comun_perdida", "salto", "sin_resolver", "duplicada"];
   let hechas = 0;
   for (let i = 0; !(await p.locator(".final").count()); i++, hechas++) {
-    await p.click(`[data-respuesta="${tipos[i % 5]}"]`);
+    await p.click(`[data-respuesta="${tipos[i % 4]}"]`);
     if (await p.locator(".senalar").count()) { for (const v of [0, 1]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
   }

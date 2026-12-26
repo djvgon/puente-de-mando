@@ -8,7 +8,6 @@ export const TIPOS_XS = {
   correcto: { respuesta: null },
   comun_perdida: { respuesta: "No se mantiene la nota común.", titulo: "No se mantiene la nota común", pregunta: "Sí, hay una nota común que no se mantiene. ¿Qué voz la tenía?" },
   salto: { respuesta: "Una voz salta sin necesidad.", titulo: "Una voz salta sin necesidad", pregunta: "Sí, una voz salta sin necesidad. ¿Cuál?" },
-  bajo_directo: { respuesta: "El bajo podía ir en movimiento contrario.", titulo: "El bajo podía ir en movimiento contrario" },
   sin_resolver: { respuesta: "Una nota tendencial no resuelve.", titulo: "Una nota tendencial no resuelve", pregunta: "Sí, una nota tendencial no resuelve. ¿Qué voz la tiene?" },
   duplicada: { respuesta: "Una nota tendencial está duplicada.", titulo: "Una nota tendencial está duplicada", pregunta: "Sí, una nota tendencial está duplicada. ¿Qué dos voces la tienen?" },
 };
@@ -19,9 +18,6 @@ export const REGLAS_XS = {
   cercanas: { titulo: "Movimientos pequeños en las voces", codigo: "XS2", tipos: ["salto"],
     regla: "Cada voz va a la nota que tenga más cerca: por grado conjunto o, como mucho, de tercera. El bajo sí puede saltar.",
     aviso: "Aquí solo puede haber una voz que salta más de lo necesario. Mira la soprano, la contralto y el tenor; el bajo sí puede saltar." },
-  contrario: { titulo: "Movimiento contrario con el bajo", codigo: "XS3", tipos: ["bajo_directo"],
-    regla: "Si la soprano sube, procura que el bajo baje, y al revés. No siempre se puede, pero el enlace gana mucho.",
-    aviso: "Aquí solo puede fallar el bajo. Compáralo con la soprano: ¿van en direcciones contrarias?" },
   tendenciales: { titulo: "Notas tendenciales", codigo: "XS4", tipos: ["sin_resolver", "duplicada"],
     regla: "La sensible y la séptima del acorde de dominante tienen movimiento melódico obligado: la sensible sube a la tónica y la séptima baja una segunda. No se duplican nunca.",
     aviso: "Aquí solo pueden fallar las notas tendenciales. ¿Hay alguna duplicada? ¿Resuelven?" },
@@ -52,7 +48,7 @@ const ROMANOS = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
 // Todo lo que incumple un enlace. `dudoso`: algo que se podría discutir, y que no debe salir en una pregunta.
 export function analizarXS(tono, a, b) {
-  const errores = [], comunes = [...new Set(a.map(clase))].filter((c) => b.some((n) => clase(n) === c)), quieta = (v) => a[v].midi === b[v].midi, sube = (v) => Math.sign(b[v].midi - a[v].midi);
+  const errores = [], comunes = [...new Set(a.map(clase))].filter((c) => b.some((n) => clase(n) === c)), quieta = (v) => a[v].midi === b[v].midi;
   const deLas = (acorde, t, i) => (t ? ["sensible", "septima"].flatMap((que) => t[que].map((v) => ({ que, acorde: i, v }))) : []);
   const uno = tendencialesDe(tono, a), dos = tendencialesDe(tono, b), tendenciales = [...deLas(a, uno, 0), ...deLas(b, dos, 1)];
   let dudoso = Boolean(uno && dos);
@@ -68,10 +64,7 @@ export function analizarXS(tono, a, b) {
   // XS2
   const saltan = ARRIBA.filter((v) => pasos(a[v], b[v]) > 2);
   if (saltan.length) errores.push({ tipo: "salto", voces: saltan });
-  // XS3. Manda la soprano. Si unas voces van con el bajo y otras no, no está claro.
-  const conElBajo = ARRIBA.filter((v) => sube(v) && sube(v) === sube(3)), contra = ARRIBA.filter((v) => sube(v) && sube(3) && sube(v) !== sube(3));
-  if (conElBajo.length && !contra.length) { if (sube(0)) errores.push({ tipo: "bajo_directo", voces: [0, 3] }); else dudoso = true; }
-  else if (conElBajo.includes(0)) dudoso = true;
+  // El bajo que va con la soprano (XS3) no es un error: depende de la melodía (Diego, 26-XII-2026).
   // XS4
   const indirectas = [];
   if (uno) for (const { que, v } of deLas(a, uno, 0)) {
@@ -103,10 +96,6 @@ function mirar(tono, a, b) {
 
 // A qué nota debía ir la voz que falla. Si no hay ningún enlace bueno en el que vaya mejor, no es un error de quien escribe.
 function mejor(tono, a, b, { tipo, voces: [v], que }, buenos) {
-  if (tipo === "bajo_directo") {
-    const otro = b[3].midi + (b[3].midi > a[3].midi ? -12 : 12), c = [...b.slice(0, 3), nota(tono, otro)];
-    return otro !== a[3].midi && Math.abs(otro - a[3].midi) <= 7 && otro >= 41 && otro <= 60 && c[3].midi < b[2].midi && mirar(tono, a, c)?.errores.length === 0 ? { v: 3, nota: c[3] } : null;
-  }
   if (tipo === "duplicada") return {};
   if (tipo === "sin_resolver") { const n = que === "sensible" ? tono.grados[0] : tono.grados[2], salto = que === "sensible" ? 1 : a[v].midi % 12 === (n.clase + 1) % 12 ? -1 : -2; return { v, nota: nota(tono, a[v].midi + salto) }; }
   const c = buenos.filter((x) => (tipo === "comun_perdida" ? x[v].midi === a[v].midi : pasos(a[v], x[v]) <= 2)).sort((x, y) => pasos(a[v], x[v]) - pasos(a[v], y[v]))[0];
@@ -114,7 +103,7 @@ function mejor(tono, a, b, { tipo, voces: [v], que }, buenos) {
 }
 
 // ¿Enseña algo de su regla un enlace correcto?
-const sirve = { comunes: (r) => r.mantienen.length, cercanas: () => true, contrario: (r, a, b) => a[0].midi !== b[0].midi && a[3].midi !== b[3].midi, tendenciales: (r) => r.tendenciales.length };
+const sirve = { comunes: (r) => r.mantienen.length, cercanas: () => true, tendenciales: (r) => r.tendenciales.length };
 
 // Un enlace al azar del tipo pedido. `foco`: la regla que se practica, para que en los correctos haya algo suyo que mirar.
 export function generarEnlaceXS({ tipo, foco = null, textura = null, vistos = new Set(), azar = Math.random }) {
@@ -133,7 +122,7 @@ export function generarEnlaceXS({ tipo, foco = null, textura = null, vistos = ne
     const caben = [];
     for (const [b, r] of segundos) {
       if (tipo === "correcto") { if (!r.errores.length && sirve[regla](r, a, b) && (!primero || vez > 2000 || indirecta === r.indirectas.length > 0)) caben.push([b, r, null]); continue; }
-      if (r.errores.length !== 1 || r.errores[0].tipo !== tipo || r.errores[0].voces.length !== (tipo === "duplicada" || tipo === "bajo_directo" ? 2 : 1)) continue;
+      if (r.errores.length !== 1 || r.errores[0].tipo !== tipo || r.errores[0].voces.length !== (tipo === "duplicada" ? 2 : 1)) continue;
       if (tipo === "sin_resolver" && (r.errores[0].que !== falla || (r.errores[0].voces[0] === 3) !== enElBajo) && vez < 2000) continue;
       const debia = mejor(tono, a, b, r.errores[0], buenos);
       if (debia) caben.push([b, r, debia.nota ? debia : null]);
@@ -161,7 +150,6 @@ export function explicarEnlaceXS(e) {
   switch (e.tipo) {
     case "comun_perdida": return `El ${nombre(e, 0, v)} está en los dos acordes. Lo tenía ${LA_VOZ[v]}, y ahí debía quedarse.`;
     case "salto": return `${mayuscula(LA_VOZ[v])} salta de ${nombre(e, 0, v)} a ${hasta}${e.debia ? `, y tenía más cerca el ${e.debia.nota.sinOctava}` : ""}.`;
-    case "bajo_directo": return `La soprano y el bajo ${b[3].midi > a[3].midi ? "suben" : "bajan"} a la vez. El bajo podía ir al otro ${nombre(e, 1, 3)}, el de ${b[3].midi > a[3].midi ? "abajo" : "arriba"}.`;
     case "sin_resolver": return `${mayuscula(EL[e.que])} (${nombre(e, 0, v)}) debe ${e.que === "sensible" ? "subir" : "bajar"} a ${nombreGrado(e.tono, e.que === "sensible" ? 0 : 2)}, y ${LA_VOZ[v]} va a ${hasta}.`;
     case "duplicada": return `${mayuscula(EL[e.que])} (${hasta}) la tienen ${LA_VOZ[v]} y ${LA_VOZ[w]}. Solo puede llevarla una voz.`;
   }
@@ -173,7 +161,6 @@ export function explicarEnlaceXS(e) {
     return `${mayuscula(lista(e.tendenciales.map(({ v: t }, i) => (a[t].midi === b[t].midi ? `${ellas[i]} se mantiene` : `${ellas[i]} ${b[t].midi > a[t].midi ? "sube" : "baja"} a ${nombre(e, 1, t)}`))))}.`;
   }
   const comunes = [...new Set(e.mantienen.map((t) => nombre(e, 0, t)))];
-  if (e.foco === "contrario") return `La soprano ${b[0].midi > a[0].midi ? "sube y el bajo baja" : "baja y el bajo sube"}: movimiento contrario.`;
   if (e.foco === "comunes") return `${comunes.length > 1 ? `Las notas comunes (${lista(comunes)}) se quedan en su voz` : `La nota común (${comunes[0]}) se queda en su voz`}.`;
   return "Las voces de arriba se quedan donde están o van a la nota de al lado o a una tercera.";
 }
@@ -190,7 +177,6 @@ export function descartarEnlaceXS(e, marcada) {
   switch (marcada) {
     case "comun_perdida": return comunes.length ? explicarEnlaceXS({ ...e, foco: "comunes" }) : "Estos dos acordes no tienen ninguna nota común.";
     case "salto": return "Ninguna de las tres voces de arriba se mueve más de una tercera. El bajo sí puede saltar.";
-    case "bajo_directo": return a[3].midi === b[3].midi ? "El bajo no se mueve." : a[0].midi === b[0].midi ? "La soprano no se mueve, así que no va en la misma dirección que el bajo." : explicarEnlaceXS({ ...e, foco: "contrario" });
   }
   if (!e.tendenciales.length) return "Ninguno de los dos acordes es la dominante: no hay notas tendenciales.";
   if (marcada === "duplicada") return `${mayuscula(lista(e.tendenciales.map(({ que, acorde, v }) => `${EL[que]} (${nombre(e, acorde, v)}) solo la tiene ${LA_VOZ[v]}`)))}.`;

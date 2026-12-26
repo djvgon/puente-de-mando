@@ -57,7 +57,7 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
   const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = [{}, {}], flechas = [];
   for (const [i, v] of marcadas) clase[i][v] = "fuera";
   if (corregido) {
-    const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], contrario: [0, 3], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
+    const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
     const soloSegundo = e.tipo === "duplicada" || (e.foco === "tendenciales" && e.tipo === "correcto" && e.tendenciales[0]?.acorde === 1);
     for (const v of voces) { clase[1][v] = color; if (!soloSegundo) { clase[0][v] = color; flechas.push([v, v]); } }
     // Resolución indirecta: una flecha de puntos, de la sensible a la nota de la otra voz que la resuelve.
