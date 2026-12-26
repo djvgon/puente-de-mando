@@ -112,7 +112,7 @@ test("los enlaces se guardan igual, y cuentan para su regla en el semáforo y en
 });
 
 test("las XS también: la mezclada, y las notas tendenciales sin encontrar", async () => {
-  const correo = "clase.ines@example.com", antes = 60;
+  const correo = "clase.ines@example.com", antes = 45;
   for (const [c, t] of [["comunes", "comun_perdida"], ["cercanas", "salto"], ["tendenciales", "sin_resolver"]]) hecha(correo, c, quince(t), "1 minute");       // sus tres candados
   const p = await abrir({ donde: "reglas/#jefe-xs" });
   await entrar(p, correo);
