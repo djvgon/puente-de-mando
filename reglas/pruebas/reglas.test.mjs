@@ -579,7 +579,8 @@ test("al salir una pregunta nueva, la respuesta que cae donde se ha pulsado «Si
       assert.equal(await aspectos(), 1, `${id} ${width}: todas iguales`);
       const { x: a, y: b } = await p.locator(respuestas).nth(1).boundingBox();
       await p.mouse.move(a + 30, b + 15); await p.mouse.move(a + 40, b + 20);
-      assert.equal(await aspectos(), 2, `${id} ${width}: al mover el ratón, se marca la de debajo`);
+      for (let i = 0; i < 20 && await aspectos() !== 2; i++) await p.waitForTimeout(50);          // Safari tarda un poco en repintarlo
+      assert.equal(await aspectos(), 2, `${id} ${width}: al mover el ratón, se marca la de debajo (${await p.evaluate((r) => `html «${document.documentElement.className}», debajo: ${document.querySelectorAll(`:is(${r}):hover`).length}, desactivadas: ${document.querySelectorAll(`:is(${r}):disabled`).length}`, respuestas)})`);
     })));
   } finally { await navegador.close(); sitio.cerrar(); }
 });

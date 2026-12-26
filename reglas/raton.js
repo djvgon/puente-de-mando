@@ -4,7 +4,7 @@ export function vigilarRaton() {
   const clases = document.documentElement.classList;
   // Se compara dónde estaba, y no `movementX`, que Safari puede dejar en cero.
   let donde = null;
-  const quieto = () => clases.add("raton-quieto"), sitio = (e) => `${e.screenX},${e.screenY}`;
+  const quieto = () => clases.add("raton-quieto"), sitio = (e) => `${e.clientX},${e.clientY}`;
   quieto();
   document.addEventListener("click", quieto, true);
   document.addEventListener("pointerdown", (e) => { donde = sitio(e); }, true);
