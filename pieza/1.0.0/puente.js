@@ -8,6 +8,7 @@ import comun from "../configuracion.js";
 import { crearAlmacen } from "./almacen.js";
 import { crearCola } from "./cola.js";
 import { crearEntrada } from "./entrada.js";
+import { crearPresencia } from "./presencia.js";
 import { crearServicio } from "./servicio.js";
 import { ponerBarra, ponerPuerta } from "./barra.js";
 
@@ -185,6 +186,14 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
       p_que: String(que).replace(/\S+@\S+/g, "(correo)").slice(0, 500) });
   }
 
+  // ---------- Quién está trabajando ----------
+  // Solo desde que se abre una ficha: tener la página puesta sin haber empezado no es practicar.
+  const presencia = crearPresencia(async ({ quieto, fuera, ayuda }) => {
+    if (!quien()?.alumno) return;
+    const r = await leerCon((acreditacion) => servicio.llamar("estoy", { p_quieto: quieto, p_fuera: fuera, p_ayuda: ayuda }, { ficha: acreditacion, ms: 10000 }));
+    return !(r?.fin === "rechazo" && r.estado !== 401);   // no es alumno, o la base de datos todavía no lo admite
+  });
+
   // ---------- Fichas ----------
   // De cada ficha se anota lo justo para que lo suyo siga siendo suyo: de quién es y cuántos
   // intentos lleva cada ejercicio. Por dónde va y qué se ha contestado lo guarda la aplicación.
@@ -219,6 +228,7 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
       suceso(tipo, { ejercicio, segundos = 0, datos } = {}) {
         const por = impedimento();
         if (por) return { ...NO_GUARDADA, por };
+        if (tipo === "ayuda") presencia.ayudaPedida();
         registro(tipo, { segundos, datos, ejercicio });
         return { guardada: true };
       },
@@ -248,6 +258,7 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     almacen.escribir(`ficha.${id}`, { dueno: q.uid, fragmentos: [...fragmentos], intentos: {}, abierta: Date.now() });
     guardar("abrir_pasada", { p_id: id, p_aplicacion: aplicacion, p_version_aplicacion: version, p_tipo: tipo, p_repartida: !!repartida,
       p_modo: modo, p_titulo: titulo, p_lecciones: lecciones, p_filtro: filtro, p_fragmentos: fragmentos, p_empezada_en: hora() });
+    presencia.empezar();
     return ficha(id);
   }
 
@@ -257,6 +268,7 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     const f = ficha(id);
     if (f.impedimento || almacen.leer(`ficha.${id}`).terminada) return null;
     f.suceso("reanudacion", { ejercicio, segundos });
+    presencia.empezar();
     return f;
   }
 

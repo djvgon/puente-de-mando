@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 const { ENTRADA, DATOS, LLAVE = "", CLAVE, SECRETO, PG } = process.env;
 const dentro = { skip: PG ? false : "solo en la copia local: hay que mirar dentro de la base de datos" };
 const TABLAS = ["grupos", "matriculas", "pasadas", "registros", "errores", "listones", "notas_que_no_cuadran", "puente"];
-const PRIVADAS = ["centros", "codigos", "personas", "profesores", "entradas_rechazadas", "llaves", "pasadas_en_la_hoja", "aplicaciones", "modos", "formatos"];
+const PRIVADAS = ["centros", "codigos", "personas", "profesores", "entradas_rechazadas", "llaves", "pasadas_en_la_hoja", "aplicaciones", "modos", "formatos", "presencias"];
 
 async function pedir(url, { ficha, metodo = "GET", cuerpo, cabeceras = {} } = {}) {
   const r = await fetch(url, {
@@ -87,7 +87,8 @@ test("sin entrar no se lee ni se llama a nada", async () => {
   await sinPermiso(llamar(undefined, "terminar_pasada", terminar(randomUUID())));
   await sinPermiso(llamar(undefined, "apuntar_error", { p_aplicacion: "armonizar", p_version_aplicacion: "1", p_que: "x", p_ocurrido_en: ahora() }));
   await sinPermiso(llamar(undefined, "mi_liston", { p_aplicacion: "armonizar", p_modo: "Análisis", p_leccion: "A-7" }));
-  for (const f of ["nombres_de_mis_alumnos", "entradas_rechazadas"]) await sinPermiso(llamar(undefined, f));
+  for (const f of ["nombres_de_mis_alumnos", "entradas_rechazadas", "practicando_ahora"]) await sinPermiso(llamar(undefined, f));
+  await sinPermiso(llamar(undefined, "estoy", { p_quieto: 0 }));
 });
 
 test("una acreditación manipulada no vale", async () => {

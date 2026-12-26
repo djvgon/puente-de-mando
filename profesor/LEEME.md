@@ -6,6 +6,7 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 |---|---|
 | `principal.js` | Quién puede pasar |
 | `vista.js` | Las pantallas: la clase, un alumno, una ficha y en conjunto |
+| `presencia.js` | Trabajando, parado o fuera, y a partir de cuánto tiempo |
 | `lista.js` | La lista del curso: cargarla, dar de alta, descartar y borrar |
 | `graficos.js`, `piezas.js` | El calendario y las barras; fechas, y los nombres que se leen de cada ayuda, escucha e instrumento |
 | `ejemplo/`, `pruebas/grabar-ejemplo.mjs` | La misma vista con una clase inventada y grabada, para enseñarla sin entrar |
@@ -18,7 +19,8 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
   puede haberlo escrito cualquiera, y aquí hay nombres de alumnos.
 - Horas y días, en la hora de Madrid. El tiempo se cuenta por la diferencia entre cada anotación y la anterior de la
   misma ficha, y se apunta a la hora de la segunda.
-- «Practicando ahora» es quien ha guardado algo en los últimos diez minutos. Se mira cada medio minuto.
+- «Practicando ahora» es quien ha tenido una ficha abierta en los últimos diez minutos. Se mira cada cinco segundos. Cuándo se pasa a
+  «Parado» (un minuto sin tocar) y a «Fuera» (cinco segundos) lo decidió Diego, y se cambia en `presencia.js`.
 - Los avisos «En tu hoja» y cuándo pasaron las fichas los deja el puente (`../puente/`).
 - Las notas son las que calculó la aplicación. Aquí no se calcula ninguna nota de evaluación.
 - Si una aplicación nueva guarda ayudas o escuchas con otros nombres, salen tal cual hasta que se añadan en `piezas.js`.

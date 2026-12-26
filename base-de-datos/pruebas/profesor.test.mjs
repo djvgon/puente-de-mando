@@ -97,6 +97,29 @@ test("quién practica ahora: lo de hace un momento, y no lo que llega tarde", as
   assert.deepEqual(await bien(llamar(F.profesor2, "practicando_ahora")), []);
 });
 
+test("cómo está cada uno: lo dice él, lo ve solo su profesor y no queda historial", async () => {
+  const ana = codigoDe("ana"), ve = async (quien) => (await bien(llamar(F[quien], "practicando_ahora"))).find((x) => x.codigo === ana);
+  const cerca = (x, n) => assert.ok(x >= n && x <= n + 5, `${x} y no ${n}`);
+  await bien(llamar(F.ana, "estoy", { p_quieto: 70 }));
+  let x = await ve("profesora");
+  cerca(x.quieto, 70); cerca(x.callado, 0);
+  assert.deepEqual([x.fuera, x.ayuda, x.terminada, x.modo], [null, false, false, "Análisis"]);
+  await bien(llamar(F.ana, "estoy", { p_quieto: 30, p_fuera: 20, p_ayuda: true }));
+  x = await ve("profesora");
+  cerca(x.fuera, 20); assert.equal(x.ayuda, true);
+  assert.equal(await ve("profesor2"), undefined);
+  assert.equal(await ve("blas"), undefined);                          // un compañero
+  assert.equal(await ve("ana"), undefined);
+  assert.equal(dentro(`select count(*) from privado.presencias where codigo = '${ana}'`), "1");
+  await rechazado(llamar(F.visitante, "estoy", { p_quieto: 0 }), "no_es_alumno");
+  await bien(llamar(F.ana, "estoy", { p_quieto: -5, p_fuera: 2000000000 }));     // disparates: se recortan
+  assert.equal(dentro(`select toque <= now() and salida > now() - interval '25 hours' from privado.presencias where codigo = '${ana}'`), "t");
+  dentro(`update privado.presencias set aviso = now() - interval '61 minutes'`);
+  assert.equal(dentro("select count(*) from cron.job where jobname = 'limpiar-presencias' and active"), "1");
+  dentro(dentro("select command from cron.job where jobname = 'limpiar-presencias'"));
+  assert.equal(dentro("select count(*) from privado.presencias"), "0");
+});
+
 const fila = (nombre, alias, grupo = "A3-1", asignatura = "A3") => ({ nombre, correo: `${alias}@example.com`, grupo, asignatura });
 const cargar = (filas, mas = {}) => llamar(F.profesora, "cargar_lista", { p_curso: "2026-27", p_filas: filas, ...mas });
 
@@ -186,5 +209,5 @@ test("lo nuevo no abre permisos: nada para quien no ha entrado, y ninguna orden 
   assert.equal(dentro(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
     where nspname in ('public', 'privado') and (has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%' or not coalesce(proconfig::text like '%search_path=%', false))`), "0");
   assert.equal(dentro(`select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname = 'privado' and has_function_privilege('authenticated', p.oid, 'execute')`), "alumno_actual,concepto_de,mejor_tramo,mis_alumnos,profesor_actual,tramo_de");
+    where nspname = 'privado' and has_function_privilege('authenticated', p.oid, 'execute')`), "alumno_actual,concepto_de,mejor_tramo,mis_alumnos,presencias_de_mis_alumnos,profesor_actual,tramo_de");
 });

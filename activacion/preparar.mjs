@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -54,6 +54,11 @@ from public.grupos;
 // Para el proyecto que ya las tenía antes de que existiera 009.
 dejar("9-ultimas-respuestas-REAL.txt", `${leer("base-de-datos/009-ultimas-respuestas.sql")}
 select case when privado.tramo_de('cruce') = 15 and privado.tramo_de('jefe') = 20 then 'LISTO' else 'FALTA' end as resultado;
+`);
+
+// Para el proyecto que ya las tenía antes de que existiera 010.
+dejar("10-presencia-REAL.txt", `${leer("base-de-datos/010-presencia.sql")}
+select case when to_regprocedure('public.estoy(integer, integer, boolean)') is not null and exists (select from cron.job where jobname = 'limpiar-presencias') then 'LISTO' else 'FALTA' end as resultado;
 `);
 
 if (direccion) {

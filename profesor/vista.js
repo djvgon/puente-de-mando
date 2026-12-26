@@ -3,6 +3,7 @@ import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, 
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
+import { cuentaDe, comoEsta } from "./presencia.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
@@ -55,7 +56,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc"), rpc("entradas_rechazadas"), fuente.pedir("errores?order=ocurrido_en.desc&limit=50"), fuente.pedir("puente?select=ultima_vez,listones_copiados_en,avisos")]);
     const de = new Map(resumen.map((r) => [r.codigo, r]));
     const directo = h("div", {}, practicando(clase, ahora));
-    repaso = async () => directo.replaceChildren(practicando(clase, await rpc("practicando_ahora")));
+    repaso = async () => renovar(directo, practicando(clase, await rpc("practicando_ahora")));
 
     const dobles = clase.todos.filter((a) => new Set(a.grupos.map((g) => g.asignatura)).size > 1);
     // El guion que lleva las fichas a la hoja pasa cada pocos minutos: media hora sin pasar es que se ha parado.
@@ -85,10 +86,24 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       h("p.pie", {}, puenteALaHoja && !parado && `Fichas pasadas a tu hoja por última vez: ${fechaCorta(puenteALaHoja.ultima_vez)}, ${hora(puenteALaHoja.ultima_vez)}. `, copiado ? `Mínimos copiados de tu hoja por última vez: ${fechaCorta(copiado)}, ${hora(copiado)}.` : "Los mínimos de tu hoja no se han copiado todavía.")];
   }
   function practicando(clase, ahora) {
-    const grupos = clase.grupos.map((g) => [g, ahora.filter((x) => g.alumnos.some((a) => a.codigo === x.codigo))]).filter(([, x]) => x.length);
+    const de = new Map(ahora.map((x) => [x.codigo, x]));
+    const grupos = clase.grupos.map((g) => [g, g.alumnos.filter((a) => de.has(a.codigo)), g.alumnos.filter((a) => !de.has(a.codigo))]).filter(([, x]) => x.length);
+    const estados = new Map(ahora.map((x) => [x.codigo, comoEsta(x)]));
     return h("section.ahora", {}, h("h2", {}, "Practicando ahora"),
-      grupos.length ? grupos.map(([g, suyos]) => h("div", {}, h("h3", {}, g.rotulo), h("ul", {}, suyos.map((x) => h("li", {}, enlace(`ficha-${x.pasada_id}`, clase.quien(x.codigo).nombre), " ",
-          h("small", {}, [x.modo, x.titulo, x.ejercicio && x.de > 1 && `ejercicio ${x.ejercicio}${x.modo === "Reglas de escritura" ? "" : ` de ${x.de}`}`, hace(x.ultimo, fuente.ahora())].filter(Boolean).join(" · "))))))) : h("p.vacio", {}, "Nadie en los últimos diez minutos."));
+      grupos.length ? [h("p.cuenta", {}, cuentaDe([...new Set(grupos.flatMap(([, x]) => x))].map((a) => estados.get(a.codigo))).map(([clave, texto]) => h(`span.estado.${clave}`, {}, texto))),
+        grupos.map(([g, suyos, faltan]) => h("div", {}, h("h3", {}, g.rotulo), h("ul", {}, suyos.map((a) => { const x = de.get(a.codigo), e = estados.get(a.codigo); return h("li", {}, enlace(`ficha-${x.pasada_id}`, a.nombre),
+          e && h(`span.estado.${e.clave}`, {}, e.texto),
+          h("small", {}, [x.modo, x.titulo, x.ejercicio && x.de > 1 && `ejercicio ${x.ejercicio}${x.modo === "Reglas de escritura" ? "" : ` de ${x.de}`}`, !e && hace(x.ultimo, fuente.ahora())].filter(Boolean).join(" · "))); })),
+          faltan.length > 0 && h("p.faltan-ahora", {}, h("small", {}, `Sin practicar ahora: ${faltan.map((a) => a.nombre).join(", ")}.`)))),
+      ] : h("p.vacio", {}, "Nadie en los últimos diez minutos."));
+  }
+  // Cambia cada pocos segundos: si están los mismos, solo se tocan los textos, para no quitar un nombre justo cuando se va a pulsar.
+  function renovar(caja, nuevo) {
+    const nombres = (x) => [...x.querySelectorAll("li a")].map((a) => a.href + a.textContent).join();
+    const partes = (x) => [...x.querySelectorAll(".cuenta, li .estado, small")];
+    const [viejas, nuevas] = [partes(caja), partes(nuevo)];
+    if (!nuevas.length || nombres(caja) !== nombres(nuevo) || viejas.length !== nuevas.length) return caja.replaceChildren(nuevo);
+    viejas.forEach((v, i) => { if (!v.isEqualNode(nuevas[i])) v.replaceWith(nuevas[i]); });
   }
 
   // ---------- Un alumno ----------
@@ -272,7 +287,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     cuerpo.replaceChildren(...contenido.flat(9).filter(Boolean));
   }
   const alCambiar = () => { scrollTo(0, 0); ir(); };
-  const cada = setInterval(() => { if (!document.hidden) repaso?.().catch(() => {}); }, 30000);   // si falla una vez, a la siguiente
+  const cada = setInterval(() => { if (!document.hidden) repaso?.().catch(() => {}); }, 5000);   // si falla una vez, a la siguiente
   addEventListener("hashchange", alCambiar);
   ir();
   return () => { vez++; clearInterval(cada); removeEventListener("hashchange", alCambiar); };

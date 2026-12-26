@@ -583,3 +583,49 @@ test("al dar de baja a un alumno deja de guardarse, y se le dice", { skip: PG ? 
   await enBarra(p, "Practicas como"); await alDia(p);     // lo que quedó pendiente llega si vuelve a la lista
   assert.ok((await mirar("dario", "registros?tipo=eq.foto")).length >= 1);
 });
+
+// Lo que el aparato dice de si se está trabajando. `document.hidden` se finge: en estas pruebas ninguna pestaña se tapa de verdad.
+test("avisa de si se trabaja, se para o se sale, sin estorbar a lo demás", async () => {
+  const c = await aparato({ preparar: () => {
+    let tapada = false, adelanto = 0;
+    const reloj = Date.now;
+    Date.now = () => reloj() + adelanto;
+    Object.defineProperty(document, "hidden", { get: () => tapada });
+    globalThis.tapar = (x) => { tapada = x; document.dispatchEvent(new Event("visibilitychange")); };
+    globalThis.pasan = (s) => { adelanto += s * 1000; };
+  } });
+  const avisos = () => s.peticiones.filter((x) => x.ruta.endsWith("/estoy")).map((x) => x.cuerpo);
+  const ultimo = async (vale) => { for (let i = 0; i < 100; i++) { const u = avisos().at(-1); if (u && vale(u)) return u; await new Promise((f) => setTimeout(f, 50)); } assert.fail(JSON.stringify(avisos())); };
+  const p = await abrir(c);
+  await p.waitForTimeout(300);
+  assert.deepEqual(avisos(), []);                                      // sin haber entrado, nada
+  await entrar(p, "cloe"); await p.locator("#ficha form").waitFor();
+  assert.deepEqual(await ultimo(() => true), { p_quieto: 0, p_fuera: null, p_ayuda: false });
+  await p.evaluate(() => { pasan(90); tapar(true); });
+  const salio = await ultimo((x) => x.p_fuera !== null);
+  assert.ok(salio.p_quieto >= 90 && salio.p_fuera === 0 && !salio.p_ayuda, JSON.stringify(salio));
+  await p.evaluate(() => { pasan(30); tapar(false); });
+  assert.ok((await ultimo((x) => x.p_fuera === null)).p_quieto <= 1);
+  await p.evaluate(() => pasan(100));
+  const antes = avisos().length;
+  await p.mouse.click(5, 5);                                           // estaba parado y vuelve a tocar: se dice en el acto
+  await ultimo(() => avisos().length > antes);
+  // Una ayuda que se abre en otra ventana.
+  await p.evaluate(() => { const id = JSON.parse(localStorage.getItem("demostracion.ficha")).pasada; puente.retomarFicha(id).suceso("ayuda", { ejercicio: 1, datos: { cual: "cifrados" } }); tapar(true); });
+  assert.equal((await ultimo((x) => x.p_fuera !== null)).p_ayuda, true);
+  await p.evaluate(() => tapar(false));
+  await ultimo((x) => x.p_fuera === null);
+  assert.deepEqual(p.fallos, []);
+});
+
+test("si la base de datos todavía no admite estos avisos, deja de darlos y se practica igual", async () => {
+  s.averia = ({ ruta }) => (ruta.endsWith("/estoy") ? { estado: 404, texto: '{"code":"PGRST202","message":"no existe"}' } : null);
+  const p = await dentroDe(await aparato(), "cloe"), id = await idFicha(p);
+  await fichaEntera(p);
+  await alDia(p);
+  comprobarEntera(await pasada("cloe", id));
+  await p.evaluate(() => { dispatchEvent(new Event("pagehide")); });
+  await p.waitForTimeout(300);
+  assert.equal(s.peticiones.filter((x) => x.ruta.endsWith("/estoy")).length, 1);
+  assert.equal((await estado(p)).guardado, "al_dia");
+});

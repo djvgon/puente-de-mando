@@ -94,6 +94,8 @@ const planes = Object.entries(ALUMNADO).map(([alias, asignatura], i) => {
   if (AHORA) {
     if (["bruno", "marta", "olga"].includes(alias))
       ordenes.push(...ficha({ empieza: hoy - 200000, modo: "Análisis", leccion: "A-8", titulo: titulo("A-8", "Análisis"), n: 8, hasta: entre(1, 2), nivel: 0.8, costumbres }));
+    // Uno trabajando, una parada y otra que ha salido de la página.
+    if (ordenes.length) ordenes.push(["estoy", { bruno: { p_quieto: 4 }, marta: { p_quieto: 130 }, olga: { p_quieto: 45, p_fuera: 40 } }[alias]]);
     return { alias, ordenes };
   }
   const ganas = [0.33, 0.2, 0.12, 0.26, 0.05, 0.18][i % 6], talento = 0.6 + (i * 7 % 10) / 40, tarde = [17, 19, 21, 16, 22][i % 5];
