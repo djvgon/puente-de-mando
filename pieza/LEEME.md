@@ -9,6 +9,7 @@ de armonía. `../demostracion/` es una aplicación pequeña que la usa de princi
 | `1.0.0/puente.js` | Lo que usa la aplicación |
 | `1.0.0/entrada.js` | Entrar y salir. Lo único que hay que cambiar para entrar de otra forma |
 | `1.0.0/cola.js`, `almacen.js`, `servicio.js` | Guardar en el aparato y enviar sin perder ni repetir |
+| `1.0.0/presencia.js` | Avisar de si se está trabajando, parado o fuera de la página, para la vista de profesor |
 | `1.0.0/barra.js` | Lo que se ve: quién practica, si se está guardando, entrar y salir |
 | `pruebas/` | Las comprobaciones, en un navegador de verdad y provocando los fallos |
 
@@ -53,6 +54,12 @@ una pasada con las mismas funciones, que no guardan nada.
   intento que use la nota ha de ser también el primero de verdad.
 - Toda ficha lleva título y lecciones (`["A-7"]`, `["Co-1"]`). Los `datos` cumplen el formato declarado en
   `../base-de-datos/`. Nunca un nombre ni un correo.
+
+## Quién está trabajando
+
+Desde que se abre una ficha, la pieza avisa sola de cuánto hace que se tocó la página y de si sigue delante: la aplicación no tiene que
+hacer nada. Si se sale justo después de un suceso `ayuda`, se entiende que se está mirando la ayuda en su ventana. No puede saber qué
+se mira en lugar de la página, y con la pantalla del móvil apagada también consta como fuera.
 
 ## Cómo se evita perder el trabajo
 

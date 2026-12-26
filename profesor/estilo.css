@@ -32,7 +32,9 @@ select, input, textarea { padding: .4rem .5rem; border: 1px solid var(--raya); b
 .ancha { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--raya); } thead th { font-size: .875rem; font-weight: 600; color: var(--rotulo); } .n { text-align: right; white-space: nowrap; } tbody tr:last-child > * { border-bottom: 0; }
 .clase { min-width: 36rem; table-layout: fixed; } .clase th:first-child { width: 34%; }
 .temas td { white-space: nowrap; } .temas small { display: block; } .camino { font-size: 1.1rem; font-variant-numeric: tabular-nums; } .camino a { text-decoration: none; } .camino a:hover { text-decoration: underline; }
-.ahora ul { list-style: none; padding: 0; } .ahora li { padding: .15rem 0; } .avisos li { margin: .35rem 0; } .antiguos { margin-top: 1.4rem; } summary { cursor: pointer; }
+.ahora ul { list-style: none; padding: 0; } .ahora li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding: .45rem 0; border-bottom: 1px solid var(--raya); } .ahora li:last-child { border-bottom: 0; } .ahora li small { grid-column: 1; } .ahora li .estado { grid-column: 2; grid-row: 1 / span 2; }
+.estado { padding: .15rem .7rem; border-radius: 1rem; font-size: .9rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; background: var(--tenue); color: var(--suave); } .cuenta { display: flex; flex-wrap: wrap; gap: .4rem; }
+.estado.trabajando { background: var(--fondo-bien); color: light-dark(#1f6b40, #86dba3); } .estado.parado { background: light-dark(#ffedbd, #44360f); color: light-dark(#7a4e00, #ffd479); } .estado.fuera { background: var(--fondo-mal); color: light-dark(#a01f18, #ffaca3); } .avisos li { margin: .35rem 0; } .antiguos { margin-top: 1.4rem; } summary { cursor: pointer; }
 .senal { display: inline-block; margin: 0 .3rem .2rem 0; padding: .05rem .5rem; font-size: .8125rem; font-weight: 400; border-radius: 1rem; background: var(--fondo-aviso); } .senal.mal { background: var(--fondo-mal); }
 .nota strong { font-size: 1.5rem; }
 /* La ficha */

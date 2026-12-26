@@ -78,6 +78,28 @@ test("la clase: quién practica ahora, qué hay que revisar y los grupos", async
   assert.deepEqual(p.fallos, []);
 });
 
+test("trabajando, parado, fuera, con una ayuda, sin señal o terminado, y se renueva solo sin quitar los nombres", async () => {
+  const poner = (alias, aviso, toque, salida, ayuda = false) => dentro(`insert into privado.presencias select '${codigoDe(alias)}', now() - interval '${aviso} s', now() - interval '${toque} s', ${salida === null ? "null" : `now() - interval '${salida} s'`}, ${ayuda}
+    on conflict (codigo) do update set aviso = excluded.aviso, toque = excluded.toque, salida = excluded.salida, ayuda = excluded.ayuda`);
+  poner("bruno", 0, 10, null); poner("marta", 0, 130, null); poner("olga", 40, 45, 40);
+  const p = await abrir(DOCENTE);
+  const de = (nombre) => p.locator(".ahora li", { hasText: nombre }).locator(".estado");
+  const sale = (nombre, texto) => de(nombre).filter({ hasText: texto }).waitFor();
+  await sale("Bruno", /^Trabajando$/); await sale("Marta", /^Parado · 2 min$/); await sale("Olga", /^Fuera · 4\d s$/);
+  assert.match(await p.locator(".ahora .cuenta").innerText(), /1 trabajando\s+1 parado\s+1 fuera/);
+  await p.locator(".ahora").getByText(/^Sin practicar ahora: .*Alba de Mentira/).waitFor();
+  await p.evaluate(() => { globalThis.antes = document.querySelector(".ahora li a"); });
+  poner("bruno", 0, 3, 3); poner("marta", 60, 60, null); poner("olga", 90, 100, 90, true);
+  await sale("Bruno", /^Fuera/);                                       // a los cinco segundos de salir
+  await sale("Marta", /^Sin señal · 1 min$/); await sale("Olga", /^Con una ayuda$/);
+  assert.equal(await p.evaluate(() => antes.isConnected), true);
+  const id = dentro(`select id from public.pasadas where codigo = '${codigoDe("bruno")}' order by empezada_en desc limit 1`);
+  dentro(`update public.pasadas set terminada_en = now(), formato = 1, valores = (select valores from public.pasadas where valores is not null limit 1) where id = '${id}'`);
+  await sale("Bruno", /^Ha terminado$/);
+  dentro(`update public.pasadas set terminada_en = null, formato = null, valores = null where id = '${id}'`);
+  assert.deepEqual(p.fallos, []);
+});
+
 test("el puente: sus avisos, cuándo pasó y si se ha parado", async () => {
   await ve(await abrir(DOCENTE), "Los mínimos de tu hoja no se han copiado todavía");
   dentro(`insert into public.puente select codigo, now(), now(), '["<b>«Ponderación»</b>, A3: aviso inventado"]' from privado.personas where correo = '${DOCENTE}'`);

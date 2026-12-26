@@ -8,6 +8,7 @@
 | `004-puente.sql` | Las órdenes del guion que lleva las fichas a la hoja, y las llaves con las que se presenta |
 | `005-entrada.sql` | A qué correos se les envía un código para entrar |
 | `006-contrapunto.sql` | Tres datos más en la foto de Contrapunto: qué nota se daba, el nivel y en qué voz |
+| `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
 | `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
@@ -37,6 +38,8 @@ cuenta, sea cual sea la forma de entrar. Por eso en Supabase ha de seguir activa
 - **`registros`**: cada «Comprobar» (`foto`) y cada suceso suelto. Lo común va en columnas; lo propio de
   la aplicación, en `datos`, y se rechaza si no cumple el formato declarado.
 - **`errores`**: lo que falló al guardar.
+- **`privado.presencias`**: cuánto hace que cada uno tocó la página y si la tiene delante. Una sola fila por alumno, sin historial;
+  se borra cuando lleva una hora sin renovarse.
 - **`grupos`**, **`matriculas`** y **`listones`**.
 
 Todo ello va con un código. Nombres y correos solo están en la zona `privado`, y en la lista de cuentas
