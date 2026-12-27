@@ -439,7 +439,7 @@ test("con un código: si el correo no sale, se dice y se puede practicar sin gua
   await p.getByRole("button", { name: "Practicar sin guardar" }).waitFor();
   let pedida;
   s.averia = ({ ruta, consulta }) => (ruta === "/auth/v1/authorize" ? (pedida = consulta, volverDeGoogle(consulta, "error=x&error_description=De+vuelta")) : null);
-  await p.getByRole("button", { name: "Soy profesor: entrar con Google" }).click();
+  await p.getByRole("button", { name: "Entrar como profesor" }).click();
   await enBarra(p, /De vuelta/);
   assert.equal(pedida.get("provider"), "google");
 });
