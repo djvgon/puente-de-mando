@@ -217,6 +217,71 @@ test("lo pegado de la hoja se lee por sus títulos, y los fallos se dicen con su
   assert.deepEqual(mal.fallos.map((f) => f.slice(0, 6)), ["Fila 3", "Fila 4", "Fila 5"]);
 });
 
+const notasDe = (alias) => dentro(`select string_agg(clase || ' ' || tema || ' ' || modo || ' ' || nota, ', ' order by clase, tema, modo) from public.anotaciones where codigo = '${codigoDe(alias)}'`);
+async function abrirAnotar(grupo) {
+  const p = await abrir(DOCENTE, "#anotar");
+  await p.getByLabel("Grupo").selectOption({ label: grupo });
+  const de = (nombre) => p.locator(".anotar > li", { hasText: nombre });
+  return { p, de, abrirA: (nombre) => de(nombre).locator(".quien-es").click(), poner: (modo, n) => p.getByRole("button", { name: `${modo}: ${n}`, exact: true }).click(), guardar: () => p.getByRole("button", { name: "Guardar", exact: true }).click() };
+}
+
+test("anotar: todos los modos de un alumno de una sola vez, y al volver a entrar sigue ahí", async () => {
+  const { p, de, abrirA, poner, guardar } = await abrirAnotar("A4-1");
+  await abrirA("Karen");
+  await poner("Bajo cifrado", 7); await poner("Armonización de bajo", 8);
+  await p.getByLabel("Nota de Armonización de soprano").fill("6,5");
+  await guardar();
+  await ve(p, "1 alumno anotado de 8");
+  assert.equal(s.peticiones.filter((x) => x.ruta.endsWith("/anotar")).length, 1);
+  assert.equal(notasDe("karen"), "casa  Armonización de bajo 8.00, casa  Armonización de soprano 6.50, casa  Bajo cifrado 7.00");
+  // Pasar a otro también guarda, y una nota imposible no se deja atrás sin decirlo.
+  await abrirA("Lucas"); await p.getByLabel("Nota de Bajo cifrado").fill("12"); await abrirA("Marta");
+  await ve(p, "Una nota ha de ser un número de 0 a 10");
+  await p.getByLabel("Nota de Bajo cifrado").fill("9"); await abrirA("Marta");
+  await ve(p, "2 alumnos anotados de 8");
+  assert.equal(notasDe("lucas"), "casa  Bajo cifrado 9.00");
+  assert.deepEqual(p.fallos, []);
+
+  const otra = await abrirAnotar("A4-1");
+  assert.match(await otra.de("Karen").innerText(), /Cifrado 7\s*Bajo 8\s*Soprano 6,5/);
+  await otra.abrirA("Karen"); await otra.poner("Bajo cifrado", 7); await otra.guardar();       // tocar la que está puesta la quita
+  await otra.de("Karen").getByText("Cifrado").waitFor({ state: "detached" });
+  await otra.p.waitForFunction(() => !document.querySelector(".anotar .estado"));
+  assert.equal(notasDe("karen"), "casa  Armonización de bajo 8.00, casa  Armonización de soprano 6.50");
+  await otra.p.evaluate((c) => { location.hash = `alumno-${c}`; }, codigoDe("karen"));
+  await ve(otra.p, "Lo que le has anotado");
+});
+
+test("anotar una prueba: una sola armonización por alumno; y un monstruo, solo Análisis", async () => {
+  const { p, abrirA, poner, guardar } = await abrirAnotar("A4-1");
+  await p.getByRole("button", { name: "Prueba en clase" }).click();
+  await p.getByLabel(/^Tema/).fill("Prueba 1"); await p.getByLabel(/^Tema/).press("Tab");
+  await abrirA("Olga"); await poner("Armonización de bajo", 7); await poner("Armonización de soprano", 9); await guardar();
+  await ve(p, "1 alumno anotado de 8");
+  assert.equal(notasDe("olga"), "prueba Prueba 1 Armonización de soprano 9.00");
+  await p.getByRole("button", { name: "Monstruo en papel" }).click();
+  await abrirA("Olga");
+  assert.equal(await p.locator(".panel .modo").count(), 1);
+  assert.deepEqual(p.fallos, []);
+});
+
+test("anotar sin conexión: lo dice, no se pierde al cambiar de pantalla y se guarda solo al volver", async () => {
+  const { p, de, abrirA, poner, guardar } = await abrirAnotar("A4-1");
+  s.averia = (x) => (x.ruta.endsWith("/anotar") ? "antes" : null);
+  await abrirA("Pablo"); await poner("Bajo cifrado", 6); await guardar();
+  await de("Pablo").getByText("Sin guardar").waitFor();
+  await ve(p, "Hay 1 alumno sin guardar");
+  await p.getByRole("link", { name: "Semáforo" }).click(); await p.locator("h1", { hasText: "Semáforo" }).waitFor();
+  await p.getByRole("link", { name: "Anotar" }).click(); await de("Pablo").getByText("Sin guardar").waitFor();
+  assert.equal(notasDe("pablo"), "");
+  s.averia = (x) => (x.ruta.endsWith("/anotar") ? "despues" : null);      // llega, pero no se entera: repetirlo no estropea nada
+  await p.waitForTimeout(9000);
+  s.averia = () => null;
+  await de("Pablo").getByText("Sin guardar").waitFor({ state: "detached", timeout: 20000 });
+  assert.equal(notasDe("pablo"), "casa  Bajo cifrado 6.00");
+  assert.deepEqual(p.fallos, []);
+});
+
 // Lo último: cambia la clase.
 test("cargar la lista, dar de alta y borrar, con su aviso antes", async () => {
   const p = await abrir(DOCENTE, "#lista");

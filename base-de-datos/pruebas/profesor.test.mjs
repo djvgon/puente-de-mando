@@ -188,6 +188,36 @@ test("dar de alta o descartar a quien intentó entrar", async () => {
   assert.deepEqual(await bien(llamar(F.visitante, "entrar")), { alumno: true, profesor: false, nombre: "Vera Inventada" });
 });
 
+test("anotar en clase: solo el profesor, en su grupo, todos los modos de una vez, y repetirlo no duplica", async () => {
+  const ana = codigoDe("ana"), dario = codigoDe("dario");
+  const grupo = (alias, quien) => Number(dentro(`select g.id from public.matriculas m join public.grupos g on g.id = m.grupo_id join privado.personas p on p.codigo = g.profesor where m.codigo = '${codigoDe(alias)}' and m.activa and p.correo = '${quien}@example.com' limit 1`));
+  const g = grupo("ana", "profesora"), hoy = dentro("select (now() at time zone 'Europe/Madrid')::date");
+  const envio = (mas) => ({ p_codigo: ana, p_grupo_id: g, p_dia: hoy, p_clase: "casa", p_tema: " Tema 12 ", p_notas: { "Bajo cifrado": 7, "Armonización de bajo": 8.5 }, ...mas });
+  const suyas = async (quien) => (await bien(leer(F[quien], "anotaciones?select=codigo,tema,modo,nota&order=modo")));
+  await rechazado(llamar(undefined, "anotar", envio())); await rechazado(leer(undefined, "anotaciones"));
+  for (const a of ["ana", "elsa", "visitante"]) await rechazado(llamar(F[a], "anotar", envio()), "no_es_profesor");
+  await rechazado(llamar(F.profesor2, "anotar", envio()), "no_es_de_ese_grupo");
+  await rechazado(llamar(F.profesora, "anotar", envio({ p_codigo: dario })), "no_es_de_ese_grupo");
+  await rechazado(llamar(F.profesora, "anotar", envio({ p_codigo: dario, p_grupo_id: grupo("dario", "profesor2") })), "no_es_de_ese_grupo");
+  for (const p_dia of [null, "2027-09-20", "2025-10-01"]) await rechazado(llamar(F.profesora, "anotar", envio({ p_dia })), "dia_mal");
+  for (const p_notas of [null, {}, [7], { "Bajo cifrado": 11 }, { "Bajo cifrado": -1 }, { "Bajo cifrado": "7" }]) await rechazado(llamar(F.profesora, "anotar", envio({ p_notas })), "notas_mal");
+  await rechazado(llamar(F.profesora, "anotar", envio({ p_notas: { "Bajo cifrado": 7, Inventado: 7 } })));
+  await rechazado(llamar(F.profesora, "anotar", envio({ p_clase: "examen" })));
+  assert.deepEqual(await suyas("profesora"), []);                       // lo rechazado no deja nada a medias
+
+  for (let i = 0; i < 2; i++) await bien(llamar(F.profesora, "anotar", envio()));
+  assert.deepEqual(await suyas("profesora"), [{ codigo: ana, tema: "Tema 12", modo: "Armonización de bajo", nota: 8.5 }, { codigo: ana, tema: "Tema 12", modo: "Bajo cifrado", nota: 7 }]);
+  assert.equal(dentro("select count(cambiada_en) from public.anotaciones"), "0");
+  await bien(llamar(F.profesora, "anotar", envio({ p_notas: { "Bajo cifrado": 9, "Armonización de bajo": null } })));
+  assert.deepEqual((await suyas("profesora")).map((x) => [x.modo, x.nota]), [["Bajo cifrado", 9]]);
+  assert.equal(dentro("select count(cambiada_en) from public.anotaciones"), "1");
+  for (const a of ["ana", "blas", "profesor2", "visitante"]) assert.deepEqual(await suyas(a), []);
+  for (const method of ["POST", "PATCH", "DELETE"]) {
+    const r = await fetch(`${DATOS}/anotaciones?modo=eq.Bajo cifrado`, { method, headers: { "content-type": "application/json", authorization: `Bearer ${F.profesora}` }, body: method === "DELETE" ? undefined : JSON.stringify({ nota: 1 }) });
+    assert.ok(!r.ok, method);
+  }
+});
+
 test("borrar a un alumno: solo a los suyos, y su actividad queda con el código", async () => {
   const blas = codigoDe("blas");
   await rechazado(llamar(F.profesora, "borrar_alumno", { p_codigo: codigoDe("dario") }), "no_se_puede_borrar");

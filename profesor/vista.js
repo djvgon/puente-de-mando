@@ -4,6 +4,7 @@ import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
+import { crearAnotador, anotado } from "./anotar.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
@@ -14,7 +15,7 @@ const porTema = (a, b) => a.localeCompare(b, "es", { numeric: true });
 export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   const cuerpo = h("main");
   const enlace = (a, texto) => h("a", { href: `#${a}` }, texto);
-  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("conjunto", "En conjunto"), enlace("semaforo", "Semáforo"), enlace("lista", "Lista del curso"));
+  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("anotar", "Anotar"), enlace("conjunto", "En conjunto"), enlace("semaforo", "Semáforo"), enlace("lista", "Lista del curso"));
   pagina.replaceChildren(h("header", {}, h("strong", {}, "Vista de profesor"), menu,
     h("span.quien", {}, nombre, " ", salir && h("button", { type: "button", onclick: salir }, "Salir"))), cuerpo);
 
@@ -111,7 +112,8 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   const notaDe = (p) => (p.nota ? [h("strong", {}, p.nota), p.nota_final !== p.nota && h("small.debajo", {}, `${p.nota_final} tras corregir`)] : "—");
 
   async function pantallaAlumno(codigo) {
-    const [clase, pasadas, practica, noCuadran] = await Promise.all([cargarClase(), rpc("pasadas_de", { p_codigo: codigo }), rpc("practica", { p_codigo: codigo }), fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc")]);
+    const [clase, pasadas, practica, noCuadran, anotadas] = await Promise.all([cargarClase(), rpc("pasadas_de", { p_codigo: codigo }), rpc("practica", { p_codigo: codigo }), fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc"),
+      fuente.pedir(`anotaciones?codigo=eq.${codigo}&select=dia,clase,tema,modo,nota&order=dia.desc,clase,tema,modo`).catch(() => null)]);   // null: falta pegar 012
     const a = clase.alumnos.get(codigo);
     if (!a) return [h("p.vacio", {}, "Esa persona no está entre tus alumnos. "), enlace("clase", "Volver a la clase")];
     const mal = new Set(noCuadran.map((n) => n.pasada_id)), hoy = diaDe(fuente.ahora());
@@ -149,6 +151,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
         `${cuantos(terminadas.length, "ficha terminada", "fichas terminadas")} y ${aMedias.length} sin terminar`].join(" · ")),
       temas.length > 0 && h("section", {}, h("h2", {}, "Cómo va en cada tema"), h("p.explica", {}, "La nota del primer intento de cada ficha terminada, de la más antigua a la más reciente. Las fichas que mezclan temas salen en todos los suyos."),
         h("div.ancha", {}, h("table.temas", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Tema"), modos.map((m) => h("th", { scope: "col" }, m)))), h("tbody", {}, temas.map((l) => h("tr", {}, h("th", { scope: "row" }, l), modos.map((m) => casilla(l, m)))))))),
+      anotadas && anotado(anotadas),
       h("section", {}, h("h2", {}, "Cuándo practica"), calendario(deEsteCurso, hoy, comienzo)),
       h("section", {}, h("h2", {}, "A qué horas"), porHoras(deEsteCurso)),
       h("section", {}, h("h2", {}, "Todo lo que ha hecho"),
@@ -270,9 +273,10 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   }
 
   // ---------- Ir de una a otra ----------
-  const PANTALLAS = { clase: pantallaClase, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }) };
+  const anotador = crearAnotador({ rpc, fuente, cargarClase });
+  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }) };
   async function ir() {
-    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|alumno|ficha|conjunto|semaforo|lista)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
+    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|anotar|alumno|ficha|conjunto|semaforo|lista)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
     repaso = null;
     cuerpo.setAttribute("aria-busy", "true");
     for (const a of menu.children) a.toggleAttribute("data-aqui", a.hash === `#${cual}`);
@@ -290,5 +294,5 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
   const cada = setInterval(() => { if (!document.hidden) repaso?.().catch(() => {}); }, 5000);   // si falla una vez, a la siguiente
   addEventListener("hashchange", alCambiar);
   ir();
-  return () => { vez++; clearInterval(cada); removeEventListener("hashchange", alCambiar); };
+  return () => { vez++; anotador.quitar(); clearInterval(cada); removeEventListener("hashchange", alCambiar); };
 }
