@@ -43,7 +43,7 @@ async function hacer(ficha, { tipo = "ficha", repartida = true, modo = "Análisi
 
 test("sin llave, con una mala, o con sesión de alumno o de profesor, no se llama a nada del puente", async () => {
   const ORDENES = [["puente_pendientes"], ["puente_marcar", { p_ids: [] }], ["puente_anotar", { p_listones: [], p_avisos: [] }], ["leer_tabla", { p_tabla: "personas" }], ["leer_tabla", { p_tabla: "registros" }],
-    ["puente_entradas_nuevas"], ["puente_entradas_avisadas", { p_correos: [] }]];
+    ["puente_entradas_nuevas"], ["puente_entradas_avisadas", { p_correos: [] }], ["puente_anotaciones"], ["puente_anotaciones_hechas", { p_pasadas: [], p_quitadas: [] }], ["leer_tabla", { p_tabla: "anotaciones" }]];
   for (const [f, c] of ORDENES) {
     for (const mala of [undefined, "", "puente_00", `${LLAVE}0`]) await rechazado(conLlave(mala, f, c), "llave_mal");
     for (const quien of ["ana", "profesora"]) await rechazado(comoAlumno(F[quien], f, c ?? {}));
@@ -279,6 +279,76 @@ test("listones: la copia sustituye a la anterior, el alumno ve el suyo, y si la 
   for (const f of [F.ana, undefined]) assert.deepEqual((await pedir(`${DATOS}/puente`, f ? { authorization: `Bearer ${f}` } : {})).datos?.length ?? 0, 0);
 });
 
+// ---------- Lo anotado en clase ----------
+const DE_CLASE = ["Sello", "Correo", "Alumno", "Grupo", "Asignatura", "Modo", "Procedencia", "Nota", "Escritura", "OK2", "Armonía", "Comentario", "id", "Evaluación", "Tema", "Sintaxis", "Lección"];
+const VIEJA = [new Date("2026-11-10T10:00:00Z"), "ana@example.com", "Ana Inventada", "A3", "A3", "", "Escrito", 7, "", "", "", "a mano", "", "1.ª", "", "", ""];
+const conAnotaciones = ({ cabecera = DE_CLASE, evaluacion = [["", ""], ["Evaluación que se calcula", "2.ª"]], ...mas } = {}) => {
+  const g = nuevo(mas);
+  g.hojas.push(new Hoja("Anotaciones", [cabecera, VIEJA]), new Hoja("Evaluación", evaluacion));
+  g.anotadas = () => g.hojas[2].filas.slice(1).map((f) => Object.fromEntries(cabecera.map((r, i) => [r, f[i] ?? ""])));
+  return g;
+};
+const GRUPO = Number(dentro("select g.id from public.matriculas m join public.grupos g on g.id = m.grupo_id join privado.personas p on p.codigo = g.profesor join privado.personas a on a.codigo = m.codigo where a.correo = 'ana@example.com' and m.activa and p.correo = 'profesora@example.com' limit 1"));
+const ANA = dentro("select codigo from privado.personas where correo = 'ana@example.com'");
+async function anotar(mas) {
+  const p_id = randomUUID();
+  await bien(comoAlumno(F.profesora, "anotar", { p_id, p_codigo: ANA, p_grupo_id: GRUPO, p_temas: ["A-7", "A-8", "A-12"], p_marcas: { "Cifrado barroco": 1, "Paralelas y directas": 2 }, p_leccion: "", p_anotada_en: "2026-12-20T11:30:00Z", ...mas }));
+  return p_id;
+}
+const quitarla = (p_id) => bien(comoAlumno(F.profesora, "quitar_anotacion", { p_id }));
+
+test("lo anotado en clase pasa como lo escribía la pantalla de la hoja, una sola vez, y sin tocar lo que había", async () => {
+  const [grupo, asignatura] = dentro(`select nombre || '|' || asignatura from public.grupos where id = ${GRUPO}`).split("|");
+  const uno = await anotar(), dos = await anotar({ p_temas: [], p_marcas: { Modulación: 3 }, p_leccion: "medias", p_anotada_en: "2026-12-20T11:31:00Z" });
+  const g = conAnotaciones();
+  g.llamar("pasar");
+  const comun = { Correo: "ana@example.com", Alumno: "Ana Inventada", Grupo: grupo, Asignatura: asignatura, Modo: "", Procedencia: "Escrito", OK2: "", "Armonía": "", Comentario: "", "Evaluación": "2.ª" };
+  assert.deepEqual(g.anotadas().slice(1), [
+    { ...comun, Sello: new Date("2026-12-20T11:30:00Z"), Nota: 7.5, Tema: "A-7, A-8, A-12", Escritura: "Paralelas y directas:2 · Cifrado barroco:1", Sintaxis: "", "Lección": "", id: uno },
+    { ...comun, Sello: new Date("2026-12-20T11:31:00Z"), Nota: 6, Tema: "", Escritura: "", Sintaxis: "Modulación:3", "Lección": "Lo usa a medias", id: dos }]);
+  assert.deepEqual(g.hojas[2].filas[1], VIEJA);
+  assert.equal(filas(g).length, 0);
+  g.llamar("pasar");
+  assert.equal(g.anotadas().length, 3);
+  assert.equal(g.propiedades.AVISOS, undefined);
+
+  await quitarla(uno); g.llamar("pasar");                                 // deshecha después: sin nota, y la fila se queda
+  assert.deepEqual(g.anotadas().map((f) => f.Nota), [7, "", 6]);
+  g.hojas[2].filas[2][7] = 5; g.llamar("pasar");                          // si luego él escribe otra a mano, no se le vuelve a borrar
+  assert.deepEqual(g.anotadas().map((f) => f.Nota), [7, 5, 6]);
+  await quitarla(await anotar()); g.llamar("pasar");                      // deshecha antes de pasar: ni llega
+  assert.equal(g.anotadas().length, 3);
+});
+
+test("lo anotado en clase: un corte por medio no repite ni deja una nota deshecha contando", async () => {
+  const id = await anotar(), g = conAnotaciones();
+  g.averia = (o) => (o === "puente_anotaciones_hechas" ? "antes" : null);
+  g.llamar("pasar");
+  assert.match(g.propiedades.AVISOS, /no ha podido pasar a la hoja; no se pierde/);
+  assert.equal(g.anotadas().length, 2);
+  g.averia = () => null; g.llamar("pasar");
+  assert.equal(g.anotadas().length, 2);
+  assert.equal(g.propiedades.AVISOS, undefined);
+
+  const otra = await anotar();
+  g.averia = (o) => (o === "puente_anotaciones_hechas" ? "antes" : null); g.llamar("pasar");
+  await quitarla(otra); g.averia = () => null; g.llamar("pasar");
+  assert.deepEqual(g.anotadas().map((f) => [f.id, f.Nota]), [["", 7], [id, 7.5], [otra, ""]]);
+});
+
+test("lo anotado en clase: si a la hoja le falta algo, avisa, no escribe, y las fichas pasan igual", async () => {
+  await anotar();
+  for (const [mal, dice] of [[{ cabecera: DE_CLASE.filter((x) => x !== "Lección") }, /falta la columna «Lección»/], [{ evaluacion: [["Otra cosa", "2.ª"]] }, /no encuentro cuál se calcula/]]) {
+    const g = conAnotaciones(mal), ficha = await hacer(F.ana);
+    g.llamar("pasar");
+    assert.deepEqual(filas(g).map((f) => f.Pasada), [ficha]);
+    assert.equal(g.anotadas().length, 1); assert.match(g.propiedades.AVISOS, dice);
+  }
+  const g = conAnotaciones({ cabecera: DE_CLASE.filter((x) => x !== "Evaluación") });       // esa columna puede no estar
+  g.llamar("pasar");
+  assert.equal(g.anotadas().length, 2);
+});
+
 // ---------- La noche y los avisos ----------
 test("la copia de seguridad lo trae todo, y con ella se rehacen las tablas", () => {
   const g = nuevo();
@@ -288,7 +358,7 @@ test("la copia de seguridad lo trae todo, y con ella se rehacen las tablas", () 
   assert.equal(raiz.acceso, "PRIVADO");
   const cuenta = JSON.parse(copia.archivos.at(-1).contenido).filas;
   for (const [tabla, n] of Object.entries(cuenta)) {
-    const esquema = ["grupos", "matriculas", "pasadas", "registros", "errores", "listones"].includes(tabla) ? "public" : "privado";
+    const esquema = ["grupos", "matriculas", "pasadas", "registros", "errores", "listones", "anotaciones"].includes(tabla) ? "public" : "privado";
     const filas = partes.filter((p) => p.nombre.startsWith(`${tabla}-0`)).flatMap((p) => JSON.parse(p.contenido));
     assert.equal(filas.length, n);
     const etiqueta = "$copia$", rehecha = `jsonb_populate_recordset(null::${esquema}.${tabla}, ${etiqueta}${JSON.stringify(filas)}${etiqueta})`;

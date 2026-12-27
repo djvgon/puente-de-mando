@@ -20,6 +20,7 @@ class Celdas {
   setValues(v) { v.forEach((fila, i) => fila.forEach((x, j) => { const f = (this.hoja.filas[this.f - 1 + i] ??= []); while (f.length < this.c - 1 + j) f.push(""); f[this.c - 1 + j] = entender(x); })); return this; }
   setValue(x) { return this.setValues([[x]]); }
   setNumberFormat() { return this; }
+  clearContent() { return this.setValues(Array.from({ length: this.nf }, () => Array(this.nc).fill(""))); }
   getValue() { return this.getValues()[0][0]; }
   getDisplayValue() { return String(this.getValue()); }
   getFormulas() { return this.getValues().map((f) => f.map(() => "")); }      // entender() no deja entrar ninguna

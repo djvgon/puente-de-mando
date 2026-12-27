@@ -8,7 +8,7 @@ se calculen en la base de datos.
 | `puente.gs` | El guion |
 | `pruebas/pruebas.gs` | Solo para probar en Google: crea una hoja y un formulario con alumnos inventados y lo comprueba todo |
 | `pruebas/puente.test.mjs`, `pruebas/google-de-mentira.mjs` | Las comprobaciones de fuera de Google, con sus servicios imitados y la base de datos de verdad |
-| `../base-de-datos/004-puente.sql` | Las órdenes a las que puede llamar, y su llave |
+| `../base-de-datos/004-puente.sql`, `012-anotaciones.sql` | Las órdenes a las que puede llamar, y su llave |
 
 ## Qué hace
 
@@ -19,6 +19,8 @@ se calculen en la base de datos.
 3. Comprueba en la columna `Pasada` que están escritas, y solo entonces las marca. Si se corta por medio, la vez
    siguiente ve las que ya estaban y no las repite.
 4. Copia los listones de `Ponderación` y deja los avisos en la vista de profesor.
+5. Añade al final de `Anotaciones` lo anotado en clase, con el mismo formato que la pantalla de la hoja y con la evaluación que diga la
+   pestaña `Evaluación`. La columna `id` sirve para no repetir. Si se deshace una anotación, le borra allí la nota y deja la fila.
 
 **Cada noche** (`noche`): copia de seguridad en una carpeta de Drive (se guardan 30) y un correo de resumen, solo si
 hay algo nuevo.

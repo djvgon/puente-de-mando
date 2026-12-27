@@ -188,32 +188,37 @@ test("dar de alta o descartar a quien intentó entrar", async () => {
   assert.deepEqual(await bien(llamar(F.visitante, "entrar")), { alumno: true, profesor: false, nombre: "Vera Inventada" });
 });
 
-test("anotar en clase: solo el profesor, en su grupo, todos los modos de una vez, y repetirlo no duplica", async () => {
+test("anotar en clase: solo el profesor, en su grupo; la nota la calcula la base de datos, y repetir un envío no lo duplica", async () => {
   const ana = codigoDe("ana"), dario = codigoDe("dario");
   const grupo = (alias, quien) => Number(dentro(`select g.id from public.matriculas m join public.grupos g on g.id = m.grupo_id join privado.personas p on p.codigo = g.profesor where m.codigo = '${codigoDe(alias)}' and m.activa and p.correo = '${quien}@example.com' limit 1`));
-  const g = grupo("ana", "profesora"), hoy = dentro("select (now() at time zone 'Europe/Madrid')::date");
-  const envio = (mas) => ({ p_codigo: ana, p_grupo_id: g, p_dia: hoy, p_clase: "casa", p_tema: " Tema 12 ", p_notas: { "Bajo cifrado": 7, "Armonización de bajo": 8.5 }, ...mas });
-  const suyas = async (quien) => (await bien(leer(F[quien], "anotaciones?select=codigo,tema,modo,nota&order=modo")));
+  const g = grupo("ana", "profesora"), ahora = new Date().toISOString();
+  const envio = (mas) => ({ p_id: randomUUID(), p_codigo: ana, p_grupo_id: g, p_temas: ["A-7", "A-9"], p_marcas: { "Paralelas y directas": 2, "Cifrado barroco": 1, Cadencias: 1 }, p_leccion: "", p_anotada_en: ahora, ...mas });
+  const suyas = (quien) => bien(leer(F[quien], "anotaciones?select=codigo,temas,marcas,leccion,nota,quitada_en&order=recibida_en"));
   await rechazado(llamar(undefined, "anotar", envio())); await rechazado(leer(undefined, "anotaciones"));
-  for (const a of ["ana", "elsa", "visitante"]) await rechazado(llamar(F[a], "anotar", envio()), "no_es_profesor");
+  for (const a of ["ana", "elsa", "visitante"]) for (const [f, c] of [["anotar", envio()], ["quitar_anotacion", { p_id: randomUUID() }]]) await rechazado(llamar(F[a], f, c), "no_es_profesor");
   await rechazado(llamar(F.profesor2, "anotar", envio()), "no_es_de_ese_grupo");
   await rechazado(llamar(F.profesora, "anotar", envio({ p_codigo: dario })), "no_es_de_ese_grupo");
   await rechazado(llamar(F.profesora, "anotar", envio({ p_codigo: dario, p_grupo_id: grupo("dario", "profesor2") })), "no_es_de_ese_grupo");
-  for (const p_dia of [null, "2027-09-20", "2025-10-01"]) await rechazado(llamar(F.profesora, "anotar", envio({ p_dia })), "dia_mal");
-  for (const p_notas of [null, {}, [7], { "Bajo cifrado": 11 }, { "Bajo cifrado": -1 }, { "Bajo cifrado": "7" }]) await rechazado(llamar(F.profesora, "anotar", envio({ p_notas })), "notas_mal");
-  await rechazado(llamar(F.profesora, "anotar", envio({ p_notas: { "Bajo cifrado": 7, Inventado: 7 } })));
-  await rechazado(llamar(F.profesora, "anotar", envio({ p_clase: "examen" })));
+  for (const mal of [{ p_temas: null }, { p_temas: ["7"] }, { p_temas: ["A-7", null] }, { p_marcas: [] }, { p_marcas: null }, { p_marcas: { Inventado: 1 } }, { p_marcas: { Cadencias: 4 } }, { p_marcas: { Cadencias: "1" } }, { p_leccion: "otra" }, { p_leccion: null }, { p_anotada_en: null }, { p_id: null }])
+    await rechazado(llamar(F.profesora, "anotar", envio(mal)), "anotacion_mal");
   assert.deepEqual(await suyas("profesora"), []);                       // lo rechazado no deja nada a medias
 
-  for (let i = 0; i < 2; i++) await bien(llamar(F.profesora, "anotar", envio()));
-  assert.deepEqual(await suyas("profesora"), [{ codigo: ana, tema: "Tema 12", modo: "Armonización de bajo", nota: 8.5 }, { codigo: ana, tema: "Tema 12", modo: "Bajo cifrado", nota: 7 }]);
-  assert.equal(dentro("select count(cambiada_en) from public.anotaciones"), "0");
-  await bien(llamar(F.profesora, "anotar", envio({ p_notas: { "Bajo cifrado": 9, "Armonización de bajo": null } })));
-  assert.deepEqual((await suyas("profesora")).map((x) => [x.modo, x.nota]), [["Bajo cifrado", 9]]);
-  assert.equal(dentro("select count(cambiada_en) from public.anotaciones"), "1");
+  // Las mismas cuentas que la pantalla de la hoja: el peor de cada eje y, después, el tope.
+  const nota = (p_marcas, p_leccion = "") => Number(dentro(`select privado.nota_de_anotacion('${JSON.stringify(p_marcas)}', '${p_leccion}')`));
+  assert.deepEqual([nota({}), nota({}, "medias"), nota({}, "no"), nota({ Cadencias: 3, "Saltos y extremos": 3, Duplicaciones: 3 }), nota({ Cadencias: 3, "Saltos y extremos": 3 }, "medias"), nota({ "Saltos y extremos": 3 }, "no"), nota({ Modulación: 1 })], [10, 6, 4, 2, 2, 4, 9]);
+
+  const uno = envio({ p_anotada_en: "2099-01-01T00:00:00Z" });
+  for (let i = 0; i < 2; i++) assert.equal(await bien(llamar(F.profesora, "anotar", uno)), 6.5);
+  await bien(llamar(F.profesora, "quitar_anotacion", { p_id: randomUUID() }));       // aún no había llegado: no pasa nada
+  await bien(llamar(F.profesor2, "quitar_anotacion", { p_id: uno.p_id }));           // ni es suya, ni la quita
+  assert.deepEqual(await suyas("profesora"), [{ codigo: ana, temas: ["A-7", "A-9"], marcas: uno.p_marcas, leccion: "", nota: 6.5, quitada_en: null }]);
+  assert.equal(dentro("select count(*) from public.anotaciones where anotada_en > now()"), "0");
+  await bien(llamar(F.profesora, "quitar_anotacion", { p_id: uno.p_id }));
+  await bien(llamar(F.profesora, "anotar", uno));                                    // un envío rezagado no la devuelve
+  assert.ok((await suyas("profesora"))[0].quitada_en);
   for (const a of ["ana", "blas", "profesor2", "visitante"]) assert.deepEqual(await suyas(a), []);
   for (const method of ["POST", "PATCH", "DELETE"]) {
-    const r = await fetch(`${DATOS}/anotaciones?modo=eq.Bajo cifrado`, { method, headers: { "content-type": "application/json", authorization: `Bearer ${F.profesora}` }, body: method === "DELETE" ? undefined : JSON.stringify({ nota: 1 }) });
+    const r = await fetch(`${DATOS}/anotaciones?id=eq.${uno.p_id}`, { method, headers: { "content-type": "application/json", authorization: `Bearer ${F.profesora}` }, body: method === "DELETE" ? undefined : JSON.stringify({ nota: 1 }) });
     assert.ok(!r.ok, method);
   }
 });

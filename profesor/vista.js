@@ -4,7 +4,7 @@ import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
-import { crearAnotador, anotado } from "./anotar.js";
+import { crearAnotador } from "./anotar.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
@@ -113,7 +113,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
 
   async function pantallaAlumno(codigo) {
     const [clase, pasadas, practica, noCuadran, anotadas] = await Promise.all([cargarClase(), rpc("pasadas_de", { p_codigo: codigo }), rpc("practica", { p_codigo: codigo }), fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc"),
-      fuente.pedir(`anotaciones?codigo=eq.${codigo}&select=dia,clase,tema,modo,nota&order=dia.desc,clase,tema,modo`).catch(() => null)]);   // null: falta pegar 012
+      fuente.pedir(`anotaciones?codigo=eq.${codigo}&quitada_en=is.null&select=id,temas,marcas,leccion,nota,anotada_en&order=anotada_en.desc`).catch(() => null)]);   // null: falta pegar 012
     const a = clase.alumnos.get(codigo);
     if (!a) return [h("p.vacio", {}, "Esa persona no está entre tus alumnos. "), enlace("clase", "Volver a la clase")];
     const mal = new Set(noCuadran.map((n) => n.pasada_id)), hoy = diaDe(fuente.ahora());
@@ -151,7 +151,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
         `${cuantos(terminadas.length, "ficha terminada", "fichas terminadas")} y ${aMedias.length} sin terminar`].join(" · ")),
       temas.length > 0 && h("section", {}, h("h2", {}, "Cómo va en cada tema"), h("p.explica", {}, "La nota del primer intento de cada ficha terminada, de la más antigua a la más reciente. Las fichas que mezclan temas salen en todos los suyos."),
         h("div.ancha", {}, h("table.temas", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Tema"), modos.map((m) => h("th", { scope: "col" }, m)))), h("tbody", {}, temas.map((l) => h("tr", {}, h("th", { scope: "row" }, l), modos.map((m) => casilla(l, m)))))))),
-      anotadas && anotado(anotadas),
+      anotadas && anotador.anotado(anotadas),
       h("section", {}, h("h2", {}, "Cuándo practica"), calendario(deEsteCurso, hoy, comienzo)),
       h("section", {}, h("h2", {}, "A qué horas"), porHoras(deEsteCurso)),
       h("section", {}, h("h2", {}, "Todo lo que ha hecho"),

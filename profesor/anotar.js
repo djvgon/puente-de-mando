@@ -1,174 +1,246 @@
-// Anotar en clase. Se toca a un alumno, salen todos los modos a la vez y se guarda todo de una vez (Diego: elegir antes el modo obligaba
-// a tres anotaciones por alumno). Lo que no se haya podido guardar se queda aquí y se vuelve a intentar solo.
-import { h, coma, numero, diaDe, fechaCorta, mediodia, cuantos } from "./piezas.js";
+// Anotar en clase los ejercicios escritos: grupo, temas y alumno, y se tocan los errores. La nota se calcula sola.
+// Es la pantalla que Diego encargó el 8 de diciembre para su hoja, con dos cambios suyos: varios temas a la vez, y solo pulsando.
+// Lo que no se haya podido guardar se queda en el aparato, aunque se cierre la página, y se vuelve a intentar solo.
+import { h, coma, diaDe, fechaCorta } from "./piezas.js";
 
-export const CLASES = { casa: "Ejercicios de casa", prueba: "Prueba en clase", monstruo: "Monstruo en papel" };
-const RAPIDAS = [5, 6, 7, 8, 9, 10];
-const CORTOS = { "Bajo cifrado": "Cifrado", "Armonización de bajo": "Bajo", "Armonización de soprano": "Soprano" };
-const corto = (modo) => CORTOS[modo] ?? modo;
-export function modosDe(clase, asignatura) {
-  if (clase === "monstruo") return ["Análisis"];
-  const armonizar = ["Armonización de bajo", "Armonización de soprano"];
-  if (clase === "prueba") return armonizar;
-  return ["Bajo cifrado", ...armonizar, "Análisis", ...(/^ *co/i.test(asignatura) ? ["Contrapunto"] : [])];
+// Las familias de la cuadrícula con la que corrige los exámenes. Los errores están también en base-de-datos/012-anotaciones.sql.
+const FAMILIAS = [
+  { eje: "escritura", familia: "El acorde", errores: ["Notas del acorde", "Duplicaciones", "Tesitura y distancias"] },
+  { eje: "escritura", familia: "El enlace", errores: ["Paralelas y directas", "Notas tendenciales", "Movimiento y notas comunes"] },
+  { eje: "escritura", familia: "Cifrado", errores: ["Cifrado barroco", "Cifrado funcional", "No se corresponden"] },
+  { eje: "escritura", familia: "La melodía", errores: ["Perfil melódico", "Escala menor melódica", "Saltos y extremos"] },
+  { eje: "sintaxis", familia: "Sintaxis diatónica", errores: ["Cadencias", "Prolongaciones armónicas", "Síncopa armónica", "Marchas progresivas"] },
+  { eje: "sintaxis", familia: "Sintaxis cromática", errores: ["Préstamos tonales", "Préstamos modales", "Modulación"] },
+];
+const NIVELES = ["", "leve", "medio", "grave"], DESCUENTO = [0, 1, 2.5, 4];
+const LECCION = { medias: { dice: "Lo usa a medias", tope: 6 }, no: { dice: "No lo usa", tope: 4 } };
+const TITULOS = { 3: "Melodías y esquemas de acordes", 4: "Enlace de acordes. Escritura para coro", 5: "I, V y V7", 6: "I6, V6 y VII6", 7: "V7 en inversión", 8: "II, IV y II6", 9: "El 64 cadencial", 10: "El VI y IV6",
+  11: "El II7", 12: "Otros usos del IV, IV6 y VI", 13: "La modulación al V", 14: "La modulación al relativo", 15: "Modulación diatónica al resto de tonos (1 alteración)", 16: "Modulación diatónica al resto de tonos (2 alteraciones)",
+  17: "Las dominantes secundarias", 18: "Préstamos del homónimo", 19: "La sexta napolitana", 20: "La séptima disminuida (dominante)", 21: "La séptima disminuida (dominante secundaria)", 22: "Marchas progresivas (I)", 23: "Marchas progresivas (II)" };
+
+// De cada eje solo descuenta el peor error: marcar varios explica mejor lo que ha pasado, sin castigar más.
+export function notaDe(marcas, leccion) {
+  const peor = { escritura: 0, sintaxis: 0 }, dice = [];
+  for (const { eje, errores } of FAMILIAS) for (const e of errores) peor[eje] = Math.max(peor[eje], marcas[e] ?? 0);
+  let nota = 10;
+  for (const [eje, n] of Object.entries(peor)) if (n) { nota -= DESCUENTO[n]; dice.push(`${eje} ${NIVELES[n]} (−${coma(DESCUENTO[n])})`); }
+  if (leccion) {
+    const { dice: texto, tope } = LECCION[leccion];
+    dice.push(tope < nota ? `${texto}: tope ${tope}` : texto);
+    nota = Math.min(nota, tope);
+  }
+  return { nota, dice: dice.join(" · ") || "sin errores marcados" };
 }
-// «7,5», «7.5» o «10». undefined: no es una nota.
-export function leerNota(texto) {
-  const t = texto.trim();
-  if (!t) return null;
-  const n = /^\d{1,2}([.,]\d{1,2})?$/.test(t) ? numero(t) : NaN;
-  return n >= 0 && n <= 10 ? n : undefined;
+// Tres seguidos o más se juntan: «A-7 a A-9, A-12».
+export function escribirTemas(temas) {
+  const partes = [];
+  for (const p of ["A-", "Co-"]) {
+    const n = temas.filter((t) => t.startsWith(p)).map((t) => Number(t.slice(p.length))).sort((a, b) => a - b);
+    for (let i = 0, j; i < n.length; i = j) {
+      for (j = i + 1; n[j] === n[j - 1] + 1; j++);
+      if (j - i > 2) partes.push(`${p}${n[i]} a ${p}${n[j - 1]}`); else for (let k = i; k < j; k++) partes.push(p + n[k]);
+    }
+  }
+  return partes.join(", ");
 }
 
-const recordado = () => { try { return JSON.parse(sessionStorage.getItem("anotar")) ?? {}; } catch { return {}; } };
-const recordar = (x) => { try { sessionStorage.setItem("anotar", JSON.stringify(x)); } catch { /* sin almacén, se elige otra vez */ } };
+const leer = (almacen, clave, siNo) => { try { return JSON.parse(globalThis[almacen].getItem(clave)) ?? siNo; } catch { return siNo; } };
+const escribir = (almacen, clave, x) => { try { globalThis[almacen].setItem(clave, JSON.stringify(x)); return true; } catch { return false; } };
+const COLA = "anotaciones-sin-guardar";      // sin nombres: solo el código de cada alumno
 
-// Lo que está a medio escribir o sin guardar vive aquí, para que no se pierda al ir a otra pantalla y volver.
 export function crearAnotador({ rpc, fuente, cargarClase }) {
-  const pendientes = new Map();      // de cada alumno, día y prueba: { envio, notas, estado: "escrito" | "guardando" | "falla", dice }
-  let refrescar = () => {}, reloj = null, filas = [], turno = 0;
-  const clave = (x) => [x.p_grupo_id, x.p_codigo, x.p_dia, x.p_clase, x.p_tema].join("|");
-  const sinGuardar = () => [...pendientes.values()].filter((p) => p.estado !== "escrito");
-  const guardarEscritos = () => { for (const p of [...pendientes.values()]) if (p.estado !== "falla") enviar(p); };
-  const avisar = (ev) => { if (pendientes.size) ev.preventDefault(); };
+  // De cada anotación: { envio, nota, quitar, intentado, dice, rechazada }. Su identificador lo pone el aparato, y por eso repetir un envío no la duplica.
+  const cola = new Map(leer("localStorage", COLA, []).map((p) => [p.envio.p_id, p])), enviando = new Set();
+  let alCambiar = () => {}, reloj = null, cerrado = false, aSalvo = true;
+  const guardarCola = () => { aSalvo = escribir("localStorage", COLA, [...cola.values()]); };
+  const avisar = (ev) => { if (cola.size && !aSalvo) ev.preventDefault(); };       // sin sitio en el aparato, cerrar sí la perdería
   addEventListener("beforeunload", avisar);
-  addEventListener("hashchange", guardarEscritos);     // se va a otra pantalla
 
   async function enviar(p) {
-    if (p.estado === "guardando") { p.otraVez = true; return; }
-    p.estado = "guardando";
-    const enviadas = { ...p.notas };
-    refrescar(p.envio.p_codigo);
+    const id = p.envio.p_id, quitar = p.quitar;
+    if (enviando.has(id) || cerrado) return;
+    enviando.add(id);
+    let hecha = false;
     try {
-      await rpc("anotar", { ...p.envio, p_notas: enviadas });
-      const e = p.envio, suya = (f) => f.grupo_id === e.p_grupo_id && f.codigo === e.p_codigo && f.dia === e.p_dia && f.clase === e.p_clase && f.tema === e.p_tema;
-      filas = filas.filter((f) => !(suya(f) && f.modo in enviadas));
-      for (const [modo, nota] of Object.entries(enviadas)) if (nota !== null) filas.push({ codigo: e.p_codigo, grupo_id: e.p_grupo_id, dia: e.p_dia, clase: e.p_clase, tema: e.p_tema, modo, nota });
-      for (const [modo, nota] of Object.entries(enviadas)) if (p.notas[modo] === nota) delete p.notas[modo];
-      if (!Object.keys(p.notas).length) pendientes.delete(clave(e));
-      else { p.estado = "escrito"; if (p.otraVez) { p.otraVez = false; return void enviar(p); } }      // ha seguido escribiendo mientras se guardaba
+      if (!quitar) { p.intentado = true; guardarCola(); await rpc("anotar", p.envio); }
+      else if (p.intentado) await rpc("quitar_anotacion", { p_id: id });
+      hecha = true;
+      delete p.dice;
     } catch (error) {
-      p.estado = "falla";
       p.dice = error.message;
-      // Con un motivo, la base de datos lo ha rechazado y repetirlo no lo arregla; sin él, suele ser la conexión.
-      p.repetir = !error.motivo;
-      if (p.repetir) reloj ??= setTimeout(() => { reloj = null; for (const x of sinGuardar()) if (x.repetir) enviar(x); }, 8000);
+      // Con un motivo, la base de datos la ha rechazado y repetirla no lo arregla; sin él, suele ser la conexión.
+      p.rechazada = Boolean(error.motivo);
+      if (p.rechazada && p.quitar && !quitar) hecha = true;        // rechazada y ya deshecha: no hay nada que quitar
+      else if (!p.rechazada) reloj ??= setTimeout(() => { reloj = null; enviarTodo(); }, 8000);
     }
-    refrescar(p.envio.p_codigo);
+    enviando.delete(id);
+    if (hecha && p.quitar !== quitar && !p.rechazada) return enviar(p);      // la ha deshecho mientras se guardaba
+    if (hecha) cola.delete(id);
+    guardarCola();
+    alCambiar(p, hecha);
   }
+  function enviarTodo() { for (const p of cola.values()) if (!p.rechazada) enviar(p); }
+  function apuntar(envio, nota) {
+    const p = { envio, nota, quitar: false, intentado: false };
+    cola.set(envio.p_id, p); guardarCola(); enviar(p);
+    return p;
+  }
+  function deshacer(p) {
+    p.quitar = true; p.rechazada = false;
+    cola.set(p.envio.p_id, p); guardarCola();
+    return enviar(p);
+  }
+  addEventListener("online", enviarTodo);
+  enviarTodo();
 
   async function pantalla() {
-    const clase = await cargarClase(), grupos = clase.grupos.filter((g) => g.alumnos.length);
-    if (!grupos.length) return [h("h1", {}, "Anotar en clase"), h("p.vacio", {}, "Todavía no hay ningún grupo con alumnos.")];
-    const hoy = diaDe(fuente.ahora()), antes = recordado();
-    const elegido = { grupo: grupos.find((g) => g.id === antes.grupo) ?? grupos[0], clase: antes.clase in CLASES ? antes.clase : "casa", tema: antes.tema ?? "", dia: hoy };
-    let abierto = null;
-    const lista = h("ul.anotar"), resumen = h("p.explica", { role: "status" }), aviso = h("p.mal", { role: "alert" });
-    const modos = () => modosDe(elegido.clase, elegido.grupo.asignatura);
-    const envioDe = (a) => ({ p_codigo: a.codigo, p_grupo_id: elegido.grupo.id, p_dia: elegido.dia, p_clase: elegido.clase, p_tema: elegido.tema });
-    const guardadas = (a) => new Map(filas.filter((f) => f.grupo_id === elegido.grupo.id && f.codigo === a.codigo && f.dia === elegido.dia && f.clase === elegido.clase && f.tema === elegido.tema).map((f) => [f.modo, Number(f.nota)]));
-    const pendiente = (a) => pendientes.get(clave(envioDe(a)));
+    const clase = await cargarClase(), grupos = clase.grupos.filter((g) => g.alumnos.length), antes = leer("sessionStorage", "anotar", {});
+    const titulo = h("span", { tabIndex: -1 }), donde = h("small"), atras = h("button.atras", { type: "button", onclick: () => (marcando ? verAlumnos() : verGrupos()) }, "‹ Atrás");
+    const cuerpo = h("div"), avisos = h("div", { role: "alert" }), aviso = h("div.dicho", { role: "status", hidden: true });
+    const caja = h("div.anotar", {}, h("h1", {}, atras, titulo, donde), avisos, cuerpo, aviso);
+    let grupo = grupos.find((g) => g.id === antes.grupo) ?? null, temas = grupo ? antes.temas ?? [] : [], abierta = !temas.length, guardadas = [], marcando = null, turno = 0, quitarAviso;
 
-    function escribir(a, modo, nota) {
-      const suyas = guardadas(a), p = pendiente(a) ?? { envio: envioDe(a), notas: {}, estado: "escrito" };
-      const poner = (m, n) => { if (p.estado !== "guardando" && (suyas.get(m) ?? null) === n) delete p.notas[m]; else p.notas[m] = n; };
-      poner(modo, nota);
-      // La prueba es de una sola armonización, la que elija el alumno: al poner una se quita la otra.
-      if (elegido.clase === "prueba" && nota !== null) for (const m of modos()) if (m !== modo) poner(m, null);
-      if (p.estado === "falla") p.estado = "escrito";
-      if (Object.keys(p.notas).length) pendientes.set(clave(p.envio), p); else pendientes.delete(clave(p.envio));
+    const recordar = () => escribir("sessionStorage", "anotar", { grupo: grupo?.id, temas });
+    const poner = (texto, subtitulo, ...contenido) => {
+      titulo.textContent = texto; donde.textContent = subtitulo; atras.hidden = texto === "Anotar en clase";
+      cuerpo.replaceChildren(...contenido.filter(Boolean));
+    };
+    function decir(texto, accion) {
+      clearTimeout(quitarAviso);
+      aviso.replaceChildren(h("span", {}, texto), accion ? h("button", { type: "button", onclick: accion }, "Deshacer") : "");
+      aviso.hidden = false;
+      quitarAviso = setTimeout(() => { aviso.hidden = true; }, 6000);
     }
-    const valor = (a, modo) => { const p = pendiente(a); return p && modo in p.notas ? p.notas[modo] : guardadas(a).get(modo) ?? null; };
+    const nombre = (codigo) => clase.alumnos.get(codigo)?.nombre ?? "alguien que ya no está en tu lista";
+    function pintarAvisos() {
+      const esperan = [...cola.values()].filter((p) => p.dice && !p.rechazada), malas = [...cola.values()].filter((p) => p.rechazada);
+      avisos.replaceChildren(...[esperan.length > 0 && h("p.aviso", {}, `${esperan.length === 1 ? "Hay una anotación" : `Hay ${esperan.length} anotaciones`} sin guardar. ${aSalvo ? "Se guarda en este aparato y se vuelve a intentar sola." : "No cierres esta página: se vuelve a intentar sola."}`),
+        ...malas.map((p) => h("p.aviso", {}, `No se ha podido guardar lo de ${nombre(p.envio.p_codigo)}. ${p.dice} `, h("button", { type: "button", onclick: () => { cola.delete(p.envio.p_id); guardarCola(); alCambiar(); } }, "Descartar")))].filter(Boolean));
+    }
 
-    function fila(a) {
-      const p = pendiente(a), abierta = abierto === a.codigo, puestas = modos().filter((m) => valor(a, m) !== null);
-      const estado = p && { guardando: "Guardando…", falla: "⚠ Sin guardar" }[p.estado];
-      const cabeza = h("button.quien-es", { type: "button", ariaExpanded: String(abierta), onclick: () => abrir(abierta ? null : a.codigo) }, h("strong", {}, a.nombre),
-        h("span.puestas", {}, puestas.map((m) => h("span.nota-puesta", {}, `${corto(m)} `, h("b", {}, coma(valor(a, m)))))), estado && h(`span.estado${p.estado === "falla" ? ".fuera" : ""}`, {}, estado));
-      return h("li", { id: `anotar-${a.codigo}` }, cabeza, abierta && panel(a, p));
+    function verGrupos() {
+      grupo = null; marcando = null;
+      poner("Anotar en clase", "", grupos.length ? h("ul.pila", {}, grupos.map((g) => h("li", {}, h("button", { type: "button", onclick: () => entrar(g) }, h("b", {}, g.rotulo), h("small", {}, `${g.alumnos.length} alumnos`)))))
+        : h("p.vacio", {}, "Todavía no hay ningún grupo con alumnos."));
+      scrollTo(0, 0);
     }
-    function panel(a, p) {
-      const anteriores = filas.filter((f) => f.codigo === a.codigo && f.clase === elegido.clase && !(f.dia === elegido.dia && f.tema === elegido.tema)).slice(0, 6);
-      const boton = h("button.principal", { type: "submit" }, "Guardar");
-      const mal = h("p.mal", { role: "alert" }, p?.estado === "falla" && `No se ha guardado. ${p.dice}${p.repetir ? " Se vuelve a intentar solo." : ""}`);
-      const campos = modos().map((modo) => {
-        const campo = h("input", { type: "text", inputMode: "decimal", autocomplete: "off", maxLength: 5, placeholder: "otra", ariaLabel: `Nota de ${modo}` });
-        const botones = RAPIDAS.map((n) => h("button", { type: "button", ariaLabel: `${modo}: ${n}`, onclick: () => { escribir(a, modo, valor(a, modo) === n ? null : n); pintarNotas(); } }, String(n)));
-        campo.addEventListener("input", () => {
-          const n = leerNota(campo.value);
-          campo.setAttribute("aria-invalid", String(n === undefined));
-          if (n !== undefined) { escribir(a, modo, n); pintarNotas(campo); }
-        });
-        return { modo, campo, botones };
-      });
-      function pintarNotas(menos) {
-        for (const { modo, campo, botones } of campos) {
-          const v = valor(a, modo);
-          if (campo !== menos) { campo.value = v === null || RAPIDAS.includes(v) ? "" : coma(v); campo.removeAttribute("aria-invalid"); }
-          botones.forEach((b, i) => b.setAttribute("aria-pressed", String(v === RAPIDAS[i])));
-        }
-      }
-      pintarNotas();
-      return h("form.panel", { onsubmit: (ev) => {
-        ev.preventDefault();
-        abrir(null);
-        lista.querySelector(`#anotar-${a.codigo} button`)?.focus({ preventScroll: true });
-      } }, campos.map(({ modo, campo, botones }) => h("div.modo", { role: "group", ariaLabel: modo }, h("span", {}, modo), h("span.rapidas", {}, botones, campo))),
-        mal, h("div.mandos", {}, boton, anteriores.length > 0 && h("small", {}, "Antes: ", anteriores.map((f) => `${fechaCorta(mediodia(f.dia))}${f.tema && `, ${f.tema}`}, ${corto(f.modo)} ${coma(Number(f.nota))}`).join(" · "))));
+    async function entrar(g) {
+      if (g !== grupo) { temas = []; abierta = true; }
+      grupo = g; guardadas = [];
+      recordar(); verAlumnos(); scrollTo(0, 0);
+      await cargar().catch((error) => decir(`No he podido leer lo que ya has anotado hoy. ${error.message}`));
     }
-    // Pasar a otro alumno también guarda: en clase es fácil olvidarse del botón.
-    function cerrar() {
-      const caja = abierto && lista.querySelector(`#anotar-${abierto}`), mal = caja?.querySelector("[aria-invalid=true]");
-      if (mal) { caja.querySelector(".mal").textContent = "Una nota ha de ser un número de 0 a 10."; mal.focus(); return false; }
-      const p = abierto && pendiente({ codigo: abierto });
-      if (p) enviar(p);
-      return true;
-    }
-    function abrir(codigo) {
-      if (!cerrar()) return;
-      const cambian = [abierto, codigo];
-      abierto = codigo;
-      for (const c of cambian) if (c) repintar(c);
-      if (codigo) lista.querySelector(`#anotar-${codigo}`)?.scrollIntoView({ block: "nearest" });
-    }
-    function repintar(codigo) {
-      const a = elegido.grupo.alumnos.find((x) => x.codigo === codigo), vieja = lista.querySelector(`#anotar-${codigo}`);
-      const escribiendo = vieja?.querySelector(".panel")?.contains(document.activeElement);     // no se le cambia nada debajo de los dedos
-      if (a && vieja && !(escribiendo && abierto === codigo)) { const foco = vieja.contains(document.activeElement) && document.activeElement.matches(".quien-es"); const nueva = fila(a); vieja.replaceWith(nueva); if (foco) nueva.firstChild.focus({ preventScroll: true }); }
-      contar();
-    }
-    function contar() {
-      const con = elegido.grupo.alumnos.filter((a) => guardadas(a).size).length, fallan = sinGuardar().filter((p) => p.estado === "falla").length;
-      resumen.textContent = con ? `${cuantos(con, "alumno anotado", "alumnos anotados")} de ${elegido.grupo.alumnos.length}.` : "Toca a un alumno para anotarle.";
-      aviso.textContent = fallan ? `Hay ${cuantos(fallan, "alumno", "alumnos")} sin guardar. No cierres esta página: se vuelve a intentar solo cuando es la conexión.` : "";
-    }
-    function pintar() { lista.replaceChildren(...elegido.grupo.alumnos.map(fila)); contar(); }
     async function cargar() {
-      const mio = ++turno;
-      const nuevas = await fuente.pedir(`anotaciones?grupo_id=eq.${elegido.grupo.id}&select=codigo,grupo_id,dia,clase,tema,modo,nota&order=dia.desc,modo&limit=1000`);
-      if (mio === turno) { filas = nuevas; pintar(); }
+      const mio = ++turno, filas = await fuente.pedir(`anotaciones?grupo_id=eq.${grupo.id}&quitada_en=is.null&anotada_en=gte.${encodeURIComponent(new Date(fuente.ahora() - 36 * 3600000).toISOString())}&select=id,codigo,nota,anotada_en&order=anotada_en`);
+      if (mio !== turno) return;
+      guardadas = filas.filter((f) => diaDe(f.anotada_en) === diaDe(fuente.ahora()));
+      if (!marcando) pintarLista();
     }
-    const cambiar = (que) => { cerrar(); Object.assign(elegido, que); abierto = null; recordar({ grupo: elegido.grupo.id, clase: elegido.clase, tema: elegido.tema }); };
 
-    await cargar();
-    refrescar = (codigo) => { if (lista.isConnected) repintar(codigo); };
-    const botonesClase = Object.entries(CLASES).map(([c, texto]) => h("button", { type: "button", ariaPressed: String(c === elegido.clase), onclick: (ev) => {
-      for (const b of botonesClase) b.setAttribute("aria-pressed", String(b === ev.currentTarget));
-      cambiar({ clase: c }); pintar();
-    } }, texto));
-    const fallaCarga = (error) => { lista.replaceChildren(); resumen.textContent = ""; aviso.textContent = `No se ha podido cargar. ${error.message}`; };
-    return [h("h1", {}, "Anotar en clase"),
-      h("div.mandos.de-anotar", {},
-        h("label", {}, "Grupo", h("select", { onchange: (e) => { cambiar({ grupo: grupos.find((g) => String(g.id) === e.target.value) }); cargar().catch(fallaCarga); } }, grupos.map((g) => h("option", { value: String(g.id), selected: g === elegido.grupo }, g.rotulo)))),
-        h("label", {}, "Día", h("input", { type: "date", value: elegido.dia, max: hoy, min: `${clase.curso.slice(0, 4)}-09-01`, required: true, onchange: (e) => { if (!e.target.checkValidity()) e.target.value = elegido.dia; else { cambiar({ dia: e.target.value }); pintar(); } } })),
-        h("label", {}, "Tema o ejercicio (si quieres)", h("input", { type: "text", maxLength: 60, value: elegido.tema, placeholder: "Tema 12", onchange: (e) => { cambiar({ tema: e.target.value.trim() }); pintar(); } }))),
-      h("div.opciones", { role: "group", ariaLabel: "Qué anotas" }, botonesClase), resumen, aviso, lista];
+    // ---------- Los temas y los alumnos ----------
+    const cajaTemas = h("div.elegir-temas"), lista = h("ul.pila");
+    function pintarTemas(foco) {
+      const boton = (texto, onclick) => h("button", { type: "button", onclick }, texto);
+      const elegir = (t) => { temas = temas.includes(t) ? temas.filter((x) => x !== t) : [...temas, t].sort((a, b) => a.localeCompare(b, "es", { numeric: true })); recordar(); pintarTemas(t); };
+      cajaTemas.replaceChildren(h("div.elegidos", {}, h("span.rotulo", {}, "Temas"), h("b", { role: "status" }, escribirTemas(temas).replaceAll("-", "\u2011") || "Ninguno"),
+        !abierta ? boton("Cambiar", () => { abierta = true; pintarTemas(); }) : temas.length > 0 ? boton("Quitar todos", () => { temas = []; recordar(); pintarTemas(); }) : ""));
+      if (!abierta) return;
+      cajaTemas.append(h("div.numeros", {}, Object.entries(TITULOS).map(([n, t]) => h("button", { type: "button", ariaPressed: String(temas.includes(`A-${n}`)), ariaLabel: `Tema ${n}: ${t}`, id: `tema-A-${n}`, onclick: () => elegir(`A-${n}`) }, n))),
+        temas.length ? h("ul.dice", {}, temas.map((t) => h("li", {}, `${t} · ${TITULOS[t.slice(2)]}`))) : h("p.dice", {}, "Toca uno o varios."));
+      if (foco) cajaTemas.querySelector(`#tema-${foco}`).focus({ preventScroll: true });
+    }
+    function pintarLista() {
+      const foco = lista.contains(document.activeElement) && document.activeElement.id;
+      lista.replaceChildren(...grupo.alumnos.map((a) => {
+        const suyas = [...cola.values()].filter((p) => p.envio.p_codigo === a.codigo && p.envio.p_grupo_id === grupo.id && !p.quitar);
+        const puestas = guardadas.filter((f) => f.codigo === a.codigo && !cola.has(f.id)).map((f) => h("span.ya", {}, coma(Number(f.nota))));
+        return h("li", {}, h("button", { type: "button", id: `anotar-${a.codigo}`, onclick: () => marcar(a) }, h("b", {}, a.nombre), puestas,
+          suyas.map((p) => h(`span.ya${p.dice ? ".fuera" : ""}`, {}, `${coma(p.nota)}${p.dice ? " sin guardar" : ""}`))));
+      }));
+      if (foco) lista.querySelector(`#${foco}`)?.focus({ preventScroll: true });
+      pintarAvisos();
+    }
+    function verAlumnos() {
+      const de = marcando; marcando = null;
+      poner(grupo.rotulo, "", cajaTemas, lista);
+      pintarTemas(); pintarLista();
+      if (!de) return;
+      // Se vuelve a la altura del alumno que se acaba de anotar, no arriba del todo.
+      const b = lista.querySelector(`#anotar-${de.alumno.codigo}`);
+      scrollBy(0, b.getBoundingClientRect().top - de.altura);
+      b.focus({ preventScroll: true });
+    }
+
+    // ---------- Los errores ----------
+    function marcar(alumno) {
+      marcando = { alumno, altura: lista.querySelector(`#anotar-${alumno.codigo}`).getBoundingClientRect().top };
+      if (temas.length) abierta = false;
+      let marcas = {}, leccion = "";
+      const cifra = h("strong"), desglose = h("small"), botones = [], deLeccion = [];
+      function calcular() {
+        const r = notaDe(marcas, leccion);
+        cifra.replaceChildren(coma(r.nota), h("small", {}, " / 10")); desglose.textContent = r.dice;
+        for (const [e, b, n] of botones) { b.dataset.nivel = marcas[e] ?? 0; n.textContent = NIVELES[marcas[e] ?? 0]; }
+        for (const [l, b] of deLeccion) b.setAttribute("aria-pressed", String(l === leccion));
+      }
+      const error = (e) => {
+        const n = h("span.nivel"), b = h("button.error", { type: "button", onclick: () => { const x = ((marcas[e] ?? 0) + 1) % 4; if (x) marcas[e] = x; else delete marcas[e]; calcular(); } }, h("span", {}, e), n);
+        botones.push([e, b, n]);
+        return b;
+      };
+      const lecciones = Object.entries(LECCION).map(([l, { dice, tope }]) => {
+        const b = h(`button.leccion.${l}`, { type: "button", onclick: () => { leccion = leccion === l ? "" : l; calcular(); } }, dice, h("small", {}, `la nota no pasa de ${tope}`));
+        deLeccion.push([l, b]);
+        return b;
+      });
+      const guardar = () => {
+        const { nota } = notaDe(marcas, leccion);
+        const p = apuntar({ p_id: crypto.randomUUID(), p_codigo: alumno.codigo, p_grupo_id: grupo.id, p_temas: temas, p_marcas: marcas, p_leccion: leccion, p_anotada_en: new Date(fuente.ahora()).toISOString() }, nota);
+        verAlumnos();
+        decir(`${alumno.nombre}: ${coma(nota)}`, () => {
+          guardadas = guardadas.filter((f) => f.id !== p.envio.p_id);
+          deshacer(p); pintarLista(); decir("Deshecho");
+        });
+      };
+      poner(alumno.nombre, [grupo.rotulo, escribirTemas(temas)].filter(Boolean).join(" · "),
+        h("div.familia", { role: "group", ariaLabel: "Lo que pedía la lección" }, h("h2", {}, "Lo que pedía la lección"), h("div.dos", {}, lecciones)),
+        ...FAMILIAS.map(({ familia, errores }) => h("div.familia", { role: "group", ariaLabel: familia }, h("h2", {}, familia), h(errores.length === 4 ? "div.dos" : "div.tres", {}, errores.map(error)))),
+        h("div.pie-anotar", {}, h("span.nota-viva", { role: "status" }, cifra, desglose), h("button.limpiar", { type: "button", onclick: () => { marcas = {}; leccion = ""; calcular(); } }, "Limpiar"), h("button.principal", { type: "button", onclick: guardar }, "Guardar")));
+      calcular();
+      aviso.hidden = true;
+      scrollTo(0, 0);
+      titulo.focus({ preventScroll: true });
+    }
+
+    alCambiar = (p, hecha) => {
+      if (hecha && !p.quitar && p.envio.p_grupo_id === grupo?.id) guardadas = [...guardadas.filter((f) => f.id !== p.envio.p_id), { id: p.envio.p_id, codigo: p.envio.p_codigo, nota: p.nota, anotada_en: p.envio.p_anotada_en }];
+      if (!caja.isConnected) return;
+      if (grupo && !marcando) pintarLista(); else pintarAvisos();
+    };
+    if (grupo) { verAlumnos(); await cargar(); } else verGrupos();
+    pintarAvisos();
+    return [caja];
   }
-  return { pantalla, quitar: () => { clearTimeout(reloj); removeEventListener("beforeunload", avisar); removeEventListener("hashchange", guardarEscritos); refrescar = () => {}; } };
-}
 
-// Lo anotado a un alumno, para su página.
-export function anotado(filas) {
-  return h("section", {}, h("h2", {}, "Lo que le has anotado"), filas.length ? h("div.ancha", {}, h("table", {}, h("thead", {}, h("tr", {}, ["Día", "Qué", "Modo", "Nota"].map((t, i) => h(i === 3 ? "th.n" : "th", { scope: "col" }, t)))),
-    h("tbody", {}, filas.map((f) => h("tr", {}, h("td.fecha", {}, fechaCorta(mediodia(f.dia))), h("td", {}, CLASES[f.clase], f.tema && h("small.debajo", {}, f.tema)), h("td", {}, f.modo), h("td.n", {}, coma(Number(f.nota)))))))) : h("p.vacio", {}, "Nada todavía."));
+  // Lo anotado a un alumno, para su página.
+  function anotado(filas) {
+    const leccion = (f) => f.leccion && h("small.debajo", {}, LECCION[f.leccion].dice);
+    const caja = h("section", {}, h("h2", {}, "Ejercicios escritos anotados en clase"));
+    if (!filas.length) { caja.append(h("p.vacio", {}, "Nada todavía.")); return caja; }
+    const fila = (f) => {
+      const casilla = h("td"), errores = FAMILIAS.flatMap((x) => x.errores).filter((e) => f.marcas[e]).map((e) => `${e}, ${NIVELES[f.marcas[e]]}`).join(" · ");
+      const boton = (texto, onclick) => h("button", { type: "button", onclick }, texto);
+      const preguntar = () => casilla.replaceChildren(boton("Sí, quitarla", async () => {
+        casilla.textContent = "Quitando…";
+        try { await rpc("quitar_anotacion", { p_id: f.id }); tr.remove(); } catch (error) { casilla.replaceChildren(h("span.mal", { role: "alert" }, error.message), boton("Quitar", preguntar)); }
+      }), " ", boton("No", enReposo));
+      const enReposo = () => casilla.replaceChildren(boton("Quitar", preguntar));
+      const tr = h("tr", {}, h("td.fecha", {}, fechaCorta(f.anotada_en)), h("td", {}, escribirTemas(f.temas) || "—"), h("td", {}, errores || "Sin errores", leccion(f)), h("td.n", {}, h("strong", {}, coma(Number(f.nota)))), casilla);
+      enReposo();
+      return tr;
+    };
+    caja.append(h("div.ancha", {}, h("table", {}, h("thead", {}, h("tr", {}, ["Día", "Temas", "Qué ha fallado", "Nota", ""].map((t, i) => h(i === 3 ? "th.n" : "th", { scope: "col" }, t)))), h("tbody", {}, filas.map(fila)))));
+    return caja;
+  }
+  return { pantalla, anotado, quitar: () => { cerrado = true; clearTimeout(reloj); removeEventListener("beforeunload", avisar); removeEventListener("online", enviarTodo); alCambiar = () => {}; } };
 }
