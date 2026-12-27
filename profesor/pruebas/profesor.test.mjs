@@ -237,7 +237,7 @@ test("anotar: temas, alumno y errores; la nota sale sola, se puede deshacer y al
   const { p, toca, de, guardar, nota } = await abrirAnotar();
   for (const n of [17, 18]) await p.getByRole("button", { name: `Tema ${n}:` }).click();
   await toca("Karen");
-  assert.match(await nota(), /10 \/ 10\s+sin errores marcados/);
+  assert.match(await nota(), /—\s+nada marcado/);
   await toca("Paralelas y directas"); await toca("Paralelas y directas"); await toca("Cadencias");
   assert.match(await nota(), /6,5 \/ 10\s+escritura medio \(−2,5\) · sintaxis leve \(−1\)/);
   await toca(/Lo usa a medias/); assert.match(await nota(), /^6 \//);
@@ -271,7 +271,7 @@ test("anotar sin conexión: lo dice, no se pierde aunque se cierre la página, y
   await toca("Pablo"); await toca("Modulación"); await guardar();
   await de("Pablo").getByText("9 sin guardar").waitFor();
   await ve(p, "Hay una anotación sin guardar");
-  await toca("Rita"); await guardar(); await toca("Deshacer");             // deshecha sin haber llegado
+  await toca("Rita"); await toca("Cadencias"); await guardar(); await toca("Deshacer");             // deshecha sin haber llegado
   await p.reload();
   await de("Pablo").getByText("9 sin guardar").waitFor();
   assert.equal(anotadasDe("pablo"), "");
@@ -284,9 +284,31 @@ test("anotar sin conexión: lo dice, no se pierde aunque se cierre la página, y
   assert.deepEqual(p.fallos, []);
 });
 
+test("anotar: entrar y salir no guarda nada; un 10 sin errores se pregunta, y lo de hoy se quita allí mismo", async () => {
+  const { p, toca, de, guardar, nota } = await abrirAnotar(), guardado = () => p.waitForFunction(() => localStorage["anotaciones-sin-guardar"] === "[]");
+  const pedidas = () => s.peticiones.filter((x) => x.ruta.endsWith("/anotar")).length;
+  await toca("Marta"); await toca("‹ Atrás");
+  await toca("Marta"); await guardar(); await ve(p, "¿Le pones un 10?"); await toca(/^No$/);      // donde estaba «Guardar» queda «No»
+  assert.match(await nota(), /—\s+nada marcado/);
+  await toca("Modulación"); await toca("‹ Atrás");
+  await ve(p, "Lo de Marta de Mentira no se ha guardado");
+  await toca("Volver"); assert.match(await nota(), /^9 \//); await toca("‹ Atrás");
+  assert.equal(pedidas(), 0); assert.equal(anotadasDe("marta"), "");
+  await toca("Marta"); await guardar(); await toca("Sí, un 10");
+  await de("Marta").getByText("10", { exact: true }).waitFor(); await guardado();
+  assert.equal(anotadasDe("marta"), "10.00");
+  await p.reload(); await de("Marta").getByText("10", { exact: true }).waitFor();
+  await toca("Marta"); await ve(p, "Hoy ya tiene"); await toca("Quitar"); await toca("Sí, quitarla");
+  await p.getByText("Hoy ya tiene").waitFor({ state: "detached" });
+  await toca("‹ Atrás"); await guardado();
+  assert.equal(await de("Marta").innerText(), "Marta de Mentira");
+  assert.equal(anotadasDe("marta"), "10.00 quitada");
+  assert.deepEqual(p.fallos, []);
+});
+
 test("anotar: lo que la base de datos rechaza se dice con su nombre y se puede descartar", async () => {
   const { p, toca, guardar } = await abrirAnotar();
-  await toca("Saúl");
+  await toca("Saúl"); await toca("Cadencias");
   dentro(`update public.matriculas set activa = false where codigo = '${codigoDe("saul")}'`);
   try {
     await guardar();
