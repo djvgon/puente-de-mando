@@ -9,6 +9,7 @@
 | `005-entrada.sql` | A qué correos se les envía un código para entrar |
 | `006-contrapunto.sql` | Tres datos más en la foto de Contrapunto: qué nota se daba, el nivel y en qué voz |
 | `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
+| `012-anotaciones.sql` | Los ejercicios escritos que el profesor corrige en clase, y su paso a la hoja |
 | `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
@@ -24,7 +25,7 @@
 | Sin entrar | nada | no | no |
 | Ha entrado y no está en la lista del curso | nada | no | no |
 | Alumno | solo lo suyo | solo a su nombre | no |
-| Profesor | lo de sus alumnos, también los que se fueron | no (salvo que además sea alumno) | los de sus alumnos |
+| Profesor | lo de sus alumnos, también los que se fueron | solo lo que anota él (salvo que además sea alumno) | los de sus alumnos |
 | El guion del puente, con su llave | todo | no; marca las fichas pasadas y sustituye los listones | sí |
 | La llave de lectura | la actividad | no | no |
 
@@ -40,6 +41,8 @@ cuenta, sea cual sea la forma de entrar. Por eso en Supabase ha de seguir activa
 - **`errores`**: lo que falló al guardar.
 - **`privado.presencias`**: cuánto hace que cada uno tocó la página y si la tiene delante. Una sola fila por alumno, sin historial;
   se borra cuando lleva una hora sin renovarse.
+- **`anotaciones`**: los ejercicios escritos que el profesor corrige en clase: temas, qué ha fallado y nota. La nota la calcula la base de datos.
+  Las escribe solo él, con `anotar`; las que deshace se quedan con su fecha y no cuentan. El alumno todavía no las ve.
 - **`grupos`**, **`matriculas`** y **`listones`**.
 
 Todo ello va con un código. Nombres y correos solo están en la zona `privado`, y en la lista de cuentas

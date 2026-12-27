@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 import { leerPegado } from "../lista.js";
+import { notaDe, escribirTemas } from "../anotar.js";
 
 const { ENTRADA, DATOS, CLAVE, PG, NAVEGADOR = "chromium" } = process.env;
 let playwright;
@@ -215,6 +216,85 @@ test("lo pegado de la hoja se lee por sus títulos, y los fallos se dicen con su
   assert.match(leerPegado("Ana\tana@x.es\tA3-1\tA3").fallos[0], /fila de títulos/);
   const mal = leerPegado("Nombre\tCorreo\tGrupo\tAsignatura\nAna\tana@x.es\tA3-1\tA3\nBlas\t\tA3-1\tA3\nOtra\tana@x.es\tA3-1\tA3\nCloe\tcloe\tA3-1\tA3");
   assert.deepEqual(mal.fallos.map((f) => f.slice(0, 6)), ["Fila 3", "Fila 4", "Fila 5"]);
+});
+
+const anotadasDe = (alias) => dentro(`select string_agg(array_to_string(temas, ' ') || ' ' || nota || case when quitada_en is null then '' else ' quitada' end, ', ' order by anotada_en) from public.anotaciones where codigo = '${codigoDe(alias)}'`);
+async function abrirAnotar() {
+  const p = await abrir(DOCENTE, "#anotar");
+  const toca = (nombre) => p.getByRole("button", { name: nombre }).first().click();
+  await toca(/A4-1/);
+  const de = (nombre) => p.locator(".pila li", { hasText: nombre });
+  return { p, toca, de, guardar: () => p.getByRole("button", { name: "Guardar", exact: true }).click(), nota: () => p.locator(".nota-viva").innerText() };
+}
+
+test("la nota en la pantalla y en la base de datos es la misma, y los temas seguidos se juntan", () => {
+  const casos = [[{}, ""], [{}, "medias"], [{}, "no"], [{ Cadencias: 1 }, ""], [{ Cadencias: 3, "Saltos y extremos": 3, Duplicaciones: 2 }, ""], [{ "Préstamos modales": 2, "Notas del acorde": 1 }, "medias"], [{ "No se corresponden": 3, Modulación: 3 }, "no"]];
+  for (const [marcas, leccion] of casos) assert.equal(notaDe(marcas, leccion).nota, Number(dentro(`select privado.nota_de_anotacion('${JSON.stringify(marcas)}', '${leccion}')`)), JSON.stringify(marcas));
+  assert.equal(escribirTemas(["A-12", "A-7", "A-9", "A-8", "A-14", "A-15"]), "A-7 a A-9, A-12, A-14, A-15");
+});
+
+test("anotar: temas, alumno y errores; la nota sale sola, se puede deshacer y al volver a entrar sigue ahí", async () => {
+  const { p, toca, de, guardar, nota } = await abrirAnotar();
+  for (const n of [17, 18]) await p.getByRole("button", { name: `Tema ${n}:` }).click();
+  await toca("Karen");
+  assert.match(await nota(), /10 \/ 10\s+sin errores marcados/);
+  await toca("Paralelas y directas"); await toca("Paralelas y directas"); await toca("Cadencias");
+  assert.match(await nota(), /6,5 \/ 10\s+escritura medio \(−2,5\) · sintaxis leve \(−1\)/);
+  await toca(/Lo usa a medias/); assert.match(await nota(), /^6 \//);
+  await toca(/Lo usa a medias/);
+  await guardar();
+  await de("Karen").getByText("6,5", { exact: true }).waitFor();
+  await p.waitForFunction(() => localStorage["anotaciones-sin-guardar"] === "[]");
+  assert.equal(anotadasDe("karen"), "A-17 A-18 6.50");
+  await toca("Lucas"); await toca("Duplicaciones"); await guardar();        // los temas valen para toda la ronda
+  await toca("Deshacer");
+  await p.waitForFunction(() => localStorage["anotaciones-sin-guardar"] === "[]");
+  await ve(p, "Deshecho");
+  assert.match(anotadasDe("lucas"), /^$|quitada$/);
+  assert.equal(await de("Lucas").innerText(), "Lucas de Mentira");
+  assert.deepEqual(p.fallos, []);
+
+  await p.reload();
+  await de("Karen").getByText("6,5").waitFor();                             // el grupo y los temas también siguen
+  await ve(p, "A\u201117, A\u201118");
+  await p.evaluate((c) => { location.hash = `alumno-${c}`; }, codigoDe("karen"));
+  await ve(p, "Paralelas y directas, medio · Cadencias, leve");
+  await toca("Quitar"); await toca("Sí, quitarla");
+  await p.getByText("Paralelas y directas, medio").waitFor({ state: "detached" });
+  assert.equal(anotadasDe("karen"), "A-17 A-18 6.50 quitada");
+  assert.deepEqual(p.fallos, []);
+});
+
+test("anotar sin conexión: lo dice, no se pierde aunque se cierre la página, y se guarda sola una sola vez", async () => {
+  const { p, toca, de, guardar } = await abrirAnotar();
+  s.averia = (x) => (x.ruta.endsWith("/anotar") ? "antes" : null);
+  await toca("Pablo"); await toca("Modulación"); await guardar();
+  await de("Pablo").getByText("9 sin guardar").waitFor();
+  await ve(p, "Hay una anotación sin guardar");
+  await toca("Rita"); await guardar(); await toca("Deshacer");             // deshecha sin haber llegado
+  await p.reload();
+  await de("Pablo").getByText("9 sin guardar").waitFor();
+  assert.equal(anotadasDe("pablo"), "");
+  s.averia = (x) => (x.ruta.endsWith("/anotar") ? "despues" : null);      // llega, pero no se entera: repetirlo no la duplica
+  await p.waitForTimeout(9000);
+  s.averia = () => null;
+  await p.getByText("sin guardar").first().waitFor({ state: "detached", timeout: 20000 });
+  assert.equal(anotadasDe("pablo"), "9.00");
+  assert.match(anotadasDe("rita"), /^$|quitada$/);
+  assert.deepEqual(p.fallos, []);
+});
+
+test("anotar: lo que la base de datos rechaza se dice con su nombre y se puede descartar", async () => {
+  const { p, toca, guardar } = await abrirAnotar();
+  await toca("Saúl");
+  dentro(`update public.matriculas set activa = false where codigo = '${codigoDe("saul")}'`);
+  try {
+    await guardar();
+    await ve(p, "No se ha podido guardar lo de Saúl de Mentira. Esa persona no está en ese grupo tuyo.");
+    await toca("Descartar");
+    await p.getByText("No se ha podido guardar").waitFor({ state: "detached" });
+    assert.equal(await p.evaluate(() => localStorage["anotaciones-sin-guardar"]), "[]");
+  } finally { dentro(`update public.matriculas set activa = true where codigo = '${codigoDe("saul")}'`); }
 });
 
 // Lo último: cambia la clase.

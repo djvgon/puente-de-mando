@@ -1,5 +1,5 @@
 // EL PUENTE. Guion de Google (Apps Script) que corre en la cuenta del profesor:
-//   pasar     cada pocos minutos: lleva a la hoja las fichas terminadas y copia los listones
+//   pasar     cada pocos minutos: lleva a la hoja las fichas terminadas y lo anotado en clase, y copia los listones
 //   noche     una vez al día: copia de seguridad en Drive y correo de resumen, si hay algo que contar
 //   instalar  pone los dos en marcha; quitar los para
 //
@@ -14,6 +14,8 @@ const CONEXION = {
 };
 const RESPUESTAS = 'Form Responses 1';
 const PONDERACION = 'Ponderación';
+const ANOTACIONES = 'Anotaciones';
+const EVALUACION = 'Evaluación';      // la pestaña que dice cuál se calcula, y la columna de «Anotaciones»
 const MODOS = ['Análisis', 'Audición', 'Armonización de bajo', 'Armonización de soprano', 'Contrapunto'];
 const COPIAS = 30;
 
@@ -68,11 +70,27 @@ function situar(cabecera, rotulos, pestana) {
   return { sitio, avisos };
 }
 
-function hacerFila(ficha, sitio, ancho) {
+function hacerFila(ficha, sitio, ancho, columnas = COLUMNAS) {
   const fila = Array(ancho).fill('');
-  for (const [rotulo, valor] of Object.entries(COLUMNAS)) fila[sitio[rotulo]] = valor(ficha);
+  for (const [rotulo, valor] of Object.entries(columnas)) if (sitio[rotulo] >= 0) fila[sitio[rotulo]] = valor(ficha);
   return fila;
 }
+
+// La fila de un ejercicio anotado en clase: la misma que escribe la pantalla de diciembre de la hoja (guardarAnotacion).
+const DE_ANOTACION = {
+  'Sello': (a) => new Date(a.anotada_en),
+  'Correo': (a) => texto(a.correo),
+  'Alumno': (a) => texto(a.nombre),
+  'Grupo': (a) => texto(a.grupo),
+  'Asignatura': (a) => texto(a.asignatura),
+  'Procedencia': () => 'Escrito',
+  'Nota': (a) => a.nota,
+  'Tema': (a) => texto(a.temas.join(', ')),
+  'Escritura': (a) => texto(a.escritura),
+  'Sintaxis': (a) => texto(a.sintaxis),
+  'Lección': (a) => ({ medias: 'Lo usa a medias', no: 'No lo usa' })[a.leccion] || '',
+  'id': (a) => texto(a.id),
+};
 
 
 // ============ Los listones ============
@@ -177,7 +195,7 @@ function pasar() {
     const r = unaPasada_();
     ponerPropiedad_('FALLA_DESDE', null);
     ponerPropiedad_('FALLO_AVISADO', null);
-    console.log(`${r.escritas} fichas escritas, ${r.quedan} por escribir, ${r.segundos} segundos.`, r.avisos.join('\n'));
+    console.log(`${r.anotadas} anotaciones de clase, ${r.escritas} fichas escritas, ${r.quedan} por escribir, ${r.segundos} segundos.`, r.avisos.join('\n'));
   } catch (e) {
     avisarSiDura_(e);
     throw e;                               // así consta como fallida en «Ejecuciones»
@@ -212,10 +230,13 @@ function unaPasada_({ tanda = 100, limite = Infinity } = {}) {
   const ponderacion = libro.getSheetByName(PONDERACION);
   const { listones, avisos: suyos } = ponderacion ? leerPonderacion(ponderacion.getDataRange().getValues())
     : { listones: null, avisos: [`No encuentro la pestaña «${PONDERACION}». Siguen valiendo los listones de la última copia.`] };
+  let anotadas = 0;
+  try { const r = pasarAnotaciones_(libro); anotadas = r.nuevas; avisos.push(...r.avisos); }
+  catch (e) { avisos.push(`Lo anotado en clase no ha podido pasar a la hoja; no se pierde. Lo que dice: ${e.message}`); }
   avisos = [...avisos, ...suyos].map((a) => a.replace(/@/g, '(arroba)').slice(0, 500)).slice(0, 25);
   pedir_('puente_anotar', { p_listones: listones, p_avisos: avisos });
   ponerPropiedad_('AVISOS', avisos.length ? JSON.stringify(avisos.map((a) => a.slice(0, 150))) : null);
-  return { escritas, quedan, avisos, listones, segundos: (Date.now() - comienzo) / 1000 };
+  return { escritas, anotadas, quedan, avisos, listones, segundos: (Date.now() - comienzo) / 1000 };
 }
 
 function yaEscritas_(hoja, sitio) {
@@ -238,6 +259,43 @@ function escribir_(hoja, sitio, fichas) {
   return { nuevas, fallos };
 }
 
+// Lo anotado en clase, con el mismo cuidado: la columna «id» dice lo que ya está. De lo deshecho se borra allí la nota, no la fila,
+// como hace el «Deshacer» de la hoja: sin nota no cuenta, y no se mueve nada de sitio.
+function pasarAnotaciones_(libro, tanda = 100) {
+  const r = pedir_('puente_anotaciones', { p_limite: tanda }), avisos = [];
+  if (r.sin_correo) avisos.push(`${r.sin_correo === 1 ? 'Una anotación de clase no puede' : `${r.sin_correo} anotaciones de clase no pueden`} pasar a la hoja: su alumno fue borrado de la lista y ya no hay correo.`);
+  if (!r.nuevas.length && !r.quitar.length) return { nuevas: 0, avisos };
+  const hoja = libro.getSheetByName(ANOTACIONES), cabecera = hoja ? hoja.getRange(1, 1, 1, Math.max(1, hoja.getLastColumn())).getValues()[0] : [];
+  const puesta = hoja ? situar(cabecera, Object.keys(DE_ANOTACION), ANOTACIONES) : { avisos: [`No encuentro la pestaña «${ANOTACIONES}».`] };
+  if (puesta.avisos.length) return { nuevas: 0, avisos: [...avisos, ...puesta.avisos.map((a) => a + ' Mientras tanto no pasa nada de lo anotado en clase; no se pierde.')] };
+  const { sitio } = puesta, evaluacion = cabecera.map((x) => String(x).trim()).indexOf(EVALUACION), ancho = cabecera.length;
+  const cual = evaluacion < 0 ? '' : evaluacionDeAhora_(libro);
+  if (cual === null) return { nuevas: 0, avisos: [...avisos, `En la pestaña «${EVALUACION}» no encuentro cuál se calcula. Mientras tanto no pasa nada de lo anotado en clase; no se pierde.`] };
+  const ids = () => { const n = hoja.getLastRow() - 1; return n > 0 ? hoja.getRange(2, sitio['id'] + 1, n, 1).getValues().map(([x]) => String(x)) : []; };
+  const habia = ids(), quitar = new Set(r.quitar);
+  habia.forEach((id, i) => { if (quitar.has(id)) hoja.getRange(i + 2, sitio['Nota'] + 1).clearContent(); });
+  let nuevas = 0;
+  for (const a of r.nuevas) {
+    if (habia.includes(a.id)) continue;
+    const fila = hacerFila(a, sitio, ancho, DE_ANOTACION);
+    if (evaluacion >= 0) fila[evaluacion] = cual;
+    hoja.appendRow(fila); nuevas++;
+  }
+  SpreadsheetApp.flush();
+  const estan = new Set(ids());
+  pedir_('puente_anotaciones_hechas', { p_pasadas: r.nuevas.map((a) => a.id).filter((id) => estan.has(id)), p_quitadas: r.quitar });
+  return { nuevas, avisos };
+}
+// Lo que hay a la derecha de «Evaluación que se calcula», tal cual. null: no lo dice, y sin saberlo la nota contaría en todas.
+function evaluacionDeAhora_(libro) {
+  const hoja = libro.getSheetByName(EVALUACION);
+  for (const fila of hoja ? hoja.getDataRange().getValues() : []) {
+    const i = fila.findIndex((x) => String(x).trim().toLowerCase() === 'evaluación que se calcula');
+    if (i >= 0 && String(fila[i + 1] ?? '').trim()) return fila[i + 1];
+  }
+  return null;
+}
+
 // Un tropiezo suelto se arregla solo en la pasada siguiente. Si lleva una hora fallando, un correo, y solo uno.
 function avisarSiDura_(e) {
   const desde = Number(propiedad_('FALLA_DESDE'));
@@ -257,7 +315,7 @@ function noche() {
   if (mal.length) { correo_('Algo ha fallado esta noche en el registro', mal.join('\n\n')); throw new Error(mal.join(' ')); }
 }
 
-const TABLAS = ['centros', 'codigos', 'personas', 'profesores', 'grupos', 'matriculas', 'pasadas', 'registros', 'errores', 'listones', 'pasadas_en_la_hoja'];
+const TABLAS = ['centros', 'codigos', 'personas', 'profesores', 'grupos', 'matriculas', 'pasadas', 'registros', 'errores', 'listones', 'pasadas_en_la_hoja', 'anotaciones', 'anotaciones_en_la_hoja'];
 
 // Una carpeta con la fecha. Mientras se hace se llama «en curso», para que una copia a medias no parezca buena.
 function copia_() {
