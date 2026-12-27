@@ -29,7 +29,7 @@ export function notaDe(marcas, leccion) {
     dice.push(tope < nota ? `${texto}: tope ${tope}` : texto);
     nota = Math.min(nota, tope);
   }
-  return { nota, dice: dice.join(" · ") || "sin errores marcados" };
+  return { nota, dice: dice.join(" · ") };
 }
 // Tres seguidos o más se juntan: «A-7 a A-9, A-12».
 export function escribirTemas(temas) {
@@ -47,6 +47,14 @@ export function escribirTemas(temas) {
 const leer = (almacen, clave, siNo) => { try { return JSON.parse(globalThis[almacen].getItem(clave)) ?? siNo; } catch { return siNo; } };
 const escribir = (almacen, clave, x) => { try { globalThis[almacen].setItem(clave, JSON.stringify(x)); return true; } catch { return false; } };
 const COLA = "anotaciones-sin-guardar";      // sin nombres: solo el código de cada alumno
+
+// «Quitar», y solo entonces «Sí, quitarla» o «No».
+function botonQuitar(quitar) {
+  const caja = h("span.quitar"), boton = (texto, onclick) => h("button", { type: "button", onclick }, texto);
+  const enReposo = () => caja.replaceChildren(boton("Quitar", () => caja.replaceChildren(boton("Sí, quitarla", () => quitar(caja, enReposo)), " ", boton("No", enReposo))));
+  enReposo();
+  return caja;
+}
 
 export function crearAnotador({ rpc, fuente, cargarClase }) {
   // De cada anotación: { envio, nota, quitar, intentado, dice, rechazada }. Su identificador lo pone el aparato, y por eso repetir un envío no la duplica.
@@ -95,7 +103,7 @@ export function crearAnotador({ rpc, fuente, cargarClase }) {
 
   async function pantalla() {
     const clase = await cargarClase(), grupos = clase.grupos.filter((g) => g.alumnos.length), antes = leer("sessionStorage", "anotar", {});
-    const titulo = h("span", { tabIndex: -1 }), donde = h("small"), atras = h("button.atras", { type: "button", onclick: () => (marcando ? verAlumnos() : verGrupos()) }, "‹ Atrás");
+    const titulo = h("span", { tabIndex: -1 }), donde = h("small"), atras = h("button.atras", { type: "button", onclick: () => (marcando ? dejarlo() : verGrupos()) }, "‹ Atrás");
     const cuerpo = h("div"), avisos = h("div", { role: "alert" }), aviso = h("div.dicho", { role: "status", hidden: true });
     const caja = h("div.anotar", {}, h("h1", {}, atras, titulo, donde), avisos, cuerpo, aviso);
     let grupo = grupos.find((g) => g.id === antes.grupo) ?? null, temas = grupo ? antes.temas ?? [] : [], abierta = !temas.length, guardadas = [], marcando = null, turno = 0, quitarAviso;
@@ -105,9 +113,9 @@ export function crearAnotador({ rpc, fuente, cargarClase }) {
       titulo.textContent = texto; donde.textContent = subtitulo; atras.hidden = texto === "Anotar en clase";
       cuerpo.replaceChildren(...contenido.filter(Boolean));
     };
-    function decir(texto, accion) {
+    function decir(texto, accion, rotulo = "Deshacer") {
       clearTimeout(quitarAviso);
-      aviso.replaceChildren(h("span", {}, texto), accion ? h("button", { type: "button", onclick: accion }, "Deshacer") : "");
+      aviso.replaceChildren(h("span", {}, texto), accion ? h("button", { type: "button", onclick: accion }, rotulo) : "");
       aviso.hidden = false;
       quitarAviso = setTimeout(() => { aviso.hidden = true; }, 6000);
     }
@@ -149,13 +157,14 @@ export function crearAnotador({ rpc, fuente, cargarClase }) {
         temas.length ? h("ul.dice", {}, temas.map((t) => h("li", {}, `${t} · ${TITULOS[t.slice(2)]}`))) : h("p.dice", {}, "Toca uno o varios."));
       if (foco) cajaTemas.querySelector(`#tema-${foco}`).focus({ preventScroll: true });
     }
+    const sinLlegar = (a) => [...cola.values()].filter((p) => p.envio.p_codigo === a.codigo && p.envio.p_grupo_id === grupo.id && !p.quitar);
+    const llegadas = (a) => guardadas.filter((f) => f.codigo === a.codigo && !cola.has(f.id));
     function pintarLista() {
       const foco = lista.contains(document.activeElement) && document.activeElement.id;
       lista.replaceChildren(...grupo.alumnos.map((a) => {
-        const suyas = [...cola.values()].filter((p) => p.envio.p_codigo === a.codigo && p.envio.p_grupo_id === grupo.id && !p.quitar);
-        const puestas = guardadas.filter((f) => f.codigo === a.codigo && !cola.has(f.id)).map((f) => h("span.ya", {}, coma(Number(f.nota))));
+        const puestas = llegadas(a).map((f) => h("span.ya", {}, coma(Number(f.nota))));
         return h("li", {}, h("button", { type: "button", id: `anotar-${a.codigo}`, onclick: () => marcar(a) }, h("b", {}, a.nombre), puestas,
-          suyas.map((p) => h(`span.ya${p.dice ? ".fuera" : ""}`, {}, `${coma(p.nota)}${p.dice ? " sin guardar" : ""}`))));
+          sinLlegar(a).map((p) => h(`span.ya${p.dice ? ".fuera" : ""}`, {}, `${coma(p.nota)}${p.dice ? " sin guardar" : ""}`))));
       }));
       if (foco) lista.querySelector(`#${foco}`)?.focus({ preventScroll: true });
       pintarAvisos();
@@ -172,16 +181,38 @@ export function crearAnotador({ rpc, fuente, cargarClase }) {
     }
 
     // ---------- Los errores ----------
-    function marcar(alumno) {
-      marcando = { alumno, altura: lista.querySelector(`#anotar-${alumno.codigo}`).getBoundingClientRect().top };
+    // Salir no guarda nada. Si había algo marcado, se puede volver a ello.
+    function dejarlo() {
+      const { alumno, loMarcado } = marcando, { marcas, leccion } = loMarcado();
+      verAlumnos();
+      if (Object.keys(marcas).length || leccion) decir(`Lo de ${alumno.nombre} no se ha guardado.`, () => marcar(alumno, marcas, leccion), "Volver");
+    }
+    // Lo que ya tiene hoy, con la manera de quitarlo aquí mismo.
+    function yaTiene(alumno) {
+      const una = (nota, quitar) => { const li = h("li", {}, h("span.ya", {}, coma(nota)), botonQuitar(() => { quitar(); li.remove(); if (!ul.children.length) caja.remove(); })); return li; };
+      const quitar = (p) => { guardadas = guardadas.filter((f) => f.id !== p.envio.p_id); deshacer(p); decir(`Quitado: ${alumno.nombre}, ${coma(p.nota)}`); };
+      const ul = h("ul", {}, llegadas(alumno).map((f) => una(Number(f.nota), () => quitar({ envio: { p_id: f.id, p_codigo: f.codigo, p_grupo_id: grupo.id }, nota: Number(f.nota), intentado: true }))),
+        sinLlegar(alumno).map((p) => una(p.nota, () => quitar(p))));
+      const caja = h("div.familia.ya-tiene", {}, h("h2", {}, "Hoy ya tiene"), ul);
+      return ul.children.length > 0 && caja;
+    }
+    function marcar(alumno, marcas = {}, leccion = "") {
+      marcando = { alumno, altura: lista.querySelector(`#anotar-${alumno.codigo}`).getBoundingClientRect().top, loMarcado: () => ({ marcas, leccion }) };
       if (temas.length) abierta = false;
-      let marcas = {}, leccion = "";
-      const cifra = h("strong"), desglose = h("small"), botones = [], deLeccion = [];
+      const cifra = h("strong"), desglose = h("small"), botones = [], deLeccion = [], pie = h("div.pie-anotar"), vacia = () => !Object.keys(marcas).length && !leccion;
       function calcular() {
         const r = notaDe(marcas, leccion);
-        cifra.replaceChildren(coma(r.nota), h("small", {}, " / 10")); desglose.textContent = r.dice;
+        cifra.replaceChildren(...(vacia() ? ["—"] : [coma(r.nota), h("small", {}, " / 10")])); desglose.textContent = r.dice || "nada marcado";
         for (const [e, b, n] of botones) { b.dataset.nivel = marcas[e] ?? 0; n.textContent = NIVELES[marcas[e] ?? 0]; }
         for (const [l, b] of deLeccion) b.setAttribute("aria-pressed", String(l === leccion));
+        pie.replaceChildren(h("span.nota-viva", { role: "status" }, cifra, desglose), h("button.limpiar", { type: "button", onclick: () => { marcas = {}; leccion = ""; calcular(); } }, "Limpiar"),
+          h("button.principal", { type: "button", onclick: () => (vacia() ? preguntar() : guardar()) }, "Guardar"));
+      }
+      // Sin nada marcado no se guarda un 10 sin querer: se pregunta, y donde estaba «Guardar» queda «No».
+      function preguntar() {
+        const no = h("button", { type: "button", onclick: calcular }, "No");
+        pie.replaceChildren(h("span.nota-viva", { role: "status" }, "Nada marcado. ¿Le pones un 10?"), h("button", { type: "button", onclick: guardar }, "Sí, un 10"), no);
+        no.focus({ preventScroll: true });
       }
       const error = (e) => {
         const n = h("span.nivel"), b = h("button.error", { type: "button", onclick: () => { const x = ((marcas[e] ?? 0) + 1) % 4; if (x) marcas[e] = x; else delete marcas[e]; calcular(); } }, h("span", {}, e), n);
@@ -203,9 +234,9 @@ export function crearAnotador({ rpc, fuente, cargarClase }) {
         });
       };
       poner(alumno.nombre, [grupo.rotulo, escribirTemas(temas)].filter(Boolean).join(" · "),
-        h("div.familia", { role: "group", ariaLabel: "Lo que pedía la lección" }, h("h2", {}, "Lo que pedía la lección"), h("div.dos", {}, lecciones)),
+        yaTiene(alumno), h("div.familia", { role: "group", ariaLabel: "Lo que pedía la lección" }, h("h2", {}, "Lo que pedía la lección"), h("div.dos", {}, lecciones)),
         ...FAMILIAS.map(({ familia, errores }) => h("div.familia", { role: "group", ariaLabel: familia }, h("h2", {}, familia), h(errores.length === 4 ? "div.dos" : "div.tres", {}, errores.map(error)))),
-        h("div.pie-anotar", {}, h("span.nota-viva", { role: "status" }, cifra, desglose), h("button.limpiar", { type: "button", onclick: () => { marcas = {}; leccion = ""; calcular(); } }, "Limpiar"), h("button.principal", { type: "button", onclick: guardar }, "Guardar")));
+        pie);
       calcular();
       aviso.hidden = true;
       scrollTo(0, 0);
@@ -228,15 +259,12 @@ export function crearAnotador({ rpc, fuente, cargarClase }) {
     const caja = h("section", {}, h("h2", {}, "Ejercicios escritos anotados en clase"));
     if (!filas.length) { caja.append(h("p.vacio", {}, "Nada todavía.")); return caja; }
     const fila = (f) => {
-      const casilla = h("td"), errores = FAMILIAS.flatMap((x) => x.errores).filter((e) => f.marcas[e]).map((e) => `${e}, ${NIVELES[f.marcas[e]]}`).join(" · ");
-      const boton = (texto, onclick) => h("button", { type: "button", onclick }, texto);
-      const preguntar = () => casilla.replaceChildren(boton("Sí, quitarla", async () => {
-        casilla.textContent = "Quitando…";
-        try { await rpc("quitar_anotacion", { p_id: f.id }); tr.remove(); } catch (error) { casilla.replaceChildren(h("span.mal", { role: "alert" }, error.message), boton("Quitar", preguntar)); }
-      }), " ", boton("No", enReposo));
-      const enReposo = () => casilla.replaceChildren(boton("Quitar", preguntar));
-      const tr = h("tr", {}, h("td.fecha", {}, fechaCorta(f.anotada_en)), h("td", {}, escribirTemas(f.temas) || "—"), h("td", {}, errores || "Sin errores", leccion(f)), h("td.n", {}, h("strong", {}, coma(Number(f.nota)))), casilla);
-      enReposo();
+      const errores = FAMILIAS.flatMap((x) => x.errores).filter((e) => f.marcas[e]).map((e) => `${e}, ${NIVELES[f.marcas[e]]}`).join(" · ");
+      const quitar = async (caja, enReposo) => {
+        caja.textContent = "Quitando…";
+        try { await rpc("quitar_anotacion", { p_id: f.id }); tr.remove(); } catch (error) { enReposo(); caja.append(h("span.mal", { role: "alert" }, ` ${error.message}`)); }
+      };
+      const tr = h("tr", {}, h("td.fecha", {}, fechaCorta(f.anotada_en)), h("td", {}, escribirTemas(f.temas) || "—"), h("td", {}, errores || "Sin errores", leccion(f)), h("td.n", {}, h("strong", {}, coma(Number(f.nota)))), h("td", {}, botonQuitar(quitar)));
       return tr;
     };
     caja.append(h("div.ancha", {}, h("table", {}, h("thead", {}, h("tr", {}, ["Día", "Temas", "Qué ha fallado", "Nota", ""].map((t, i) => h(i === 3 ? "th.n" : "th", { scope: "col" }, t)))), h("tbody", {}, filas.map(fila)))));
