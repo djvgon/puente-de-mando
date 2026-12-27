@@ -339,7 +339,7 @@ test("todas las tablas llevan reglas por fila y los permisos son los justos", de
     where table_schema in ('public', 'privado') and grantee in ('anon', 'authenticated', 'PUBLIC')`), "authenticated SELECT public");
   // Sin entrar solo se puede llamar a las órdenes del puente, que piden su propia llave.
   assert.equal(dentroSql(`select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "leer_tabla,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes");
+    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "leer_tabla,puente_anotaciones,puente_anotaciones_hechas,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
     where nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%'`), "0");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
