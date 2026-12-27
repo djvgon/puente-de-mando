@@ -20,9 +20,9 @@ const dentro = (sql) => execFileSync("docker", ["exec", "-i", "-e", `PGPASSWORD=
 const entrar = async (correo) => (await bien(pedir(`${ENTRADA}/token?grant_type=password`, undefined, { email: correo, password: CLAVE }))).access_token;
 
 const F = {};
-for (const a of ["profesora", "profesor2", "ana", "blas", "dario", "elsa", "visitante"]) F[a] = await entrar(`${a}@example.com`);
+for (const a of ["profesora", "profesor2", "ana", "blas", "cloe", "dario", "elsa", "visitante"]) F[a] = await entrar(`${a}@example.com`);
 F.docente = await entrar("docente@murciaeduca.es");
-const RESUMENES = [["practica"], ["uso_de_la_escucha"], ["resumen_de_alumnos"], ["practicando_ahora"]];
+const RESUMENES = [["practica"], ["uso_de_la_escucha"], ["resumen_de_alumnos"], ["practicando_ahora"], ["precision_ahora"]];
 const CAMBIOS = [["cargar_lista", { p_curso: "2026-27", p_filas: [{ nombre: "X", correo: "x@example.com", grupo: "G", asignatura: "A3" }] }],
   ["borrar_alumno", { p_codigo: randomUUID() }], ["dar_de_alta", { p_correo: "visitante@example.com", p_nombre: "X", p_grupo_id: 1 }], ["descartar_entrada", { p_correo: "visitante@example.com" }]];
 const codigoDe = (alias) => dentro(`select codigo from privado.personas where correo = '${alias}@example.com'`);
@@ -120,6 +120,31 @@ test("cómo está cada uno: lo dice él, lo ve solo su profesor y no queda histo
   assert.equal(dentro("select count(*) from privado.presencias"), "0");
 });
 
+test("la precisión: lo de la última hora, a la primera, y qué se ha fallado", async () => {
+  const cloe = codigoDe("cloe"), de = async (quien) => (await bien(llamar(F[quien], "precision_ahora"))).find((x) => x.codigo === cloe);
+  const nota = (falla, mas) => ({ bien: !falla, cifra: "6", romano: "V", ...(falla && { falla: [falla] }), ...mas });
+  const abrir = async (aplicacion, modo, leccion, n) => { const id = randomUUID(); await bien(llamar(F.cloe, "abrir_pasada", { p_id: id, p_aplicacion: aplicacion, p_version_aplicacion: "p", p_tipo: "ficha", p_repartida: true, p_modo: modo,
+    p_titulo: "x", p_lecciones: [leccion], p_filtro: null, p_fragmentos: Array.from({ length: n }, (_, i) => String(i + 1)), p_empezada_en: new Date().toISOString() })); return id; };
+  const foto = (id, ejercicio, intento, aciertos, total, datos, hace = 0, formato = 1) => bien(llamar(F.cloe, "guardar_registro", { p_id: randomUUID(), p_pasada_id: id, p_version_aplicacion: "p", p_tipo: "foto", p_segundos: 1,
+    p_ocurrido_en: new Date(Date.now() - hace * 60000).toISOString(), p_formato: formato, p_datos: datos, p_ejercicio: ejercicio, p_intento: intento, p_fragmento: String(ejercicio), p_aciertos: aciertos, p_total: total }));
+  const a = await abrir("armonizar", "Análisis", "A-7", 3);
+  await foto(a, 1, 1, 1, 3, { notas: [nota("cifrado"), nota("función", { funcion: "T" }), nota(null, { funcion: "D" })] });
+  await foto(a, 1, 2, 3, 3, { notas: [nota(), nota(), nota()] });              // corregir no cuenta
+  await foto(a, 2, 1, 0, 3, { notas: [nota("cifrado"), nota("cifrado"), nota("cifrado")] }, 70);   // de hace más de una hora
+  const c = await abrir("armonizar", "Contrapunto", "Co-1", 2), cop = (falla) => ({ bien: !falla.length, momentos: [{ alta: "C5", baja: "A3" }], falla });
+  await foto(c, 1, 1, 0, 1, cop(["resolucion"]));
+  await foto(c, 2, 1, 1, 1, cop([]));
+  const r = await abrir("reglas", "Reglas de escritura", "A-4", 4), y = (tipo, marcada) => ({ acorde: "Y·CEG·01-02-03-04", tipo, marcada });
+  await foto(r, 1, 1, 0, 1, y("cruce", "correcto"));
+  await foto(r, 2, 1, 1, 1, y("cruce", "cruce"));
+  await foto(r, 3, 1, 1, 1, y("correcto", "correcto"));                       // acierta que no hay error: cuenta en la precisión, y no es de ninguna regla
+  const x = await de("profesora");
+  assert.deepEqual([x.aciertos, x.total], [4, 8]);
+  const cosas = Object.fromEntries(x.cosas.map((k) => [[k.que, k.leccion].join(), [k.fallos, k.veces]]));
+  assert.deepEqual([cosas["cifrado,A-7"], cosas["función,A-7"], cosas["fundamental,A-7"], cosas["tonalidad,A-7"], cosas["resolucion,Co-1"], cosas["cruce,"]], [[1, 3], [1, 2], [0, 3], undefined, [1, 2], [1, 2]]);
+  for (const otro of ["profesor2", "blas", "cloe"]) assert.equal(await de(otro), undefined);
+});
+
 const fila = (nombre, alias, grupo = "A3-1", asignatura = "A3") => ({ nombre, correo: `${alias}@example.com`, grupo, asignatura });
 const cargar = (filas, mas = {}) => llamar(F.profesora, "cargar_lista", { p_curso: "2026-27", p_filas: filas, ...mas });
 
@@ -156,7 +181,7 @@ test("nadie se borra sin una decisión, y cada decisión se cumple", async () =>
   assert.equal(dentro(`select count(*) from privado.personas where codigo = '${fidel}'`), "0");
   assert.equal(dentro(`select count(*) from public.pasadas where codigo = '${fidel}'`), "1");
   // La conservada sigue sin poder entrar, y no se vuelve a preguntar por ella este curso.
-  assert.equal((await bien(llamar(F.elsa, "entrar"))).alumno, false);
+  assert.equal((await bien(llamar(F.cloe, "entrar"))).alumno, false);
   assert.deepEqual((await bien(cargar(lista))).faltan, []);
   // La profesora sigue en su grupo de pruebas aunque no venga en la lista.
   assert.equal((await bien(llamar(F.profesora, "entrar"))).alumno, true);

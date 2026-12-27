@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 import { leerPegado } from "../lista.js";
+import { deLaClase } from "../precision.js";
 
 const { ENTRADA, DATOS, CLAVE, PG, NAVEGADOR = "chromium" } = process.env;
 let playwright;
@@ -98,6 +99,28 @@ test("trabajando, parado, fuera, con una ayuda, sin señal o terminado, y se ren
   await sale("Bruno", /^Ha terminado$/);
   dentro(`update public.pasadas set terminada_en = null, formato = null, valores = null where id = '${id}'`);
   assert.deepEqual(p.fallos, []);
+});
+
+test("la precisión de cada uno y de la clase, y lo que más se falla", async () => {
+  const p = await abrir(DOCENTE);
+  await p.locator(".ahora .de-la-clase", { hasText: /Precisión de la clase: \d+ % de media en 2 alumnos/ }).waitFor();
+  const [a, t] = dentro(`select sum(aciertos), sum(total) from public.registros where codigo = '${codigoDe("marta")}' and tipo = 'foto' and intento = 1 and ocurrido_en > now() - interval '1 hour'`).split("|").map(Number);
+  assert.equal(await p.locator(".ahora ul li", { hasText: "Marta" }).locator(".lado small").innerText(), `${Math.round((100 * a) / t)} % · ${a} de ${t}`);
+  assert.deepEqual(p.fallos, []);
+  s.averia = ({ ruta }) => (ruta.endsWith("/precision_ahora") ? { estado: 404, texto: '{"code":"PGRST202","message":"no existe"}' } : null);
+  const q = await abrir(DOCENTE);                                      // sin 011 pegado
+  await q.locator(".ahora ul li", { hasText: "Marta" }).waitFor();
+  assert.equal(await q.locator(".ahora .lado small").count(), 0);
+  assert.doesNotMatch(await q.locator(".ahora").innerText(), /Precisión/);
+  assert.deepEqual(q.fallos, []);
+});
+
+test("la precisión de un grupo: todos pesan lo mismo, y primero lo que falla más gente", () => {
+  const c = (que, fallos, veces, leccion = null, modo = null) => ({ que, fallos, veces, leccion, modo });
+  const r = deLaClase([{ aciertos: 1, total: 2, cosas: [c("cruce", 1, 2), c("tesitura", 0, 3)] }, { aciertos: 100, total: 100, cosas: [c("cruce", 1, 4), c("cifrado", 9, 20, "A-7", "Análisis")] }]);
+  assert.deepEqual([r.media, r.alumnos], ["75 %", 2]);
+  assert.deepEqual(r.fallado.map((x) => [x.nombre, x.alumnos, x.fallos, x.veces]), [["Voces cruzadas", 2, 2, 6], ["Cifrado · Análisis · tema 7", 1, 9, 20]]);
+  assert.equal(deLaClase([]), null);
 });
 
 test("el puente: sus avisos, cuándo pasó y si se ha parado", async () => {

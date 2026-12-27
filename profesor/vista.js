@@ -3,6 +3,7 @@ import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, 
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
+import { deLaClase, suPrecision } from "./precision.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
@@ -52,11 +53,11 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
 
   // ---------- La clase ----------
   async function pantallaClase() {
-    const [clase, ahora, resumen, noCuadran, rechazadas, errores, [puenteALaHoja]] = await Promise.all([cargarClase(), rpc("practicando_ahora"), rpc("resumen_de_alumnos"),
+    const [clase, [ahora, precision], resumen, noCuadran, rechazadas, errores, [puenteALaHoja]] = await Promise.all([cargarClase(), enDirecto(), rpc("resumen_de_alumnos"),
       fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc"), rpc("entradas_rechazadas"), fuente.pedir("errores?order=ocurrido_en.desc&limit=50"), fuente.pedir("puente?select=ultima_vez,listones_copiados_en,avisos")]);
     const de = new Map(resumen.map((r) => [r.codigo, r]));
-    const directo = h("div", {}, practicando(clase, ahora));
-    repaso = async () => renovar(directo, practicando(clase, await rpc("practicando_ahora")));
+    const directo = h("div", {}, practicando(clase, ahora, precision));
+    repaso = async () => renovar(directo, practicando(clase, ...await enDirecto()));
 
     const dobles = clase.todos.filter((a) => new Set(a.grupos.map((g) => g.asignatura)).size > 1);
     // El guion que lleva las fichas a la hoja pasa cada pocos minutos: media hora sin pasar es que se ha parado.
@@ -85,22 +86,28 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       antiguos.length && h("details.antiguos", {}, h("summary", {}, `Ya no están en la lista (${antiguos.length})`), tabla(antiguos)),
       h("p.pie", {}, puenteALaHoja && !parado && `Fichas pasadas a tu hoja por última vez: ${fechaCorta(puenteALaHoja.ultima_vez)}, ${hora(puenteALaHoja.ultima_vez)}. `, copiado ? `Mínimos copiados de tu hoja por última vez: ${fechaCorta(copiado)}, ${hora(copiado)}.` : "Los mínimos de tu hoja no se han copiado todavía.")];
   }
-  function practicando(clase, ahora) {
+  // Sin 011-precision.sql pegado, la precisión no se enseña y lo demás sigue igual.
+  const enDirecto = () => Promise.all([rpc("practicando_ahora"), rpc("precision_ahora").catch(() => [])]);
+  function practicando(clase, ahora, precision) {
+    const suya = new Map(precision.map((x) => [x.codigo, x]));
     const de = new Map(ahora.map((x) => [x.codigo, x]));
     const grupos = clase.grupos.map((g) => [g, g.alumnos.filter((a) => de.has(a.codigo)), g.alumnos.filter((a) => !de.has(a.codigo))]).filter(([, x]) => x.length);
     const estados = new Map(ahora.map((x) => [x.codigo, comoEsta(x)]));
     return h("section.ahora", {}, h("h2", {}, "Practicando ahora"),
       grupos.length ? [h("p.cuenta", {}, cuentaDe([...new Set(grupos.flatMap(([, x]) => x))].map((a) => estados.get(a.codigo))).map(([clave, texto]) => h(`span.estado.${clave}`, {}, texto))),
-        grupos.map(([g, suyos, faltan]) => h("div", {}, h("h3", {}, g.rotulo), h("ul", {}, suyos.map((a) => { const x = de.get(a.codigo), e = estados.get(a.codigo); return h("li", {}, enlace(`ficha-${x.pasada_id}`, a.nombre),
-          e && h(`span.estado.${e.clave}`, {}, e.texto),
+        grupos.map(([g, suyos, faltan]) => h("div", {}, h("h3", {}, g.rotulo), resumenDelGrupo(deLaClase(g.alumnos.map((a) => suya.get(a.codigo)).filter(Boolean))), h("ul", {}, suyos.map((a) => { const x = de.get(a.codigo), e = estados.get(a.codigo); return h("li", {}, enlace(`ficha-${x.pasada_id}`, a.nombre),
+          h("span.lado", {}, e && h(`span.estado.${e.clave}`, {}, e.texto), suPrecision(suya.get(a.codigo)) && h("small", { title: "Aciertos a la primera en la última hora" }, suPrecision(suya.get(a.codigo)))),
           h("small", {}, [x.modo, x.titulo, x.ejercicio && x.de > 1 && `ejercicio ${x.ejercicio}${x.modo === "Reglas de escritura" ? "" : ` de ${x.de}`}`, !e && hace(x.ultimo, fuente.ahora())].filter(Boolean).join(" · "))); })),
           faltan.length > 0 && h("p.faltan-ahora", {}, h("small", {}, `Sin practicar ahora: ${faltan.map((a) => a.nombre).join(", ")}.`)))),
       ] : h("p.vacio", {}, "Nadie en los últimos diez minutos."));
   }
+  const resumenDelGrupo = (c) => h("div.de-la-clase", {}, c && [
+    h("p", {}, "Precisión de la clase: ", h("strong", {}, c.media), h("small", {}, ` de media en ${cuantos(c.alumnos, "alumno", "alumnos")}, a la primera, en la última hora`)),
+    c.fallado.length > 0 && [h("p", {}, "Lo que más se falla:"), h("ol", {}, c.fallado.map((x) => h("li", {}, x.nombre, " ", h("small", {}, `${cuantos(x.alumnos, "alumno", "alumnos")}, ${x.fallos} de ${x.veces}`))))]]);
   // Cambia cada pocos segundos: si están los mismos, solo se tocan los textos, para no quitar un nombre justo cuando se va a pulsar.
   function renovar(caja, nuevo) {
     const nombres = (x) => [...x.querySelectorAll("li a")].map((a) => a.href + a.textContent).join();
-    const partes = (x) => [...x.querySelectorAll(".cuenta, li .estado, small")];
+    const partes = (x) => [...x.querySelectorAll(".cuenta, .de-la-clase, .lado, ul > li > small, .faltan-ahora")];
     const [viejas, nuevas] = [partes(caja), partes(nuevo)];
     if (!nuevas.length || nombres(caja) !== nombres(nuevo) || viejas.length !== nuevas.length) return caja.replaceChildren(nuevo);
     viejas.forEach((v, i) => { if (!v.isEqualNode(nuevas[i])) v.replaceWith(nuevas[i]); });
