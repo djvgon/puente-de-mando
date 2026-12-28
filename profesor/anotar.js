@@ -15,8 +15,8 @@ const FAMILIAS = [
 const NIVELES = ["", "leve", "medio", "grave"], DESCUENTO = [0, 1, 2.5, 4];
 const LECCION = { medias: { dice: "Lo usa a medias", tope: 6 }, no: { dice: "No lo usa", tope: 4 } };
 const TITULOS = { 3: "Melodías y esquemas de acordes", 4: "Enlace de acordes. Escritura para coro", 5: "I, V y V7", 6: "I6, V6 y VII6", 7: "V7 en inversión", 8: "II, IV y II6", 9: "El 64 cadencial", 10: "El VI y IV6",
-  11: "El II7", 12: "Otros usos del IV, IV6 y VI", 13: "La modulación al V", 14: "La modulación al relativo", 15: "Modulación diatónica al resto de tonos (1 alteración)", 16: "Modulación diatónica al resto de tonos (2 alteraciones)",
-  17: "Las dominantes secundarias", 18: "Préstamos del homónimo", 19: "La sexta napolitana", 20: "La séptima disminuida (dominante)", 21: "La séptima disminuida (dominante secundaria)", 22: "Marchas progresivas (I)", 23: "Marchas progresivas (II)" };
+  11: "El II7", 12: "Otros usos del IV, IV6 y VI", 13: "Repaso: V7 y VII7", 14: "Serie de quintas", 15: "Dominante secundaria del V", 16: "Las demás dominantes secundarias",
+  17: "Préstamos del homónimo", 18: "La modulación al V", 19: "La modulación al relativo", 20: "Modulación a los demás tonos", 21: "La sexta napolitana", 22: "Marchas progresivas (I)", 23: "Marchas progresivas (II)" };
 
 // De cada eje solo descuenta el peor error: marcar varios explica mejor lo que ha pasado, sin castigar más.
 export function notaDe(marcas, leccion) {

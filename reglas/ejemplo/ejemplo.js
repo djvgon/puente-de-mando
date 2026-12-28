@@ -49,7 +49,7 @@ $("dia").onclick = () => { desfase += 3 * DIA; mostrar(false); history.replaceSt
 
 // La clase del profesor. La última fila es lo que se haya hecho en este ejemplo.
 const NOMBRES = { A3: ["Alba", "Bruno", "Celia", "David", "Emma", "Félix", "Gala", "Héctor", "Inés", "Jaime"], A4: ["Karen", "Lucas", "Marta", "Néstor", "Olga", "Pablo", "Rita", "Saúl"] };
-const TEMAS_VISTOS = { A3: 5, A4: 10 }, DIFICIL = { distancia: 1.8, tesitura: 1, "A-8": 1.4, "A-10": 1.6, "A-13": 2.2 };
+const TEMAS_VISTOS = { A3: 5, A4: 10 }, DIFICIL = { distancia: 1.8, tesitura: 1, "A-8": 1.4, "A-10": 1.6, "A-18": 2.2 };
 let semilla = 7;
 const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
 const CLASE = Object.entries(NOMBRES).flatMap(([curso, nombres]) => nombres.map((n) => ({ codigo: n, nombre: `${n} de Mentira`, curso })));
