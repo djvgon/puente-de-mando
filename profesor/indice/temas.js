@@ -14,16 +14,16 @@ export const INDICE = [
     { id: "otros-usos", n: 12, titulo: "Otros usos del IV, IV6 y VI" },
   ] },
   { curso: "A4", nota: "La modulación a tonos con dos alteraciones de diferencia también va en A4, pero todavía no tiene lugar en el orden.", temas: [
-    { id: "repaso", n: 1, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante" },
+    { id: "repaso", n: 1, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante", en: ["Repaso: V7 y VII7"] },
     { id: "quintas", n: 2, titulo: "Serie de quintas" },
-    { id: "ds-v", n: 3, titulo: "Dominante secundaria del V: V7 y VII7" },
-    { id: "ds-demas", n: 4, titulo: "Las demás dominantes secundarias, mezcladas con la anterior" },
+    { id: "ds-v", n: 3, titulo: "Dominante secundaria del V: V7 y VII7", en: ["Dominante secundaria del V"] },
+    { id: "ds-demas", n: 4, titulo: "Las demás dominantes secundarias, mezcladas con la anterior", en: ["Las demás dominantes secundarias"] },
     { id: "prestamos", n: 5, titulo: "Préstamos del homónimo" },
     { id: "mod-v", n: 6, titulo: "Modulación al V", en: ["La modulación al V"] },
     { id: "mod-relativo", n: 7, titulo: "Modulación al relativo", en: ["La modulación al relativo"] },
-    { id: "mod-cercanos", n: 8, titulo: "Modulación a los demás tonos cercanos, por parejas y mezclados" },
-    { id: "napolitana", n: 9, titulo: "Sexta napolitana" },
-    { id: "marchas", n: 10, titulo: "Marchas progresivas" },
+    { id: "mod-cercanos", n: 8, titulo: "Modulación a los demás tonos cercanos, por parejas y mezclados", en: ["Modulación a los demás tonos"] },
+    { id: "napolitana", n: 9, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
+    { id: "marchas", n: 10, titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
   ] },
 ];
 
