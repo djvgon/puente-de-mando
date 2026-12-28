@@ -1,0 +1,57 @@
+// El índice de Armonía y de dónde sale cada fragmento. Lo usan la pantalla (../indice.js) y el recuento (contar.mjs).
+
+// Los temas van por su nombre, no por su número: `en` son los nombres con que Armonizar los ha llamado (`leccionNombre` en su banco).
+// Si Diego cambia un nombre, se cambia `titulo` y el anterior se deja en `en`.
+export const INDICE = [
+  { curso: "A3", nota: "Los temas 1 a 4 (intervalos, tríadas, melodía y escritura para coro) no llevan fragmentos en Armonizar. El 4 se practica con los cuestionarios de reglas de escritura.", temas: [
+    { id: "i-v-v7", n: 5, titulo: "I, V y V7" },
+    { id: "i6-v6-vii6", n: 6, titulo: "I6, V6 y VII6" },
+    { id: "inversiones-v7", n: 7, titulo: "Inversiones del V7", en: ["V7 en inversión"] },
+    { id: "hacia-el-v", n: 8, titulo: "Conducción hacia el V: IV, II y II6", en: ["II, IV y II6"] },
+    { id: "64-cadencial", n: 9, titulo: "El 6/4 cadencial", en: ["El 64 cadencial"] },
+    { id: "vi-iv6", n: 10, titulo: "VI y IV6", en: ["El VI y IV6"] },
+    { id: "ii7-iv7", n: 11, titulo: "II7 y IV7", en: ["El II7"] },
+    { id: "otros-usos", n: 12, titulo: "Otros usos del IV, IV6 y VI" },
+  ] },
+  { curso: "A4", nota: "La modulación a tonos con dos alteraciones de diferencia también va en A4, pero todavía no tiene lugar en el orden.", temas: [
+    { id: "repaso", n: 1, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante" },
+    { id: "quintas", n: 2, titulo: "Serie de quintas" },
+    { id: "ds-v", n: 3, titulo: "Dominante secundaria del V: V7 y VII7" },
+    { id: "ds-demas", n: 4, titulo: "Las demás dominantes secundarias, mezcladas con la anterior" },
+    { id: "prestamos", n: 5, titulo: "Préstamos del homónimo" },
+    { id: "mod-v", n: 6, titulo: "Modulación al V", en: ["La modulación al V"] },
+    { id: "mod-relativo", n: 7, titulo: "Modulación al relativo", en: ["La modulación al relativo"] },
+    { id: "mod-cercanos", n: 8, titulo: "Modulación a los demás tonos cercanos, por parejas y mezclados" },
+    { id: "napolitana", n: 9, titulo: "Sexta napolitana" },
+    { id: "marchas", n: 10, titulo: "Marchas progresivas" },
+  ] },
+];
+
+// En este orden salen siempre: los colores se eligieron para que dos vecinos se distingan también con daltonismo.
+export const PROCEDENCIAS = {
+  coral: "Corales de Bach",
+  real: "Partituras reales",
+  reduccion: "Reducciones para piano de partituras reales",
+  as: "Aldwell y Schachter",
+  app: "Escritos para la aplicación",
+  sin: "Sin procedencia anotada",
+};
+export const ESTADOS = { publicado: "publicado", preparado: "aprobado, sin publicar", revisar: "sin revisar" };
+
+const TEMA_DE = new Map(INDICE.flatMap(({ temas }) => temas.flatMap((t) => [t.titulo, ...(t.en ?? [])].map((x) => [x, t.id]))));
+
+// Del banco de Armonizar, lo que hace falta aquí.
+export const resumirBanco = (banco) => banco.fragmentos.map((f) => ({ id: f.id, leccion: f.leccionNombre, obra: [f.autor, f.obra].filter(Boolean).join(", "), fuente: f.fuente }));
+
+// Junta lo publicado y lo preparado. Un preparado que ya está en el banco (mismo archivo de origen) cuenta una sola vez, como publicado,
+// y conserva la procedencia que se le había apuntado.
+export function juntar(publicados, { preparados, procedencias = {} }) {
+  const porFuente = new Map(preparados.filter((p) => p.fuente).map((p) => [p.fuente, p])), usados = new Set();
+  const salen = publicados.map((f) => {
+    const antes = porFuente.get(f.fuente);
+    if (antes) usados.add(antes);
+    return { ...f, tema: TEMA_DE.get(f.leccion) ?? null, estado: "publicado", contenido: antes?.contenido, obra: f.obra || antes?.obra || "",
+      procedencia: procedencias[f.id] ?? antes?.procedencia ?? (!f.obra ? "sin" : /tres-y-una|BWV \d+\.\d/.test(`${f.fuente} ${f.obra}`) ? "coral" : "real") };
+  });
+  return [...salen, ...preparados.filter((p) => !usados.has(p))];
+}

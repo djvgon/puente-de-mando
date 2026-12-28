@@ -1,0 +1,55 @@
+// «Temas»: el índice de Armonía, con un cuadrito por fragmento, y las preguntas de los cuestionarios. No pide nada de los alumnos.
+import { h, cuantos, fechaCorta, mediodia } from "./piezas.js";
+import { ESTADOS, INDICE, PROCEDENCIAS, juntar, resumirBanco } from "./indice/temas.js";
+
+const TOPE = 600;                 // hasta dónde llegan las barras de preguntas: las que pasan acaban en punta
+const LISTA = Object.keys(PROCEDENCIAS), POR_ESTADO = Object.keys(ESTADOS);
+const traer = async (donde) => { const r = await fetch(donde); if (!r.ok) throw new Error(`No se ha podido leer ${donde}.`); return r.json(); };
+const propio = (f) => traer(new URL(`indice/${f}`, import.meta.url));
+const conMiles = new Intl.NumberFormat("es-ES", { useGrouping: "always" }).format;
+
+const pieza = (procedencia, estado, titulo) => h(`span.pieza.${procedencia}.${estado}`, { title: titulo });
+const nombreDe = (f) => f.obra || (f.procedencia === "sin" ? "Sin procedencia anotada" : PROCEDENCIAS[f.procedencia]);
+const cuenta = (lista, si) => lista.filter(si).length;
+const enPalabras = (lista) => LISTA.map((p) => [cuenta(lista, (f) => f.procedencia === p), PROCEDENCIAS[p].toLowerCase()]).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ");
+
+export async function pantallaTemas(direccion) {
+  const [datos, preparados, vivo] = await Promise.all([propio("datos.json"), propio("preparados.json"),
+    traer("/armonizar/banco.json").then(resumirBanco).catch(() => null)]);            // Armonizar está publicado en el mismo sitio
+  const todos = juntar(vivo ?? datos.publicados, preparados)
+    .sort((a, b) => POR_ESTADO.indexOf(a.estado) - POR_ESTADO.indexOf(b.estado) || LISTA.indexOf(a.procedencia) - LISTA.indexOf(b.procedencia));
+  const de = (estado) => cuenta(todos, (f) => f.estado === estado), sueltos = todos.filter((f) => !f.tema);
+
+  function tema({ id, n, titulo }, suyos = todos.filter((f) => f.tema === id)) {
+    const ya = cuenta(suyos, (f) => f.estado === "publicado"), listos = cuenta(suyos, (f) => f.estado === "preparado"), porVer = cuenta(suyos, (f) => f.estado === "revisar");
+    const contenidos = [...new Set(suyos.map((f) => f.contenido).filter(Boolean))].map((c) => `${cuenta(suyos, (f) => f.contenido === c)} ${c.startsWith("V") ? "con" : "modulan"} ${c}`);
+    return h("li.tema", {}, h("span.orden", {}, n), h("span.titulo", {}, titulo, contenidos.length > 0 && h("small", {}, contenidos.join(" · "))),
+      h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.estado, `${f.estado === "publicado" ? `${f.id}. ` : ""}${nombreDe(f)} (${ESTADOS[f.estado]})`))),
+      h("span.cifra", {}, h("b", {}, ya), h("small", {}, ya === 1 ? "publicado" : "publicados"), listos > 0 && h("small", {}, `+ ${listos} sin publicar`), porVer > 0 && h("small", {}, `+ ${porVer} sin revisar`)),
+      suyos.length > 0 && h("details", {}, h("summary", {}, cuantos(suyos.length, "Ver el fragmento", "Ver los fragmentos").replace(/^\d+ /, "")),
+        h("ul", {}, suyos.map((f) => h("li", {}, pieza(f.procedencia, f.estado), h("span", {}, f.estado === "publicado" && [h("a", { href: direccion(f.id), target: "_blank", rel: "noopener" }, f.id), " "], nombreDe(f), f.estado === "revisar" && " (sin revisar)"))))));
+  }
+
+  const ejercicio = (e) => h("div.cuestionario", {}, h("span", {}, e.titulo),
+    h("span.dibujo", { title: `${e.titulo}: ${cifra(e)} preguntas distintas` }, largo(h(`span.barra.${e.estado}${e.n > TOPE || (e.mas && e.n >= TOPE) ? ".sigue" : ""}`), e.n),
+      e.melodias > 0 && h("span.piezas", { role: "img", ariaLabel: cuantos(e.melodias, "melodía", "melodías") }, Array.from({ length: e.melodias }, () => pieza(e.de, e.estado, e.de === "real" ? "Una melodía conocida" : "Una melodía escrita para la aplicación")))),
+    h("span.cifra", {}, h("b", {}, cifra(e)), e.a3 && h("small", {}, `en A3, ${cifra(e.a3)}`), e.melodias > 0 && h("small", {}, `${e.melodias} melodías`), e.estado === "preparado" && h("small", {}, "sin publicar")));
+  const cifra = (e) => `${e.mas ? "más de " : ""}${conMiles(e.n)}`;
+  const largo = (barra, n) => { barra.style.width = `${Math.min(100, (100 * n) / TOPE)}%`; return barra; };
+
+  return [h("h1", {}, "Temas y fragmentos"), h("div.indice", {},
+    h("section", {}, h("h2", {}, `${de("publicado")} fragmentos publicados y ${de("preparado")} aprobados sin publicar`),
+      h("p.explica", {}, "Cada cuadrito es un fragmento. El color dice de dónde sale; el relleno, si los alumnos ya lo tienen."),
+      h("div.claves", {}, h("ul", {}, LISTA.map((p) => h("li", {}, h("b", {}, cuenta(todos, (f) => f.procedencia === p)), pieza(p, "publicado"), PROCEDENCIAS[p]))),
+        h("ul", {}, POR_ESTADO.map((e) => h("li", {}, h("b", {}, de(e)), pieza("neutra", e), { publicado: "Publicado en Armonizar", preparado: "Aprobado por ti, sin publicar", revisar: "Hecho, sin que lo hayas revisado" }[e])))),
+      !vivo && h("p.aviso", {}, `No se ha podido leer Armonizar ahora mismo. Lo publicado es lo que había el ${fechaCorta(mediodia(datos.al))}.`)),
+    INDICE.map(({ curso, temas, nota }) => h("section", {}, h("h2", {}, `Armonía ${curso}`), h("ol", {}, temas.map((t) => tema(t))), h("p.explica", {}, nota))),
+    sueltos.length > 0 && h("section", {}, h("h2", {}, "Sin tema en el índice"), h("ol", {}, tema({ n: "", titulo: [...new Set(sueltos.map((f) => f.leccion))].join(", ") }, sueltos))),
+    h("section", {}, h("h2", {}, "Aparte, sin contar arriba"), h("ul", {}, preparados.aparte.map((x) => h("li", {}, h("b", {}, x.n), " ", x.texto)))),
+    h("section", {}, h("h2", {}, "Los demás cuestionarios"),
+      h("p.explica", {}, `Cuántas preguntas distintas puede sacar cada ejercicio. Las prepara un programa: donde pone «más de», seguían saliendo nuevas al dejar de contar. Las barras llegan hasta ${TOPE}; las que pasan de ahí acaban en punta. Los cuadritos son melodías.`),
+      h("div.claves", {}, h("ul", {}, h("li", {}, pieza("real", "publicado"), "Melodías conocidas"), h("li", {}, pieza("app", "publicado"), "Melodías escritas para la aplicación")),
+        h("ul", {}, h("li", {}, pieza("neutra", "publicado"), "Relleno: publicado"), h("li", {}, pieza("neutra", "preparado"), "Hueco o a rayas: sin publicar"))),
+      datos.cuestionarios.map((g) => [h("h3", {}, g.titulo, " ", h("small.suave", {}, g.curso)), g.ejercicios.map(ejercicio)]),
+      h("p.explica", {}, `Los monstruos y los ejercicios mezclados no salen: repiten las preguntas de su grupo. Contado el ${fechaCorta(mediodia(datos.al))}.`)))];
+}

@@ -9,9 +9,10 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 | `anotar.js` | Anotar en clase los ejercicios escritos: temas, alumno y errores, y la nota se calcula sola |
 | `presencia.js` | Trabajando, parado o fuera, y a partir de cuánto tiempo |
 | `lista.js` | La lista del curso: cargarla, dar de alta, descartar y borrar |
+| `indice.js`, `indice/` | «Temas»: el índice de A3 y A4 con los fragmentos de cada tema y las preguntas de cada cuestionario |
 | `graficos.js`, `piezas.js` | El calendario y las barras; fechas, y los nombres que se leen de cada ayuda, escucha e instrumento |
 | `ejemplo/`, `pruebas/grabar-ejemplo.mjs` | La misma vista con una clase inventada y grabada, para enseñarla sin entrar |
-| `pruebas/profesor.test.mjs` | Las comprobaciones, en un navegador de verdad |
+| `pruebas/profesor.test.mjs`, `pruebas/temas.test.mjs` | Las comprobaciones, en un navegador de verdad. La segunda no necesita la base de datos |
 
 **La página no protege nada.** Quien la abra sin ser el profesor no ve nombres porque la base de datos no se los da
 (`../base-de-datos/003-profesor.sql`), no porque la página los esconda.
@@ -33,3 +34,13 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 Para entrar con Google, Supabase ha de tener esta dirección en **Redirect URLs**.
 
 Comprobaciones: `base-de-datos/pruebas/levantar.sh profesor/pruebas/profesor.test.mjs`.
+
+## Poner al día «Temas»
+
+- **Lo publicado en Armonizar no hay que tocarlo**: la pantalla lee su banco cada vez que se abre. Si no puede, enseña lo que se guardó en `indice/datos.json` y lo dice.
+- **Fragmentos preparados y sin publicar**: una línea por fragmento en `indice/preparados.json`, con `tema` (los de `indice/temas.js`), `procedencia` (`coral`, `real`, `reduccion`,
+  `as`, `app`), `estado` (`revisar` o `preparado`, que es ya aprobado por Diego), `obra`, `contenido` (`V/V`…) y, si se sabe, `fuente`: el mismo nombre de archivo que llevará en el
+  banco. Al publicarse no se borra: por `fuente` se reconoce y pasa a contar como publicado.
+- **De dónde viene un fragmento publicado que no lo dice**: `procedencias`, en el mismo archivo: `{ "A-5-01": "as" }`.
+- **Cuestionarios**: `node profesor/indice/contar.mjs --armonizar ../armonizar`, y `--preparado otra-rama/reglas` por cada rama con ejercicios sin publicar.
+- **Los temas**: su nombre y su orden, en `indice/temas.js`. El número es solo el orden. Un nombre nuevo de Armonizar se añade en `en`; si falta, sus fragmentos salen en «Sin tema en el índice».
