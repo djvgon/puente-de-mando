@@ -229,26 +229,50 @@ test("las melodías también se guardan, y el registro las reparte igual que la 
   const correo = "clase.emma@example.com", p = await abrir({ donde: "reglas/#menor" });
   await entrar(p, correo);
   await p.click('[data-empezar="menor"]');
-  const tipos = ["correcto", "final", "cima", "sin_alterar", "segunda_aumentada", "sin_compensar", "extremos"];
-  const n = await vuelta(p, (i) => tipos[i % 7]); await alDia(p);
+  const tipos = ["correcto", "cima", "sin_alterar", "segunda_aumentada", "sin_compensar", "extremos"];
+  const n = await vuelta(p, (i) => tipos[i % 6]); await alDia(p);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
-  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) assert.match(f.datos.acorde, /^M·(La|Mi|Re|Sol)m·/); assert.equal(new Set(fotos.map((f) => f.datos.marcada)).size, 7);
+  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) assert.match(f.datos.acorde, /^M·(La|Mi|Re|Sol)m·/); assert.equal(new Set(fotos.map((f) => f.datos.marcada)).size, 6);
   const suyas = json(`select json_agg(json_build_array(datos, privado.concepto_de(datos))) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and tipo = 'foto'`);
   for (const [datos, concepto] of suyas) assert.equal(concepto, reglaDe(datos) ?? "correcto");
 });
 
-test("la melodía se anuncia, pero no se entra hasta que esté revisada", async () => {
-  const correo = "clase.emma@example.com";
-  hecha(correo, "jefe-xs", Array(20).fill("salto"), "1 minute");
-  const p = await abrir({ enPreparacion: null });          // tal como se publica
+test("el final de la melodía: sus tres respuestas se guardan, cuentan para su regla y salen en el semáforo", async () => {
+  const correo = "clase.emma@example.com", p = await abrir({ donde: "reglas/#reposo", enPreparacion: null });          // tal como se publica
   await entrar(p, correo);
-  await p.locator(".grupo.cerrado", { hasText: "La melodía" }).getByText("En preparación").waitFor();
-  assert.equal(await p.locator('a[href="#menor"], a[href="#jefe-m"]').count(), 0);
-  await p.click("#ver-reglas"); assert.equal(await p.locator("#reglas h3", { hasText: "La melodía" }).count(), 0); await p.click("[data-cerrar]");
-  await p.goto(`${s.origen}/reglas/#menor`);
-  await p.getByText("Este cuestionario está en preparación").waitFor();
-  assert.equal(await p.locator("[data-empezar]").count(), 0);
-  assert.deepEqual(p.fallos, []);
+  await p.click('[data-empezar="reposo"]');
+  assert.deepEqual(await p.locator("[data-respuesta]").evaluateAll((l) => l.map((x) => x.dataset.respuesta)), ["fin_tonica", "fin_tercera", "fin_otra"]);
+  const n = await vuelta(p, (i) => ["fin_tonica", "fin_tercera", "fin_otra"][i % 3]); await alDia(p);
+  assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
+  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) { assert.equal(f.formato, 2); assert.match(f.datos.tipo, /^fin_/); assert.equal(f.aciertos === 1, f.datos.tipo === f.datos.marcada); }
+  const conceptos = json(`select json_agg(distinct privado.concepto_de(datos)) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and datos ->> 'tipo' like 'fin%'`);
+  assert.deepEqual(conceptos, ["reposo"]);
+  const profe = await abrir({ donde: "profesor/#semaforo" });
+  await entrar(profe, DOCENTE).catch(() => {});
+  await profe.locator(".cuadro-de-luces").waitFor(); assert.match(await profe.locator(".cuadro-de-luces thead").textContent(), /Melodía.*Final.*Cima/s);
+  await profe.evaluate((c) => { location.hash = `alumno-${c}`; }, codigoDe(correo));
+  await profe.getByText("Reglas de escritura · El final").first().click();
+  await profe.getByText(/^El final de la melodía: (conclusivo|algo menos conclusivo|no es conclusivo)/).first().waitFor();
+  assert.deepEqual([...p.fallos, ...profe.fallos], []);
+});
+
+test("con el texto 013 pegado, la página antigua sigue guardando: una respuesta de la versión 1 se acepta", () => {
+  const vale = (version, tipo) => json(`select to_json(extensions.jsonb_matches_schema(esquema, '{"acorde":"M·DoM·1111-211-4·64-65-67-69-67-65-64-62","tipo":"${tipo}","marcada":"${tipo}"}')) from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = ${version}`);
+  assert.deepEqual([vale(1, "cruce"), vale(1, "final"), vale(1, "fin_otra"), vale(2, "cruce"), vale(2, "final"), vale(2, "fin_otra")], [true, true, false, true, false, true]);
+});
+
+test("vencer al monstruo de las quintas abre «La melodía de cada voz»; antes, está cerrada", async () => {
+  const correo = "clase.karen@example.com", ocupa = "clase.lucas@example.com";
+  hecha(ocupa, "jefe-xs", Array(20).fill("salto"), "1 minute");
+  const antes = await abrir({ enPreparacion: null }); await entrar(antes, ocupa);
+  await antes.locator(".grupo.cerrado", { hasText: "La melodía de cada voz" }).getByText("Se abre al vencer al monstruo de las quintas y octavas").waitFor();
+  assert.equal(await antes.getByText("En preparación").count(), 0);
+  hecha(correo, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute");
+  const p = await abrir({ enPreparacion: null }); await entrar(p, correo);
+  await p.locator("details.grupo[open]", { hasText: "La melodía de cada voz" }).locator('a[href="#reposo"]').waitFor();
+  assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6);
+  await p.goto(`${s.origen}/reglas/#saltos`); await p.locator("#pagina").getByText("Son recomendaciones para escribir las voces de la armonía").waitFor();
+  assert.deepEqual([...antes.fallos, ...p.fallos], []);
 });
 
 test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los seis candados despiertan al monstruo", async () => {

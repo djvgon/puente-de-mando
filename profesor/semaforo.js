@@ -1,6 +1,6 @@
 // El semáforo: alumnos en filas, conceptos en columnas y, en cada cruce, cómo lleva ese alumno ese concepto.
 // Los alumnos van en filas porque son más que los conceptos y sus nombres se leen mejor en horizontal.
-import { CONCEPTOS as REGLAS, TODOS } from "../reglas/catalogo.js";
+import { CONCEPTOS as REGLAS, grupoDeRegla, TODOS } from "../reglas/catalogo.js";
 import { TEMAS } from "../reglas/fichas.js";
 import { crearMemoria, luzDe, MINIMAS, paraRepasar } from "../reglas/repaso.js";
 import { coma, h } from "./piezas.js";
@@ -11,7 +11,7 @@ const DE_QUE_VA = { "A-5": "I, V y V7", "A-6": "I6, V6 y VII6", "A-7": "V7 inver
 // Cada bloque: [concepto, cabecera, nombre entero, número del tema]. Escalas y acordes (temas 1 a 3) entrará cuando tenga cuestionarios (Diego).
 const BLOQUES = [
   // Las reglas de escritura, por grupos, para que se encuentren antes (Diego).
-  ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => REGLAS[t].familia === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
+  ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, DE_QUE_VA[l], `Tema ${l.slice(2)}: ${nombre}`, l.slice(2)])]];
 
 const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null);
