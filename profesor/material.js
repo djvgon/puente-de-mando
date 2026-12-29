@@ -18,11 +18,11 @@ function ampliar(src, nombre) {
   const d = h("dialog.ampliada", { onclose: () => d.remove(), onclick: () => d.close() }, h("p", {}, h("b", {}, nombre), h("button", { type: "button" }, "Cerrar")), h("div.papel", {}, h("img", { src, alt: `Partitura: ${nombre}` })));
   document.body.append(d); d.showModal();
 }
-const TEMAS = Object.fromEntries(INDICE.flatMap(({ curso, temas }) => temas.map((t) => [t.id, `${curso} · ${t.n}. ${t.titulo}`])));
+const TEMAS = Object.fromEntries(INDICE.flatMap(({ curso, materia, temas }) => temas.map((t) => [t.id, `${curso}${materia ? "-" : " · "}${t.n}. ${t.titulo}`])));
 const liso = (t) => t.normalize("NFD").replace(/[\u0300-\u0336]/g, "").toLowerCase().replace(/[.«»"]/g, "");
 const ESTADO_LARGO = { publicado: "Publicado", preparado: "Vale, sin publicar", revisar: "Sin revisar", reservado: "Reservado para más adelante", no: "No vale", idea: "Por buscar: aún sin partitura" };
 
-const ROTULOS = { estado: "Estado", tema: "Tema de Armonía", procedencia: "De dónde sale", obra: "Obra", compases: "Compases de la obra", tono: "Tono", contenido: "Contenido", nota: "Tu nota" };
+const ROTULOS = { estado: "Estado", tema: "Tema", procedencia: "De dónde sale", obra: "Obra", compases: "Compases de la obra", tono: "Tono", contenido: "Contenido", nota: "Tu nota" };
 const SITUACION = { pendiente: "Pedido, pendiente", hecha: "Hecho", no: "No se ha hecho" };
 const enPalabras = (campo, v) => (campo === "tema" ? TEMAS[v] ?? "sin tema" : campo === "estado" ? ESTADO_LARGO[v] : campo === "procedencia" ? PROCEDENCIAS[v] : v || "nada");
 
@@ -37,7 +37,7 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
     uso: ["Para qué", () => USOS, (f, v) => f.uso.includes(v)],
     clase: ["Qué música", () => CLASES, (f, v) => f.clase === v],
     estado: ["Estado", () => ESTADO_LARGO, (f, v) => f.estado === v],
-    tema: ["Tema de Armonía", () => ({ ...TEMAS, sin: "Sin tema de Armonía" }), (f, v) => (f.tema ?? "sin") === v],
+    tema: ["Tema", () => ({ ...TEMAS, sin: "Sin tema" }), (f, v) => (f.tema ?? "sin") === v],
     contenido: ["Contenido", () => Object.fromEntries(contenidos().map((c) => [c, c[0].toUpperCase() + c.slice(1)])), (f, v) => f.contenido === v],
     aviso: ["Avisos", () => ({ otra: "Vuelve a mirarlos", abierto: "Publicados sin cerrar" }), (f, v) => (v === "otra" ? !!f.revision : !!f.abierto)],
     ...(almacen && { tuyo: ["Tus cambios", () => ({ pendiente: "Con algo pedido, pendiente", contestado: "Con algo pedido, contestado", corregido: "Corregidos por ti" }), (f, v) => (v === "corregido" ? !!f.corregido : !!f.peticiones?.some((p) => (p.situacion === "pendiente") === (v === "pendiente")))] }),
@@ -90,7 +90,7 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
     }
     function corregir() {
       const opciones = (o, v) => Object.entries(o).map(([k, t]) => h("option", { value: k, selected: k === v }, t)), { publicado: _, ...estados } = ESTADO_LARGO;
-      const campo = { estado: (v) => h("select", {}, opciones(estados, v)), tema: (v) => h("select", {}, opciones({ "": "Sin tema de Armonía", ...TEMAS }, v)), procedencia: (v) => h("select", {}, opciones(PROCEDENCIAS, v)),
+      const campo = { estado: (v) => h("select", {}, opciones(estados, v)), tema: (v) => h("select", {}, opciones({ "": "Sin tema", ...TEMAS }, v)), procedencia: (v) => h("select", {}, opciones(PROCEDENCIAS, v)),
         contenido: (v) => h("input", { value: v, maxLength: 200, list: "contenidos-que-hay" }), nota: (v) => h("textarea", { value: v, rows: 3, maxLength: 2000 }) };
       const puestos = Object.keys(ROTULOS).filter((k) => seCorrige(f, k)).map((k) => [k, f[k] ?? "", (campo[k] ?? ((v) => h("input", { value: v, maxLength: 200 })))(f[k] ?? "")]);
       formulario("Corregir los datos", [puestos.map(([k, , e]) => h("label", {}, ROTULOS[k], e)), h("datalist", { id: "contenidos-que-hay" }, contenidos().map((c) => h("option", { value: c }))),

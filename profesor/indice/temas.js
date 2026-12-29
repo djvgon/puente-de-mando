@@ -1,4 +1,4 @@
-// El índice de Armonía y de dónde sale cada fragmento. Lo usan la pantalla (../indice.js) y el recuento (contar.mjs).
+// El índice de Armonía y de Fundamentos de composición, y de dónde sale cada fragmento. Lo usan la pantalla (../indice.js) y el recuento (contar.mjs).
 
 // Los temas van por su nombre, no por su número: `en` son los nombres con que Armonizar los ha llamado (`leccionNombre` en su banco).
 // Si Diego cambia un nombre, se cambia `titulo` y el anterior se deja en `en`.
@@ -13,17 +13,23 @@ export const INDICE = [
     { id: "ii7-iv7", n: 11, titulo: "II7 y IV7", en: ["El II7"] },
     { id: "otros-usos", n: 12, titulo: "Otros usos del IV, IV6 y VI" },
   ] },
-  { curso: "A4", nota: "La modulación a tonos con dos alteraciones de diferencia también va en A4, pero todavía no tiene lugar en el orden.", temas: [
+  { curso: "A4", nota: "La modulación a los demás tonos cercanos irá en dos temas (del mayor al II, III, IV y VI; del menor al IV, V y VI). Salen juntos hasta que se decida qué va en cada uno. La modulación a tonos con dos alteraciones de diferencia todavía no tiene lugar en el orden.", temas: [
     { id: "repaso", n: 1, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante", en: ["Repaso: V7 y VII7"] },
     { id: "quintas", n: 2, titulo: "Serie de quintas" },
     { id: "ds-v", n: 3, titulo: "Dominante secundaria del V: V7 y VII7", en: ["Dominante secundaria del V"] },
-    { id: "ds-demas", n: 4, titulo: "Las demás dominantes secundarias, mezcladas con la anterior", en: ["Las demás dominantes secundarias"] },
-    { id: "prestamos", n: 5, titulo: "Préstamos del homónimo" },
-    { id: "mod-v", n: 6, titulo: "Modulación al V", en: ["La modulación al V"] },
-    { id: "mod-relativo", n: 7, titulo: "Modulación al relativo", en: ["La modulación al relativo"] },
-    { id: "mod-cercanos", n: 8, titulo: "Modulación a los demás tonos cercanos, por parejas y mezclados", en: ["Modulación a los demás tonos"] },
-    { id: "napolitana", n: 9, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
-    { id: "marchas", n: 10, titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
+    { id: "ds-ii-iv", n: 4, titulo: "Dominantes secundarias del II y del IV" },
+    { id: "ds-vi-iii", n: 5, titulo: "Dominantes secundarias del VI y del III" },
+    { id: "prestamos", n: 6, titulo: "Préstamos del homónimo" },
+    { id: "mod-v", n: 7, titulo: "Modulación al V", en: ["La modulación al V"] },
+    { id: "mod-relativo", n: 8, titulo: "Modulación al relativo mayor, desde el menor", en: ["Modulación al relativo", "La modulación al relativo"] },
+    { id: "mod-cercanos", n: "9 y 10", titulo: "Modulación a los demás tonos cercanos (I) y (II)", en: ["Modulación a los demás tonos", "Modulación a los demás tonos cercanos (I)", "Modulación a los demás tonos cercanos (II)"] },
+    { id: "napolitana", n: 11, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
+    { id: "marchas", n: 12, titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
+  ] },
+  // «Co1» es 1.º de Fundamentos de composición; el número que sigue es la unidad del cuadernillo 0. La lección `Co-1` de Armonizar es aquí Co1-2.
+  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros.", temas: [
+    { id: "co1-1", n: 1, titulo: "Fabordón y fórmulas con terceras superpuestas" },
+    { id: "co1-2", n: 2, titulo: "Retardos a dos voces y otros esquemas que los contienen" },
   ] },
 ];
 

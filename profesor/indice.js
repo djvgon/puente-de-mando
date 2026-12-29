@@ -75,7 +75,7 @@ export async function pantallaTemas(direccion, almacen) {
         h("div.claves", {}, h("ul", {}, LISTA.map((p) => h("li", {}, h("b", {}, cuenta(todos, (f) => f.procedencia === p)), pieza(p, "publicado"), PROCEDENCIAS[p]))),
           h("ul", {}, POR_ESTADO.map((e) => h("li", {}, h("b", {}, de(e)), pieza("neutra", e), { publicado: "Publicado en Armonizar", preparado: "Aprobado por ti, sin publicar", revisar: "Hecho, sin que lo hayas revisado" }[e])))),
         !vivo && h("p.aviso", {}, `No se ha podido leer Armonizar ahora mismo. Lo publicado es lo que había el ${fechaCorta(mediodia(datos.al))}.`)),
-      INDICE.map(({ curso, temas, nota }) => h("section", {}, h("h2", {}, `Armonía ${curso}`), h("ol", {}, temas.map((t) => tema(t))), h("p.explica", {}, nota))),
+      INDICE.map(({ curso, materia = "Armonía", temas, nota }) => h("section", {}, h("h2", {}, `${materia} ${curso}`), h("ol", {}, temas.map((t) => tema(t))), h("p.explica", {}, nota))),
       sueltos.length > 0 && h("section", {}, h("h2", {}, "Sin tema en el índice"), h("ol", {}, tema({ n: "", titulo: [...new Set(sueltos.map((f) => f.leccion))].join(", ") }, sueltos))),
       !conMaterial && h("section", {}, h("h2", {}, "Aparte, sin contar arriba"), h("ul", {}, preparados.aparte.map((x) => h("li", {}, h("b", {}, x.n), " ", x.texto)))),
       h("section", {}, h("h2", {}, "Los demás cuestionarios"),
