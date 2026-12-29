@@ -14,17 +14,17 @@ export const INDICE = [
     { id: "otros-usos", n: 12, titulo: "Otros usos del IV, IV6 y VI" },
   ] },
   { curso: "A4", nota: "La modulación a los demás tonos cercanos irá en dos temas (del mayor al II, III, IV y VI; del menor al IV, V y VI). Salen juntos hasta que se decida qué va en cada uno. La modulación a tonos con dos alteraciones de diferencia todavía no tiene lugar en el orden.", temas: [
-    { id: "repaso", n: 1, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante", en: ["Repaso: V7 y VII7"] },
-    { id: "quintas", n: 2, titulo: "Serie de quintas" },
-    { id: "ds-v", n: 3, titulo: "Dominante secundaria del V: V7 y VII7", en: ["Dominante secundaria del V"] },
-    { id: "ds-ii-iv", n: 4, titulo: "Dominantes secundarias del II y del IV" },
-    { id: "ds-vi-iii", n: 5, titulo: "Dominantes secundarias del VI y del III" },
-    { id: "prestamos", n: 6, titulo: "Préstamos del homónimo" },
-    { id: "mod-v", n: 7, titulo: "Modulación al V", en: ["La modulación al V"] },
-    { id: "mod-relativo", n: 8, titulo: "Modulación al relativo mayor, desde el menor", en: ["Modulación al relativo", "La modulación al relativo"] },
-    { id: "mod-cercanos", n: "9 y 10", titulo: "Modulación a los demás tonos cercanos (I) y (II)", en: ["Modulación a los demás tonos", "Modulación a los demás tonos cercanos (I)", "Modulación a los demás tonos cercanos (II)"] },
-    { id: "napolitana", n: 11, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
-    { id: "marchas", n: 12, titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
+    { id: "repaso", n: 13, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante", en: ["Repaso: V7 y VII7"] },
+    { id: "quintas", n: 14, titulo: "Serie de quintas" },
+    { id: "ds-v", n: 15, titulo: "Dominante secundaria del V: V7 y VII7", en: ["Dominante secundaria del V"] },
+    { id: "ds-ii-iv", n: 16, titulo: "Dominantes secundarias del II y del IV" },
+    { id: "ds-vi-iii", n: 17, titulo: "Dominantes secundarias del VI y del III" },
+    { id: "prestamos", n: 18, titulo: "Préstamos del homónimo" },
+    { id: "mod-v", n: 19, titulo: "Modulación al V", en: ["La modulación al V"] },
+    { id: "mod-relativo", n: 20, titulo: "Modulación al relativo mayor, desde el menor", en: ["Modulación al relativo", "La modulación al relativo"] },
+    { id: "mod-cercanos", n: "21 y 22", titulo: "Modulación a los demás tonos cercanos (I) y (II)", en: ["Modulación a los demás tonos", "Modulación a los demás tonos cercanos (I)", "Modulación a los demás tonos cercanos (II)"] },
+    { id: "napolitana", n: 23, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
+    { id: "marchas", n: "24 y 25", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
   ] },
   // «Co1» es 1.º de Fundamentos de composición; el número que sigue es la unidad del cuadernillo 0. La lección `Co-1` de Armonizar es aquí Co1-2.
   { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros.", temas: [
@@ -58,13 +58,13 @@ const tono = (t) => { if (!t?.tonica) return ""; const [l, s = ""] = t.tonica, n
 export const resumirBanco = (banco) => banco.fragmentos.map((f) => ({ id: f.id, leccion: f.leccionNombre, obra: [f.autor, f.obra].filter(Boolean).join(", "), fuente: f.fuente, tono: tono(f.tonalidad), compas: f.compas?.join("/"), abierto: !f.cerrado || undefined, firma: firma(f) }));
 
 // Junta lo publicado y lo preparado. Un preparado que ya está en el banco (mismo archivo de origen) cuenta una sola vez, como publicado,
-// y conserva la procedencia que se le había apuntado.
+// y conserva la procedencia que se le había apuntado. `antes`: el id que tenía, para no repetir su ficha ni perder lo que Diego apuntó en ella.
 export function juntar(publicados, { preparados, procedencias = {} }) {
   const porFuente = new Map(preparados.filter((p) => p.fuente).map((p) => [p.fuente, p])), usados = new Set();
   const salen = publicados.map((f) => {
     const antes = porFuente.get(f.fuente);
     if (antes) usados.add(antes);
-    return { ...f, tema: TEMA_DE.get(f.leccion) ?? null, estado: "publicado", contenido: antes?.contenido, obra: f.obra || antes?.obra || "",
+    return { ...f, tema: TEMA_DE.get(f.leccion) ?? null, estado: "publicado", antes: antes?.id, contenido: antes?.contenido, obra: f.obra || antes?.obra || "",
       procedencia: procedencias[f.id] ?? antes?.procedencia ?? (!f.obra ? "sin" : /tres-y-una|BWV \d+\.\d/.test(`${f.fuente} ${f.obra}`) ? "coral" : "real") };
   });
   return [...salen, ...preparados.filter((p) => !usados.has(p))];
@@ -75,7 +75,7 @@ export function juntar(publicados, { preparados, procedencias = {} }) {
 export function reunir(todos, material) {
   const de = new Map((material?.fichas ?? []).map((f) => [f.id, f])), fuera = new Set();
   const completos = todos.map((f) => {
-    if (f.estado === "publicado") { const x = material?.publicados?.[f.id], vale = x && x.firma === f.firma ? x : {}; return { uso: ["armonizar"], clase: f.procedencia === "real" || f.procedencia === "reduccion" ? "instrumental" : f.procedencia, ...f, resumen: f.contenido, cif: vale.cif, dibujo: vale.dibujo, ejemplo: vale.ejercicio }; }
+    if (f.estado === "publicado") { fuera.add(f.antes); const x = material?.publicados?.[f.id], vale = x && x.firma === f.firma ? x : {}; return { uso: ["armonizar"], clase: f.procedencia === "real" || f.procedencia === "reduccion" ? "instrumental" : f.procedencia, ...f, resumen: f.contenido, cif: vale.cif, dibujo: vale.dibujo, ejemplo: vale.ejercicio }; }
     fuera.add(f.id); return { uso: ["armonizar"], clase: f.procedencia === "coral" || f.procedencia === "app" ? f.procedencia : "instrumental", ...f, ...de.get(f.id), resumen: f.contenido };
   });
   // `revisiones`: los que, ya validados, Diego tiene que volver a mirar, con el motivo.
@@ -95,7 +95,7 @@ export function aplicar(fichas, apuntes) {
   const de = new Map();
   for (const a of apuntes) de.set(a.de, [...(de.get(a.de) ?? []), a]);
   return fichas.map((f) => {
-    const suyos = (de.get(f.id) ?? []).sort((a, b) => (a.al < b.al ? -1 : 1));
+    const suyos = [...(de.get(f.id) ?? []), ...(de.get(f.antes) ?? [])].sort((a, b) => (a.al < b.al ? -1 : 1));
     if (!suyos.length) return f;
     const puesto = Object.assign({}, ...suyos.map((a) => a.campos ?? {})), nueva = { ...f }, corregido = {};
     for (const c of CORREGIBLES) {

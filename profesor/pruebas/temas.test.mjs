@@ -9,6 +9,7 @@ import { ESTADOS, INDICE, PROCEDENCIAS, aplicar, juntar, reunir } from "../indic
 
 const leer = (f) => JSON.parse(readFileSync(new URL(`../indice/${f}`, import.meta.url), "utf8"));
 const datos = leer("datos.json"), preparados = leer("preparados.json");
+const SUYO = preparados.preparados.find((p) => p.estado === "preparado" && !datos.publicados.some((f) => f.fuente === p.fuente)).id;   // uno aún sin publicar
 
 test("cada fragmento tiene un tema del índice, una procedencia y un estado conocidos, y ninguno está dos veces", () => {
   const todos = juntar(datos.publicados, preparados), temas = new Set(INDICE.flatMap((c) => c.temas.map((t) => t.id)));
@@ -17,10 +18,14 @@ test("cada fragmento tiene un tema del índice, una procedencia y un estado cono
 });
 
 test("al publicarse, un preparado cuenta una sola vez y conserva su procedencia", () => {
-  const { fuente } = preparados.preparados.find((p) => p.procedencia === "app"), antes = juntar(datos.publicados, preparados);
-  const despues = juntar([...datos.publicados, { id: "A-17-01", leccion: "Un nombre nuevo", obra: "", fuente }], preparados), nuevo = despues.find((f) => f.id === "A-17-01");
+  const { id, fuente } = preparados.preparados.find((p) => p.procedencia === "app"), otros = datos.publicados.filter((f) => f.fuente !== fuente), antes = juntar(otros, preparados);
+  const despues = juntar([...otros, { id: "A-17-01", leccion: "Un nombre nuevo", obra: "", fuente }], preparados), nuevo = despues.find((f) => f.id === "A-17-01");
   assert.equal(despues.length, antes.length);
   assert.deepEqual([nuevo.estado, nuevo.procedencia, nuevo.tema], ["publicado", "app", null]);
+  // La ficha con la que se preparó no se repite, y lo que Diego apuntó en ella sigue valiendo.
+  const con = aplicar(reunir(despues, { fichas: [{ id, col: "c", estado: "preparado" }] }), [{ al: "1", de: id, texto: "Pásalo a 3/4", situacion: "pendiente" }]);
+  assert.equal(con.length, antes.length);
+  assert.equal(con.find((f) => f.id === "A-17-01").peticiones.length, 1);
 });
 
 let s, navegador;
@@ -56,14 +61,14 @@ test("enseña lo que hay ahora en Armonizar y, si no se puede leer, lo último c
 });
 
 const MATERIAL = { colecciones: [{ id: "c", titulo: "Una colección", enlace: "https://example.org/" }], publicados: {}, fichas: [
-  { col: "c", id: preparados.preparados[0].id, obra: "La misma, con más datos", procedencia: "coral", clase: "coral", uso: ["armonizar"], estado: "no", tema: "ds-v", nota: "Por esto." },
+  { col: "c", id: SUYO, obra: "La misma, con más datos", procedencia: "coral", clase: "coral", uso: ["armonizar"], estado: "no", tema: "ds-v", nota: "Por esto." },
   { col: "c", id: "x1", obra: "Mozart, «Kyrie»", procedencia: "real", clase: "vocal", uso: ["cuestionario"], estado: "revisar", contenido: "segunda aumentada" },
   { col: "c", id: "x2", obra: "El original", procedencia: "real", clase: "instrumental", uso: ["ampliacion"], estado: "preparado", tema: "ds-v", aparte: "Ya cuenta la reducción." }] };
 
 test("lo que añade el material completa la ficha que ya estaba, sin repetirla", () => {
   const antes = juntar(datos.publicados, preparados), despues = reunir(antes, MATERIAL);
   assert.equal(despues.length, antes.length + 2);
-  assert.equal(despues.find((f) => f.id === preparados.preparados[0].id).estado, "no");
+  assert.equal(despues.find((f) => f.id === SUYO).estado, "no");
   assert.equal(reunir(antes, null).length, antes.length);
 });
 
