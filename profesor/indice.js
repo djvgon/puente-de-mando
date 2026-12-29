@@ -13,7 +13,7 @@ const pieza = (procedencia, estado, dice) => { const e = h(`span.pieza.${procede
 // La leyenda de cada cuadrito: sale al pasar el ratón y, donde no hay ratón, al tocarlo.
 const leyendas = new WeakMap();
 const REVISADO = { publicado: "Revisado y publicado", preparado: "Revisado, vale; sin publicar", revisar: "Sin revisar" };
-const leyendaDe = (f) => [["Estado", f.abierto ? "Publicado, pero sin cerrar: a los alumnos no les sale" : REVISADO[f.estado]], ["Fuente", [f.obra, PROCEDENCIAS[f.procedencia]].filter(Boolean).join(" · ")], ["Número", f.estado === "publicado" && f.id]];
+const leyendaDe = (f) => [["Estado", f.abierto ? "Publicado, pero sin cerrar: a los alumnos no les sale" : REVISADO[f.estado]], ["Fuente", [f.obra, PROCEDENCIAS[f.procedencia]].filter(Boolean).join(" · ")], ["Número", f.estado === "publicado" && f.id], ["Aviso", f.revision && `Vuelve a mirarlo. ${f.revision.motivo}`]];
 function conLeyendas(caja) {
   const globo = h("div.globo", { role: "tooltip", hidden: true });
   const mostrar = (e) => {
@@ -52,7 +52,7 @@ export async function pantallaTemas(direccion, almacen) {
       const ya = cuenta(suyos, (f) => f.estado === "publicado"), listos = cuenta(suyos, (f) => f.estado === "preparado"), porVer = cuenta(suyos, (f) => f.estado === "revisar");
       const contenidos = [...new Set(suyos.map((f) => f.resumen).filter(Boolean))].map((c) => `${cuenta(suyos, (f) => f.resumen === c)} ${c.startsWith("V") ? "con" : "modulan"} ${c}`);
       return h("li.tema", {}, h("span.orden", {}, n), h("span.titulo", {}, titulo, contenidos.length > 0 && h("small", {}, contenidos.join(" · "))),
-        h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.estado, leyendaDe(f)))),
+        h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.revision ? `${f.estado}.otra-vez` : f.estado, leyendaDe(f)))),
         h("span.cifra", {}, h("b", {}, ya), h("small", {}, ya === 1 ? "publicado" : "publicados"), listos > 0 && h("small", {}, `+ ${listos} sin publicar`), porVer > 0 && h("small", {}, `+ ${porVer} sin revisar`)),
         conMaterial && suyos.length > 0 && h("button.enlace", { type: "button", onclick: () => ver("material", { tema: suyos[0].tema ?? "sin" }) }, "Ver las partituras"),
         !conMaterial && suyos.length > 0 && h("details", {}, h("summary", {}, cuantos(suyos.length, "Ver el fragmento", "Ver los fragmentos").replace(/^\d+ /, "")),
@@ -66,7 +66,9 @@ export async function pantallaTemas(direccion, almacen) {
     const cifra = (e) => `${e.mas ? "más de " : ""}${conMiles(e.n)}`;
     const largo = (barra, n) => { barra.style.width = `${Math.min(100, (100 * n) / TOPE)}%`; return barra; };
 
+    const otraVez = cuenta(reunido, (f) => f.revision);
     return conLeyendas(h("div.indice", {},
+      otraVez > 0 && h("section.volver-a-mirar", {}, h("h2", {}, cuantos(otraVez, "fragmento necesita que lo vuelvas a mirar", "fragmentos necesitan que los vuelvas a mirar")), h("p.explica", {}, "Ya los habías visto y después ha salido algo que tienes que decidir. En cada uno pone qué. En los cuadritos llevan un punto rojo."), h("button.principal", { type: "button", onclick: () => ver("material", { aviso: "otra" }) }, "Verlos")),
       h("section", {}, h("h2", {}, `${de("publicado")} fragmentos publicados y ${de("preparado")} aprobados sin publicar`),
         h("p.explica", {}, "Cada cuadrito es un fragmento. El color dice de dónde sale; el relleno, si los alumnos ya lo tienen. Pasa el ratón por encima, o tócalo, para ver cuál es."),
         abiertos > 0 && h("p.explica", {}, `De los publicados, ${abiertos} están sin cerrar en el Configurador: a los alumnos no les salen.`),

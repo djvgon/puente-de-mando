@@ -72,12 +72,15 @@ export function reunir(todos, material) {
     if (f.estado === "publicado") { const x = material?.publicados?.[f.id], vale = x && x.firma === f.firma ? x : {}; return { uso: ["armonizar"], clase: f.procedencia === "real" || f.procedencia === "reduccion" ? "instrumental" : f.procedencia, ...f, resumen: f.contenido, cif: vale.cif, dibujo: vale.dibujo, ejemplo: vale.ejercicio }; }
     fuera.add(f.id); return { uso: ["armonizar"], clase: f.procedencia === "coral" || f.procedencia === "app" ? f.procedencia : "instrumental", ...f, ...de.get(f.id), resumen: f.contenido };
   });
-  return [...completos, ...[...de.values()].filter((f) => !fuera.has(f.id))];
+  // `revisiones`: los que, ya validados, Diego tiene que volver a mirar, con el motivo.
+  const otraVez = (f) => { const r = material?.revisiones?.[f.id]; return r ? { ...f, revision: r } : f; };
+  return [...completos, ...[...de.values()].filter((f) => !fuera.has(f.id))].map(otraVez);
 }
 export const cuenta = (f) => !f.aparte && CUENTAN.includes(f.estado);
 
 // Lo que Diego corrige en las fichas. Es una lista a la que solo se añade: cada apunte es una corrección, { al, de: id, campos: { tema: "ds-v" } },
-// o una petición, { al, de: id, texto, situacion: "pendiente" | "hecha" | "no" | "retirada", respuesta }. Los datos de origen no se tocan:
+// o una petición, { al, de: id, texto, situacion: "pendiente" | "hecha" | "no" | "retirada", respuesta },
+// o { al, de: id, visto }, que da por contestado el aviso de volver a mirarlo. Los datos de origen no se tocan:
 // `corregido` guarda lo que ponían. De lo publicado en Armonizar no se corrige aquí lo que manda su banco.
 export const CORREGIBLES = ["estado", "tema", "procedencia", "obra", "compases", "tono", "contenido", "nota"];
 export const deArmonizar = (f) => f.estado === "publicado" && !f.col;
@@ -100,6 +103,8 @@ export function aplicar(fichas, apuntes) {
     if (Object.keys(corregido).length) nueva.corregido = corregido;
     const peticiones = suyos.filter((a) => a.texto && a.situacion !== "retirada");
     if (peticiones.length) nueva.peticiones = peticiones;
+    // Se da por mirado con «Sigue valiendo» (`visto`) o al cambiarle el estado después del aviso.
+    if (f.revision && suyos.some((a) => a.visto === f.revision.al || (a.campos?.estado && a.al > f.revision.al))) delete nueva.revision;
     return nueva;
   });
 }
