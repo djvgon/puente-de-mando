@@ -88,8 +88,8 @@ test("un fragmento que sirve en dos temas sale en los dos y cuenta una vez", asy
   const p = await abrir({ fragmentos: [] }, { ...MATERIAL, fichas: [...MATERIAL.fichas, { col: "c", id: "dos", obra: "Corelli", procedencia: "real", clase: "instrumental", uso: ["armonizar"], estado: "revisar", tema: "ds-vi-iii", otrosTemas: ["co1-4"] }] });
   const suyo = p.locator(".tema", { hasText: "Esquemas" }).last();
   await suyo.getByRole("button", { name: "Ver las partituras" }).click();
-  assert.match(await p.locator(".ficha").innerText(), /Corelli[^]*Sirve también en[^]*Co1-4\. Esquemas/);
-  assert.equal(await p.locator(".ficha").count(), 1);
+  assert.match(await p.locator(".ficha", { hasText: "Corelli" }).innerText(), /Corelli[^]*Sirve también en[^]*Co1-4\. Esquemas/);
+  assert.equal(await p.locator(".ficha", { hasText: "Corelli" }).count(), 1);
 });
 
 test("una corrección cambia la ficha y su cuenta, guarda lo que ponía y no toca lo que manda Armonizar", () => {
