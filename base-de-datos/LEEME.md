@@ -11,6 +11,7 @@
 | `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
 | `012-anotaciones.sql` | Los ejercicios escritos que el profesor corrige en clase, y su paso a la hoja |
 | `014-banco.sql` | Los fragmentos del banco de Armonizar que el profesor envía desde el Configurador para que se publiquen |
+| `015-lanzar-banco.sql` | Al enviarlos, avisa a GitHub para que los pruebe y los publique enseguida. La llave se guarda en Vault, no aquí |
 | `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
