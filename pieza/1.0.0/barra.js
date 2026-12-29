@@ -87,7 +87,7 @@ function botonEntrar(puente) {
 const porQue = (e) => e.motivo && crear("small", { role: "alert" }, MOTIVOS[e.motivo] ?? "", e.detalle ? ` ${e.detalle}` : "");
 
 // Con el aspecto recogido, el estado no está a la vista: se dice de otra manera (Diego, 29-XII-2026).
-const RECOGIDO = { ...GUARDADO, al_dia: () => "Respuestas registradas automáticamente",
+const RECOGIDO = { ...GUARDADO, al_dia: () => "Todo en orden",
   sin_sitio: () => "Este navegador no deja guardar en el aparato. No cierres la página hasta que se quite este aviso." };
 const PROFESOR = "Has entrado como profesor: tu práctica no se guarda.";
 const iniciales = (nombre) => (nombre.match(/(?<!\p{L})\p{Lu}/gu) ?? [nombre.trim()[0] ?? "·"]).slice(0, 2).join("");
