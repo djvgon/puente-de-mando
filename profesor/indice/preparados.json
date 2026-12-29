@@ -21,7 +21,7 @@
     {"id":"t1-c15","tema":"mod-v","procedencia":"coral","estado":"preparado","obra":"Coral: Schmücke dich, o liebe Seele, BWV 180.7","fuente":"15-BWV-180.7-tres-y-una.musicxml"},
     {"id":"t1-c19","tema":"mod-v","procedencia":"coral","estado":"preparado","obra":"Coral: Valet will ich dir geben, BWV 415","fuente":"19-BWV-415-tres-y-una.musicxml"},
     {"id":"t1-c23","tema":"mod-relativo","procedencia":"coral","estado":"preparado","obra":"Coral: Wer nur den lieben Gott läßt walten, BWV 197.10","fuente":"23-BWV-197.10-tres-y-una.musicxml"},
-    {"id":"t1-c26","tema":"mod-relativo","procedencia":"coral","estado":"preparado","obra":"Coral: Herr Christ, der ein'ge Gottes Sohn, BWV 164.6","fuente":"26-BWV-164.6-tres-y-una.musicxml"},
+    {"id":"t1-c26","tema":"ii7-iv7","procedencia":"coral","estado":"preparado","obra":"Coral: Herr Christ, der ein'ge Gottes Sohn, BWV 164.6","fuente":"26-BWV-164.6-tres-y-una.musicxml"},
     {"id":"t1-c32","tema":"mod-v","procedencia":"coral","estado":"preparado","obra":"Coral: Nun bitten wir den heiligen Geist, BWV 385","fuente":"32-BWV-385-tres-y-una.musicxml"},
     {"id":"t1-c33","tema":"ii7-iv7","procedencia":"coral","estado":"preparado","obra":"Coral: Herr, ich habe mißgehandelt, BWV 330","fuente":"33-BWV-330-tres-y-una.musicxml"},
     {"id":"t1-c38","tema":"quintas","procedencia":"coral","estado":"preparado","obra":"Coral: Wir Christenleut, BWV 110.7","fuente":"38-BWV-110.7-tres-y-una.musicxml"},
