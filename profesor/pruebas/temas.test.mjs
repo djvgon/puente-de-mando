@@ -84,6 +84,14 @@ test("se busca en todo el material, también en lo que no vale, y sin que se sum
   assert.ok((await p.locator(".ficha").allInnerTexts()).some((t) => /La misma, con más datos[^]*Por esto\./.test(t)));
 });
 
+test("un fragmento que sirve en dos temas sale en los dos y cuenta una vez", async () => {
+  const p = await abrir({ fragmentos: [] }, { ...MATERIAL, fichas: [...MATERIAL.fichas, { col: "c", id: "dos", obra: "Corelli", procedencia: "real", clase: "instrumental", uso: ["armonizar"], estado: "revisar", tema: "ds-vi-iii", otrosTemas: ["co1-4"] }] });
+  const suyo = p.locator(".tema", { hasText: "Esquemas" }).last();
+  await suyo.getByRole("button", { name: "Ver las partituras" }).click();
+  assert.match(await p.locator(".ficha").innerText(), /Corelli[^]*Sirve también en[^]*Co1-4\. Esquemas/);
+  assert.equal(await p.locator(".ficha").count(), 1);
+});
+
 test("una corrección cambia la ficha y su cuenta, guarda lo que ponía y no toca lo que manda Armonizar", () => {
   const origen = [{ id: "a", col: "c", estado: "revisar", tema: "ds-v", contenido: "V/V", resumen: "V/V", procedencia: "real", clase: "vocal" }, { id: "A-5-01", estado: "publicado", tema: "i-v-v7", procedencia: "sin", clase: "sin" }];
   const [a, b] = aplicar(origen, [{ de: "a", al: "2", campos: { estado: "preparado", tema: "" } }, { de: "a", al: "1", campos: { estado: "no", contenido: "V/IV" } }, { de: "A-5-01", al: "1", campos: { estado: "no", procedencia: "as" } }, { de: "a", al: "3", texto: "A 3/4", situacion: "pendiente" }]);

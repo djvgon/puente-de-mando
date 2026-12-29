@@ -1,7 +1,7 @@
 // «Buscar en todo el material»: cada fragmento con su partitura, su estado y lo que se dijo de él, con un buscador y filtros.
 import { h, cuantos, fechaCorta } from "./piezas.js";
 import { paraMuseScore, recibir, textoDe } from "./musescore.js";
-import { CLASES, INDICE, PROCEDENCIAS, USOS, deArmonizar, seCorrige } from "./indice/temas.js";
+import { CLASES, INDICE, PROCEDENCIAS, USOS, deArmonizar, esDe, seCorrige } from "./indice/temas.js";
 
 const TANDA = 20;
 // Los dibujos vienen por colecciones, y cada una se pide cuando hace falta por primera vez.
@@ -29,7 +29,7 @@ const enPalabras = (campo, v) => (campo === "tema" ? TEMAS[v] ?? "sin tema" : ca
 
 export function crearBuscador(origen, colecciones, direccion, almacen) {
   const coleccion = new Map(colecciones.map((c) => [c.id, c])), orden = [...Object.keys(TEMAS), undefined], sitio = new Map(origen.map((f) => [f.id, orden.indexOf(f.tema)]));
-  const preparar = (fichas) => fichas.map((f) => ({ ...f, texto: liso([f.id, f.obra, f.tono, f.compas && `compás ${f.compas}`, f.compases, f.cif, f.contenido, f.ejercicio, f.forma, f.cadencias, f.nota, f.ojo, f.grabacion, f.leccion, TEMAS[f.tema], ESTADO_LARGO[f.estado], CLASES[f.clase], ...f.uso.map((u) => USOS[u]), ...(f.peticiones ?? []).map((p) => p.texto), f.revision?.motivo, coleccion.get(f.col)?.titulo].filter(Boolean).join(" · ")) }))
+  const preparar = (fichas) => fichas.map((f) => ({ ...f, texto: liso([f.id, f.obra, f.tono, f.compas && `compás ${f.compas}`, f.compases, f.cif, f.contenido, f.ejercicio, f.forma, f.cadencias, f.nota, f.ojo, f.grabacion, f.leccion, TEMAS[f.tema], ...(f.otrosTemas ?? []).map((t) => TEMAS[t]), ESTADO_LARGO[f.estado], CLASES[f.clase], ...f.uso.map((u) => USOS[u]), ...(f.peticiones ?? []).map((p) => p.texto), f.revision?.motivo, coleccion.get(f.col)?.titulo].filter(Boolean).join(" · ")) }))
     .map((f) => ({ ...f, junto: f.texto.replace(/\s/g, "") }))
     .sort((a, b) => sitio.get(a.id) - sitio.get(b.id));          // por el tema de origen: al corregirlo, la ficha no salta de sitio
   let todas = preparar(origen), listo = false;
@@ -38,7 +38,7 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
     uso: ["Para qué", () => USOS, (f, v) => f.uso.includes(v)],
     clase: ["Qué música", () => CLASES, (f, v) => f.clase === v],
     estado: ["Estado", () => ESTADO_LARGO, (f, v) => f.estado === v],
-    tema: ["Tema", () => ({ ...TEMAS, sin: "Sin tema" }), (f, v) => (f.tema ?? "sin") === v],
+    tema: ["Tema", () => ({ ...TEMAS, sin: "Sin tema" }), (f, v) => (v === "sin" ? !f.tema : esDe(f, v))],
     contenido: ["Contenido", () => Object.fromEntries(contenidos().map((c) => [c, c[0].toUpperCase() + c.slice(1)])), (f, v) => f.contenido === v],
     aviso: ["Avisos", () => ({ otra: "Vuelve a mirarlos", abierto: "Publicados sin cerrar" }), (f, v) => (v === "otra" ? !!f.revision : !!f.abierto)],
     ...(almacen && { tuyo: ["Tus cambios", () => ({ pendiente: "Con algo pedido, pendiente", contestado: "Con algo pedido, contestado", corregido: "Corregidos por ti" }), (f, v) => (v === "corregido" ? !!f.corregido : !!f.peticiones?.some((p) => (p.situacion === "pendiente") === (v === "pendiente")))] }),
@@ -62,7 +62,7 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
       h("p.situacion", {}, h(`span.pieza.${f.procedencia}.${f.estado}`), " ", h("b", {}, ESTADO_LARGO[f.estado]), f.abierto && ", pero sin cerrar: a los alumnos no les sale", publicado && f.obra && ` · ${f.id}`, ` · ${PROCEDENCIAS[f.procedencia] === "Partituras reales" ? CLASES[f.clase] : PROCEDENCIAS[f.procedencia]}`),
       f.revision && h("div.apunte.otra-vez", {}, h("b", {}, "Vuelve a mirarlo"), h("p", {}, f.revision.motivo), f.revision.enlace?.startsWith("https://") && h("p", {}, h("a", { href: f.revision.enlace, target: "_blank", rel: "noopener" }, "Verlo con más detalle"))),
       f.dibujo ? partitura(f.dibujo, nombre) : h("p.sin-papel", {}, f.estado === "idea" ? "Sin partitura todavía." : "La partitura no está aquí."),
-      h("dl", {}, dato("Tono", f.tono), dato("Compás", f.compas), dato("Acordes", f.cif), dato("Contenido", f.contenido), dato("Tema", TEMAS[f.tema] ?? f.leccion), dato("Ejercicio", f.ejercicio), dato("Forma", f.forma), dato("Cadencias", f.cadencias), dato("Grabación", f.grabacion),
+      h("dl", {}, dato("Tono", f.tono), dato("Compás", f.compas), dato("Acordes", f.cif), dato("Contenido", f.contenido), dato("Tema", TEMAS[f.tema] ?? f.leccion), dato("Sirve también en", f.otrosTemas?.map((t) => TEMAS[t]).filter(Boolean).join(". ")), dato("Ejercicio", f.ejercicio), dato("Forma", f.forma), dato("Cadencias", f.cadencias), dato("Grabación", f.grabacion),
         dato(!("nota" in (f.corregido ?? {})) && (f.col?.startsWith("c-") || f.estado === "idea" || f.estado === "reservado") ? "Nota" : "Lo que dijiste", f.nota), dato("Ojo", f.ojo), dato("Aparte", f.aparte), dato("También", f.tambien?.join(". "))),
       (abre || c) && h("p.origen", {}, c && (c.enlace ? h("a", { href: c.enlace, target: "_blank", rel: "noopener" }, c.titulo) : c.titulo), c && f.n && `, n.º ${f.n}`, abre && c && " · ", abre && h("a", { href: abre, target: "_blank", rel: "noopener" }, f.col ? "Abrirlo en la web" : "Abrirlo en Armonizar")));
     if (listo) li.append(...tuyo(f, nombre, li));

@@ -27,9 +27,10 @@ export const INDICE = [
     { id: "marchas", n: "24 y 25", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
   ] },
   // «Co1» es 1.º de Fundamentos de composición; el número que sigue es la unidad del cuadernillo 0. La lección `Co-1` de Armonizar es aquí Co1-2.
-  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros.", temas: [
+  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros y el 4, con título provisional.", temas: [
     { id: "co1-1", n: 1, titulo: "Fabordón y fórmulas con terceras superpuestas" },
     { id: "co1-2", n: 2, titulo: "Retardos a dos voces y otros esquemas que los contienen" },
+    { id: "co1-4", n: 4, titulo: "Esquemas" },          // título de Diego, «de momento»
   ] },
 ];
 
@@ -82,6 +83,8 @@ export function reunir(todos, material) {
   const otraVez = (f) => { const r = material?.revisiones?.[f.id]; return r ? { ...f, revision: r } : f; };
   return [...completos, ...[...de.values()].filter((f) => !fuera.has(f.id))].map(otraVez);
 }
+// Un fragmento puede servir en más de un tema: cuenta una vez en el total y sale en cada uno (`otrosTemas`, en su ficha).
+export const esDe = (f, tema) => f.tema === tema || !!f.otrosTemas?.includes(tema);
 export const cuenta = (f) => !f.aparte && CUENTAN.includes(f.estado);
 
 // Lo que Diego corrige en las fichas. Es una lista a la que solo se añade: cada apunte es una corrección, { al, de: id, campos: { tema: "ds-v" } },

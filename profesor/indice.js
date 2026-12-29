@@ -1,6 +1,6 @@
 // «Temas»: el índice de Armonía, con un cuadrito por fragmento, y las preguntas de los cuestionarios. No pide nada de los alumnos.
 import { h, cuantos, fechaCorta, mediodia } from "./piezas.js";
-import { CUENTAN, INDICE, PROCEDENCIAS, aplicar, cuenta as seSuma, juntar, resumirBanco, reunir } from "./indice/temas.js";
+import { CUENTAN, INDICE, PROCEDENCIAS, aplicar, esDe, cuenta as seSuma, juntar, resumirBanco, reunir } from "./indice/temas.js";
 import { crearBuscador } from "./material.js";
 
 const TOPE = 600;                 // hasta dónde llegan las barras de preguntas: las que pasan acaban en punta
@@ -48,13 +48,13 @@ export async function pantallaTemas(direccion, almacen) {
       .sort((a, b) => POR_ESTADO.indexOf(a.estado) - POR_ESTADO.indexOf(b.estado) || LISTA.indexOf(a.procedencia) - LISTA.indexOf(b.procedencia));
     const de = (estado) => cuenta(todos, (f) => f.estado === estado), sueltos = todos.filter((f) => !f.tema);
 
-    function tema({ id, n, titulo }, suyos = todos.filter((f) => f.tema === id)) {
+    function tema({ id, n, titulo }, suyos = todos.filter((f) => esDe(f, id))) {
       const ya = cuenta(suyos, (f) => f.estado === "publicado"), listos = cuenta(suyos, (f) => f.estado === "preparado"), porVer = cuenta(suyos, (f) => f.estado === "revisar");
       const contenidos = [...new Set(suyos.map((f) => f.resumen).filter(Boolean))].map((c) => `${cuenta(suyos, (f) => f.resumen === c)} ${c.startsWith("V") ? "con" : "modulan"} ${c}`);
       return h("li.tema", {}, h("span.orden", {}, n), h("span.titulo", {}, titulo, contenidos.length > 0 && h("small", {}, contenidos.join(" · "))),
         h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.revision ? `${f.estado}.otra-vez` : f.estado, leyendaDe(f)))),
         h("span.cifra", {}, h("b", {}, ya), h("small", {}, ya === 1 ? "publicado" : "publicados"), listos > 0 && h("small", {}, `+ ${listos} sin publicar`), porVer > 0 && h("small", {}, `+ ${porVer} sin revisar`)),
-        conMaterial && suyos.length > 0 && h("button.enlace", { type: "button", onclick: () => ver("material", { tema: suyos[0].tema ?? "sin" }) }, "Ver las partituras"),
+        conMaterial && suyos.length > 0 && h("button.enlace", { type: "button", onclick: () => ver("material", { tema: id ?? "sin" }) }, "Ver las partituras"),
         !conMaterial && suyos.length > 0 && h("details", {}, h("summary", {}, cuantos(suyos.length, "Ver el fragmento", "Ver los fragmentos").replace(/^\d+ /, "")),
           h("ul", {}, suyos.map((f) => h("li", {}, pieza(f.procedencia, f.estado), h("span", {}, f.estado === "publicado" && [h("a", { href: direccion(f.id), target: "_blank", rel: "noopener" }, f.id), " "], nombreDe(f), f.estado === "revisar" && " (sin revisar)"))))));
     }
