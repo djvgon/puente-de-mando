@@ -1,4 +1,4 @@
-// El botón «Enviar para publicar» del Configurador de Armonizar, de la página a la base de datos y de ahí a un banco.json para publicar.
+// El botón «Actualizar ida y vuelta» del Configurador de Armonizar, de la página a la base de datos y de ahí a un banco.json para publicar.
 // ARMONIZAR es una copia del repositorio de Armonizar que lleve ya el botón: la de partida de preparar.sh no lo tiene, y por eso no se pasa sola en cada propuesta.
 //   ARMONIZAR=CARPETA base-de-datos/pruebas/levantar.sh armonizar/pruebas/configurador.test.mjs
 import test, { before, after, afterEach } from "node:test";
@@ -16,7 +16,7 @@ catch { playwright = createRequire(execFileSync("npm", ["root", "-g"]).toString(
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const ORIGINAL = readFileSync(`${ARMONIZAR}/banco.json`, "utf8");
-let s, navegador, publicado;      // publicado: lo que contesta la web como banco.json
+let s, navegador, publicado, retenido;      // lo que contesta la web como banco.json y banco-retenido.json
 const abiertos = [];
 before(async () => {
   s = await servir({ ENTRADA, DATOS, LLAVE, carpetas: { "/armonizar/": ARMONIZAR, "/puente-de-mando/": RAIZ } });
@@ -30,13 +30,14 @@ afterEach(async () => {
 });
 
 async function aparato(alias) {
-  publicado = JSON.parse(ORIGINAL);
+  publicado = JSON.parse(ORIGINAL); retenido = {};
   const c = await navegador.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
   c.setDefaultTimeout(15000);
   abiertos.push(c);
   const configuracion = { direccion: s.origen, llavePublica: "inventada", metodo: "clave" };
   await c.route("**/pieza/configuracion.js", (r) => r.fulfill({ contentType: "text/javascript", body: `export default ${JSON.stringify(configuracion)}` }));
   await c.route("**/armonizar/banco.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(publicado) }));
+  await c.route("**/armonizar/banco-retenido.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(retenido) }));
   await c.addInitScript((x) => { globalThis.CONFIGURACION_DE_PRUEBAS = x; }, configuracion);
   if (alias) await entrar(await c.newPage(), alias);
   return c;
@@ -59,8 +60,7 @@ async function configurador(c) {
 }
 const semaforo = (p) => p.locator("#banco-semaforo-texto");
 const dice = (p, texto) => semaforo(p).getByText(texto).waitFor();
-const boton = (p) => p.locator("#btn-semaforo-enviar");
-const traer = (p) => p.locator("#btn-semaforo-igualar");
+const boton = (p) => p.locator("#btn-semaforo-actualizar");
 const aviso = (p, texto) => p.locator("#aviso").getByText(texto).waitFor();
 const nivel = (p, id, n) => p.evaluate(([id, n]) => {      // como lo hace él, con el selector de la tabla
   const sel = [...document.querySelectorAll("td.celda-id")].find((x) => x.textContent === id).closest("tr").querySelector(".sel-nivel");
@@ -80,12 +80,12 @@ const captura = (p, n) => FOTOS && p.locator("#banco-semaforo").screenshot({ pat
 // Una copia con su historia, como la que se usa para publicar.
 function clon() {
   const d = mkdtempSync(`${tmpdir()}/clon-`);
-  cpSync(`${ARMONIZAR}/js`, `${d}/js`, { recursive: true });
+  cpSync(ARMONIZAR, d, { recursive: true, filter: (x) => !x.endsWith("/.git") });
   const git = (...a) => execFileSync("git", ["-C", d, "-c", "user.name=x", "-c", "user.email=x@example.com", ...a]);
   git("init", "-q");
   const publica = (texto) => { writeFileSync(`${d}/banco.json`, texto); git("add", "-A"); git("commit", "-qm", "x"); };
   publica(ORIGINAL);
-  return { d, publica, leer: () => readFileSync(`${d}/banco.json`, "utf8"),
+  return { d, publica, retenido: () => JSON.parse(readFileSync(`${d}/banco-retenido.json`, "utf8")), leer: () => readFileSync(`${d}/banco.json`, "utf8"),
     recoger: (...a) => execFileSync("node", [`${RAIZ}armonizar/recoger-banco.mjs`, d, ...a], { env: { ...process.env, DATOS } }).toString() };
 }
 
@@ -93,19 +93,19 @@ test("un navegador nuevo sale al día, y lo que se cambia se envía sin descarga
   const c = await aparato("profesora"), p = await configurador(c);
   await dice(p, "Al día");
   await captura(p, "1-al-dia");
-  assert.equal(await boton(p).isHidden(), true);
+  await boton(p).click(); await aviso(p, "Todo está al día.");
   await cambiar(p, "A-7-02");
   await dice(p, "Sin enviar, con cambios tuyos: 1 fragmento (A-7-02).");
   await captura(p, "2-sin-enviar");
   await enviar(p);
-  await dice(p, "Enviado, pendiente de publicar: 1 fragmento (A-7-02).");
+  await dice(p, "Enviado, publicándose: 1 fragmento (A-7-02).");
   await captura(p, "3-enviado");
-  assert.equal(await boton(p).isHidden(), true);
+  await callar(p); await boton(p).click(); await aviso(p, "Ya está enviado");
   const [e, ...mas] = await enviado();
   assert.equal(mas.length, 0, "solo va lo cambiado");
   assert.equal(e.id, "A-7-02"); assert.equal(e.a_ciegas, false);
   // Se recuerda al recargar, y al publicarse se pone verde solo
-  await p.reload(); await dice(p, "Enviado, pendiente de publicar");
+  await p.reload(); await dice(p, "Enviado, publicándose");
   // Se recoge en un clon: solo cambia ese fragmento
   const k = clon();
   assert.match(k.recoger(), /Por publicar: 1\n  A-7-02  cambia nivelManual  [^\n]*\n$/, "el sello del fragmento cerrado sigue cuadrando");
@@ -116,7 +116,7 @@ test("un navegador nuevo sale al día, y lo que se cambia se envía sin descarga
   assert.deepEqual(nuevo.map((x) => x.id), viejo.map((x) => x.id));
   assert.deepEqual(nuevo.filter((x, i) => { try { assert.deepEqual(x, viejo[i]); return false; } catch { return true; } }).map((x) => x.id), ["A-7-02"]);
   publicado = JSON.parse(k.leer());
-  await p.locator("#btn-semaforo-recomprobar").click(); await dice(p, "Al día");
+  await callar(p); await boton(p).click(); await dice(p, "Al día");
   // Ya publicado, no vuelve a salir; y si después se cambia otra vez en el repositorio, tampoco lo pisa
   k.publica(k.leer());
   assert.match(k.recoger(), /Por publicar: 0/);
@@ -152,10 +152,9 @@ test("una copia antigua no deshace lo publicado después, y se trae sin perder l
   await dice(p, "Más nuevo en lo publicado: 2 fragmentos (A-7-05, A-7-99).");
   await captura(p, "4-mas-nuevo");
   await enviar(p);
+  assert.equal(await p.locator("#aviso").textContent(), "Traído lo más nuevo: A-7-05, A-7-99. Enviado: A-7-02.");
   assert.deepEqual((await enviado()).map((e) => e.id), ["A-7-02"]);
-  await traer(p).click();
-  await aviso(p, "Traído lo más nuevo");
-  assert.equal(await semaforo(p).textContent(), "Enviado, pendiente de publicar: 1 fragmento (A-7-02). Dile a Claude «publica el banco».");
+  assert.equal(await semaforo(p).textContent(), "Enviado, publicándose: 1 fragmento (A-7-02).");
 });
 
 test("cambiado en los dos sitios: se pregunta, y manda lo que él diga", async () => {
@@ -183,7 +182,7 @@ test("quitar un fragmento se pregunta aparte; vaciar el banco no es quitarlos", 
   await p.reload();
   await dice(p, "Sin enviar, quitados aquí: 1 fragmento (A-7-02).");
   p.contestar = () => false;
-  await boton(p).click(); await aviso(p, "No hay nada que enviar");
+  await boton(p).click(); await aviso(p, "No se ha enviado nada");
   p.contestar = () => true;
   await enviar(p);
   assert.equal((await enviado())[0].contenido, null);
@@ -191,8 +190,8 @@ test("quitar un fragmento se pregunta aparte; vaciar el banco no es quitarlos", 
   assert.ok(!JSON.parse(k.leer()).fragmentos.some((e) => e.id === "A-7-02"));
   await p.locator("#btn-banco-vaciar").click();
   await dice(p, "Más nuevo en lo publicado: 154 fragmentos");
-  assert.equal(await boton(p).isHidden(), true);
-  await p.reload(); await dice(p, "Al día");
+  await callar(p); await boton(p).click(); await aviso(p, "Traído lo más nuevo"); await dice(p, "Al día");
+  assert.equal((await enviado()).length, 1, "vaciar no envía nada");
 });
 
 test("un navegador de antes de este cambio: deciden las fechas, y va marcado para mirarlo", async () => {
@@ -208,7 +207,11 @@ test("un navegador de antes de este cambio: deciden las fechas, y va marcado par
   await dice(p, "Sin enviar, con cambios tuyos: 1 fragmento (A-7-02). Más nuevo en lo publicado: 1 fragmento (A-7-03).");
   await enviar(p);
   assert.equal((await enviado())[0].a_ciegas, true);
-  assert.match(clon().recoger(), /OJO: A CIEGAS/);
+  const k = clon(); assert.match(k.recoger("--aplicar"), /RETENIDO A-7-02: no se sabe de qué versión partía/);
+  assert.equal(k.leer(), ORIGINAL);
+  k.recoger("--aplicar", "--vale=A-7-02");
+  assert.equal(JSON.parse(k.leer()).fragmentos.find((e) => e.id === "A-7-02").titulo, "mío");
+  assert.deepEqual(k.retenido(), {});
 });
 
 test("si se corta, no se pierde ni se duplica; y sin la pieza el Configurador funciona igual", async () => {
@@ -221,11 +224,62 @@ test("si se corta, no se pierde ni se duplica; y sin la pieza el Configurador fu
   }
   s.averia = () => null;
   await boton(p).click(); await aviso(p, "Ya está enviado");      // la segunda vez sí había llegado
-  await dice(p, "Enviado, pendiente");
+  await dice(p, "Enviado, publicándose");
   assert.equal(new Set(s.peticiones.filter((x) => x.ruta.endsWith("/enviar_banco")).slice(-2).map((x) => x.cuerpo.p_id)).size, 1);
   const c2 = await aparato(); await c2.route("**/puente-de-mando/**", (r) => r.abort());
   const q = await configurador(c2);
   await dice(q, "Al día");
   await cambiar(q, "A-7-02"); await boton(q).click(); await aviso(q, "No se ha podido enviar");
   assert.deepEqual(q.fallos, []);
+});
+
+test("el fragmento abierto en el editor: se trae y se recarga, salvo que tenga cambios sin guardar", async () => {
+  const c = await aparato("profesora"), p = await configurador(c);
+  await p.evaluate(() => [...document.querySelectorAll("td.celda-id")].find((x) => x.textContent === "A-7-05").closest("tr").querySelector(".celda-acciones button").click());
+  enPublicado("A-7-05").titulo = "Título nuevo";
+  await callar(p); await boton(p).click(); await aviso(p, "Traído lo más nuevo: A-7-05.");
+  assert.equal(await p.locator("#titulo").inputValue(), "Título nuevo");
+  await p.locator("#tabla-revision input[type=checkbox]").first().evaluate((x) => x.click());
+  enPublicado("A-7-05").titulo = "Otro más";
+  await callar(p); await boton(p).click(); await aviso(p, "Tienes abierto A-7-05 con cambios sin guardar");
+  await dice(p, "Más nuevo en lo publicado: 1 fragmento (A-7-05).");
+  assert.deepEqual(p.fallos, []);
+});
+
+test("lo que no pasa las pruebas no se publica, se dice por qué, y lo demás sigue adelante", async () => {
+  const c = await aparato("profesora"), p = await configurador(c);
+  await cambiar(p, "A-7-03");
+  // Un fragmento cerrado cuya solución pide un cifrado que la paleta de su lección no tiene
+  await p.evaluate(() => {
+    const b = JSON.parse(localStorage["armonizar.banco"]), e = b.fragmentos.find((x) => x.id === "A-7-02");
+    e.bajo.respuestas[1] = ["64"]; e.huella = Banco.huellaDe(e); e.tocado = new Date().toISOString();
+    localStorage["armonizar.banco"] = JSON.stringify(b);
+  });
+  await p.reload();
+  await dice(p, "Sin enviar, con cambios tuyos: 2 fragmentos (A-7-02, A-7-03).");
+  await enviar(p);
+  const k = clon(), sale = k.recoger("--aplicar");
+  assert.match(sale, /RETENIDO A-7-02: .*no hay tecla para 64/);
+  assert.match(sale, /Aplicados: 1\. Retenidos: 1\./);
+  const hay = (id) => JSON.stringify(JSON.parse(k.leer()).fragmentos.find((e) => e.id === id));
+  assert.equal(hay("A-7-02"), JSON.stringify(JSON.parse(ORIGINAL).fragmentos.find((e) => e.id === "A-7-02")));
+  assert.notEqual(hay("A-7-03"), JSON.stringify(JSON.parse(ORIGINAL).fragmentos.find((e) => e.id === "A-7-03")));
+  k.publica(k.leer());
+  const antes = k.leer(); assert.match(k.recoger("--aplicar"), /Por publicar: 0\nRetenidos de antes: 1/); assert.equal(k.leer(), antes);
+  publicado = JSON.parse(k.leer()); retenido = k.retenido();
+  await callar(p); await boton(p).click(); await aviso(p, "lo dice el semáforo");
+  await dice(p, "Enviado, pero sin publicar porque hay que mirarlo: A-7-02 (");
+  await captura(p, "5-retenido");
+  // Lo deshace aquí: como lo primero sigue enviado, hay que mandarlo otra vez, y deja de estar retenido
+  await p.evaluate((o) => {
+    const b = JSON.parse(localStorage["armonizar.banco"]); b.fragmentos = b.fragmentos.map((x) => (x.id === "A-7-02" ? o : x));
+    localStorage["armonizar.banco"] = JSON.stringify(b);
+  }, enPublicado("A-7-02"));
+  await p.reload(); await dice(p, "Sin enviar, con cambios tuyos: 1 fragmento (A-7-02).");
+  const otro = await aparato("profesora"); publicado = JSON.parse(k.leer()); retenido = k.retenido();
+  await dice(await configurador(otro), "Al día");      // otro navegador, que nunca lo tuvo, no cree que lo haya deshecho él
+  await enviar(p); await dice(p, "Al día");
+  assert.match(k.recoger("--aplicar"), /Por publicar: 0/);
+  assert.deepEqual(k.retenido(), {}); assert.equal(k.leer(), antes);
+  assert.deepEqual(p.fallos, []);
 });
