@@ -5,6 +5,7 @@ import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
 import { crearAnotador } from "./anotar.js";
+import { pantallaTemas } from "./indice.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
@@ -12,10 +13,10 @@ const MODOS = ["Análisis", "Audición", "Armonización de bajo", "Armonización
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 const porTema = (a, b) => a.localeCompare(b, "es", { numeric: true });
 
-export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
+export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen }) {
   const cuerpo = h("main");
   const enlace = (a, texto) => h("a", { href: `#${a}` }, texto);
-  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("anotar", "Anotar"), enlace("conjunto", "En conjunto"), enlace("semaforo", "Semáforo"), enlace("lista", "Lista del curso"));
+  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("anotar", "Anotar"), enlace("conjunto", "En conjunto"), enlace("semaforo", "Semáforo"), enlace("lista", "Lista del curso"), enlace("temas", "Temas"));
   pagina.replaceChildren(h("header", {}, h("strong", {}, "Vista de profesor"), menu,
     h("span.quien", {}, nombre, " ", salir && h("button", { type: "button", onclick: salir }, "Salir"))), cuerpo);
 
@@ -274,9 +275,9 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
 
   // ---------- Ir de una a otra ----------
   const anotador = crearAnotador({ rpc, fuente, cargarClase });
-  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }) };
+  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }), temas: () => pantallaTemas(APLICACIONES.armonizar.fragmento, almacen) };
   async function ir() {
-    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|anotar|alumno|ficha|conjunto|semaforo|lista)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
+    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|anotar|alumno|ficha|conjunto|semaforo|lista|temas)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
     repaso = null;
     cuerpo.setAttribute("aria-busy", "true");
     for (const a of menu.children) a.toggleAttribute("data-aqui", a.hash === `#${cual}`);
