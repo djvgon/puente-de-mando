@@ -86,6 +86,9 @@ function botonEntrar(puente) {
 
 const porQue = (e) => e.motivo && crear("small", { role: "alert" }, MOTIVOS[e.motivo] ?? "", e.detalle ? ` ${e.detalle}` : "");
 
+// Con el aspecto recogido, el estado no está a la vista: se dice de otra manera (Diego, 29-XII-2026).
+const RECOGIDO = { ...GUARDADO, al_dia: () => "Todo en orden",
+  sin_sitio: () => "Este navegador no deja guardar en el aparato. No cierres la página hasta que se quite este aviso." };
 const PROFESOR = "Has entrado como profesor: tu práctica no se guarda.";
 const iniciales = (nombre) => (nombre.match(/(?<!\p{L})\p{Lu}/gu) ?? [nombre.trim()[0] ?? "·"]).slice(0, 2).join("");
 
@@ -101,7 +104,7 @@ function crearCuenta(salir) {
   document.addEventListener("pointerdown", (e) => { if (!e.composedPath().includes(caja)) abrir(false); });
   return { caja, cerrar: () => abrir(false), poner(e) {
     nombre.textContent = e.nombre;
-    estado.textContent = e.alumno ? GUARDADO[e.guardado](e) : PROFESOR;
+    estado.textContent = e.alumno ? RECOGIDO[e.guardado](e) : PROFESOR;
     boton.textContent = iniciales(e.nombre);
     boton.setAttribute("aria-label", `Tu cuenta: ${e.nombre}`);
     caja.className = `cuenta ${e.alumno ? e.guardado : ""}`;
@@ -147,7 +150,7 @@ export function ponerBarra(puente, elemento, { aspecto } = {}) {
         crear("button", { type: "button", textContent: "No salir", alPulsar: () => { preguntando = 0; pintar(puente.estado); } }),
         crear("button", { type: "button", className: "leve", textContent: "Salir igualmente", alPulsar: () => salir({ aunqueQuede: true }) }));
     } else {
-      const guarda = e.alumno ? GUARDADO[e.guardado](e) : PROFESOR;
+      const guarda = e.alumno ? (cuenta ? RECOGIDO : GUARDADO)[e.guardado](e) : PROFESOR;
       const apartado = e.apartados ? ` No se ha podido guardar ${cosas(e.apartados)}: avisa a tu profesor.` : "";
       caja = crear("div", { className: `caja ${e.guardado === "sin_sitio" || e.apartados ? "mal" : ["caducada", "sin_conexion"].includes(e.guardado) ? "aviso" : ""}` },
         crear("p", {}, "Practicas como ", crear("strong", { textContent: e.nombre }), crear("small", { role: "status", textContent: guarda + apartado }), e.guardado === "caducada" && porQue(e)),
