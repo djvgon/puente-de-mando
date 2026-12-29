@@ -2,9 +2,10 @@
 // Los códigos son los impresos en los QR del libro (f.html de Armonizar): no cambian nunca.
 export const MODOS = [["Análisis", "Análisis", "cifrar"], ["Audición", "Audición", "audicion"], ["Bajo", "Armonización de bajo", "armonizar"], ["Soprano", "Armonización de soprano", "soprano"]];
 export const TEMAS = [["A-5", "I, V y V7", "a31"], ["A-6", "I6, V6 y VII6", "a32"], ["A-7", "V7 en inversión", "a33"], ["A-8", "II, IV y II6", "a34"], ["A-9", "El 6/4 cadencial", "a35"],
-  ["A-10", "El VI y el IV6", "a36"], ["A-11", "El II7", "a37"], ["A-12", "Otros usos del IV, el IV6 y el VI", "a38"], ["A-18", "La modulación al V", "a410"], ["A-19", "La modulación al relativo", "a411"]];
+  ["A-10", "El VI y el IV6", "a36"], ["A-11", "El II7", "a37"], ["A-12", "Otros usos del IV, el IV6 y el VI", "a38"], ["A-15", "Dominante secundaria del V", "dsv"],
+  ["A-19", "La modulación al V", "a410"], ["A-20", "La modulación al relativo", "a411"]];
 
-// Se enseñan los temas ya empezados y el siguiente, dos como poco; con `todos`, los diez.
+// Se enseñan los temas ya empezados y el siguiente, dos como poco; con `todos`, todos.
 // `fichas`: [{ leccion, modo, nota, minimo }], con la mejor nota de cada una. `minimo` vacío: ese tema no lo tiene.
 // La nota decide el color del candado, pero no se enseña (decisión de Diego).
 export function cuadricula(fichas, candado, todos = false) {
