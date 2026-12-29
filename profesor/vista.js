@@ -13,7 +13,7 @@ const MODOS = ["Análisis", "Audición", "Armonización de bajo", "Armonización
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 const porTema = (a, b) => a.localeCompare(b, "es", { numeric: true });
 
-export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
+export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen }) {
   const cuerpo = h("main");
   const enlace = (a, texto) => h("a", { href: `#${a}` }, texto);
   const menu = h("nav", {}, enlace("clase", "La clase"), enlace("anotar", "Anotar"), enlace("conjunto", "En conjunto"), enlace("semaforo", "Semáforo"), enlace("lista", "Lista del curso"), enlace("temas", "Temas"));
@@ -275,7 +275,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
 
   // ---------- Ir de una a otra ----------
   const anotador = crearAnotador({ rpc, fuente, cargarClase });
-  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }), temas: () => pantallaTemas(APLICACIONES.armonizar.fragmento) };
+  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }), temas: () => pantallaTemas(APLICACIONES.armonizar.fragmento, almacen) };
   async function ir() {
     const mio = ++vez, [, cual = "clase", dato] = /^#(clase|anotar|alumno|ficha|conjunto|semaforo|lista|temas)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
     repaso = null;

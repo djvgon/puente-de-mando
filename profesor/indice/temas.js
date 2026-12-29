@@ -75,3 +75,31 @@ export function reunir(todos, material) {
   return [...completos, ...[...de.values()].filter((f) => !fuera.has(f.id))];
 }
 export const cuenta = (f) => !f.aparte && CUENTAN.includes(f.estado);
+
+// Lo que Diego corrige en las fichas. Es una lista a la que solo se añade: cada apunte es una corrección, { al, de: id, campos: { tema: "ds-v" } },
+// o una petición, { al, de: id, texto, situacion: "pendiente" | "hecha" | "no" | "retirada", respuesta }. Los datos de origen no se tocan:
+// `corregido` guarda lo que ponían. De lo publicado en Armonizar no se corrige aquí lo que manda su banco.
+export const CORREGIBLES = ["estado", "tema", "procedencia", "obra", "compases", "tono", "contenido", "nota"];
+export const deArmonizar = (f) => f.estado === "publicado" && !f.col;
+export const seCorrige = (f, campo) => !(deArmonizar(f) ? ["estado", "tema", "tono"] : f.estado === "publicado" ? ["estado"] : []).includes(campo);
+export function aplicar(fichas, apuntes) {
+  const de = new Map();
+  for (const a of apuntes) de.set(a.de, [...(de.get(a.de) ?? []), a]);
+  return fichas.map((f) => {
+    const suyos = (de.get(f.id) ?? []).sort((a, b) => (a.al < b.al ? -1 : 1));
+    if (!suyos.length) return f;
+    const puesto = Object.assign({}, ...suyos.map((a) => a.campos ?? {})), nueva = { ...f }, corregido = {};
+    for (const c of CORREGIBLES) {
+      const antes = f[c] ?? "", ahora = puesto[c];
+      if (typeof ahora !== "string" || ahora === antes || !seCorrige(f, c) || (c === "estado" && !(ahora in ESTADOS)) || (c === "procedencia" && !(ahora in PROCEDENCIAS))) continue;
+      corregido[c] = antes;
+      if (ahora) nueva[c] = ahora; else delete nueva[c];
+    }
+    if ("contenido" in corregido && f.resumen) nueva.resumen = nueva.contenido;
+    if ("procedencia" in corregido) nueva.clase = { coral: "coral", app: "app", as: "tratado", sin: "sin" }[nueva.procedencia] ?? (f.clase === "vocal" ? "vocal" : "instrumental");
+    if (Object.keys(corregido).length) nueva.corregido = corregido;
+    const peticiones = suyos.filter((a) => a.texto && a.situacion !== "retirada");
+    if (peticiones.length) nueva.peticiones = peticiones;
+    return nueva;
+  });
+}

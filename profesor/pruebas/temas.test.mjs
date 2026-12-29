@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
-import { ESTADOS, INDICE, PROCEDENCIAS, juntar, reunir } from "../indice/temas.js";
+import { ESTADOS, INDICE, PROCEDENCIAS, aplicar, juntar, reunir } from "../indice/temas.js";
 
 const leer = (f) => JSON.parse(readFileSync(new URL(`../indice/${f}`, import.meta.url), "utf8"));
 const datos = leer("datos.json"), preparados = leer("preparados.json");
@@ -33,9 +33,11 @@ before(async () => {
 });
 after(async () => { await navegador?.close(); s?.cerrar(); });
 
-async function abrir(banco, material) {
+// Un almacén de mentira, en la propia página: lo guardado queda en window.apuntes.
+const ALMACEN = `(() => { let avisar; window.apuntes = []; window.falla = false; return { escuchar(f) { avisar = f; setTimeout(() => f([]), 50); }, async poner(id, x) { if (window.falla) throw new Error(); window.apuntes = [...window.apuntes.filter((a) => a.id !== id), { id, ...x }]; avisar(window.apuntes); } }; })()`;
+async function abrir(banco, material, almacen) {
   const p = await navegador.newPage();
-  await p.route("**/profesor/principal.js", (r) => r.fulfill({ contentType: "text/javascript", body: `import { montar } from "./vista.js"; montar(document.getElementById("pagina"), { ahora: () => new Date(), pedir: async () => { throw new Error("no debe pedir nada"); } }, { nombre: "Docente" });` }));
+  await p.route("**/profesor/principal.js", (r) => r.fulfill({ contentType: "text/javascript", body: `import { montar } from "./vista.js"; montar(document.getElementById("pagina"), { ahora: () => new Date(), pedir: async () => { throw new Error("no debe pedir nada"); } }, { nombre: "Docente"${almacen ? `, almacen: ${ALMACEN}` : ""} });` }));
   await p.route("**/armonizar/banco.json", (r) => (banco ? r.fulfill({ json: banco }) : r.fulfill({ status: 404 })));
   await p.route("**/profesor/indice/material.json", (r) => (material ? r.fulfill({ json: material }) : r.fulfill({ status: 404 })));
   await p.goto(`${s.origen}/profesor/#temas`);
@@ -75,4 +77,45 @@ test("se busca en todo el material, también en lo que no vale, y sin que se sum
   await p.getByRole("button", { name: "Quitar los filtros" }).click();
   await p.getByRole("combobox", { name: "Estado" }).selectOption("no");
   assert.ok((await p.locator(".ficha").allInnerTexts()).some((t) => /La misma, con más datos[^]*Por esto\./.test(t)));
+});
+
+test("una corrección cambia la ficha y su cuenta, guarda lo que ponía y no toca lo que manda Armonizar", () => {
+  const origen = [{ id: "a", col: "c", estado: "revisar", tema: "ds-v", contenido: "V/V", resumen: "V/V", procedencia: "real", clase: "vocal" }, { id: "A-5-01", estado: "publicado", tema: "i-v-v7", procedencia: "sin", clase: "sin" }];
+  const [a, b] = aplicar(origen, [{ de: "a", al: "2", campos: { estado: "preparado", tema: "" } }, { de: "a", al: "1", campos: { estado: "no", contenido: "V/IV" } }, { de: "A-5-01", al: "1", campos: { estado: "no", procedencia: "as" } }, { de: "a", al: "3", texto: "A 3/4", situacion: "pendiente" }]);
+  assert.deepEqual([a.estado, a.tema, a.contenido, a.resumen, a.corregido, a.peticiones.length], ["preparado", undefined, "V/IV", "V/IV", { estado: "revisar", tema: "ds-v", contenido: "V/V" }, 1]);
+  assert.deepEqual([b.estado, b.procedencia, b.clase, b.corregido], ["publicado", "as", "tratado", { procedencia: "sin" }]);
+  assert.equal(origen[0].estado, "revisar");
+  assert.equal(aplicar(origen, [{ de: "a", al: "1", campos: { estado: "no" } }, { de: "a", al: "2", campos: { estado: "revisar" } }])[0].corregido, undefined);
+});
+
+test("se corrige y se pide en la ficha; si no se puede guardar, lo escrito sigue ahí", async () => {
+  const p = await abrir({ fragmentos: [] }, MATERIAL, true);
+  await p.getByRole("button", { name: "Buscar en todo el material" }).click();
+  await p.getByRole("searchbox").fill("kyrie");
+  const ficha = p.locator(".ficha");
+  await ficha.getByRole("button", { name: "Corregir los datos" }).click();
+  await ficha.getByLabel("Estado").selectOption("no");
+  await ficha.getByLabel("Tu nota").fill("La sensible <b>baja</b>.");
+  await p.evaluate(() => { window.falla = true; });
+  await ficha.getByRole("button", { name: "Guardar" }).click();
+  await ficha.getByText("No se ha podido guardar").waitFor();
+  assert.equal(await ficha.getByLabel("Tu nota").inputValue(), "La sensible <b>baja</b>.");
+  await p.evaluate(() => { window.falla = false; });
+  await ficha.getByRole("button", { name: "Guardar" }).click();
+  await ficha.getByText("Corregido por ti").waitFor();
+  assert.match(await ficha.innerText(), /No vale[^]*La sensible <b>baja<\/b>\.[^]*Estado\. Antes: Sin revisar/);
+  await ficha.getByRole("button", { name: "Pedir un cambio" }).click();
+  await ficha.getByLabel("Qué quieres cambiar").fill("Pásalo a 3/4");
+  await ficha.getByRole("button", { name: "Pedirlo" }).click();
+  await ficha.getByText("Pedido, pendiente").waitFor();
+  await ficha.getByRole("button", { name: "Volver a lo de antes" }).click();
+  await ficha.getByText("Corregido por ti").waitFor({ state: "detached" });
+  assert.match(await ficha.innerText(), /Sin revisar[^]*Pásalo a 3\/4/);
+  assert.equal(await p.evaluate(() => window.apuntes.length), 3);
+});
+
+test("sin dónde guardar, no se ofrece corregir", async () => {
+  const p = await abrir({ fragmentos: [] }, MATERIAL);
+  await p.getByRole("button", { name: "Buscar en todo el material" }).click();
+  assert.equal(await p.getByRole("button", { name: "Corregir los datos" }).count(), 0);
 });
