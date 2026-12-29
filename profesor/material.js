@@ -101,8 +101,11 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
       formulario("Pedir un cambio", h("label", {}, "Qué quieres cambiar", t), () => (t.value.trim() ? { texto: t.value.trim(), situacion: "pendiente" } : null), "Pedirlo"); };
     const boton = (t, hacer) => h("button", { type: "button", onclick: hacer }, t);
     const directo = (t, hacer) => { const b = h("button.enlace", { type: "button", onclick: async () => { b.disabled = true; quietas.add(f.id); try { await hacer(); } catch { b.disabled = false; b.textContent = `${t}: no se ha podido, repítelo`; } } }, t); return b; };
-    // Se contesta aquí mismo: sigue valiendo, ya no vale (con el motivo, en su nota) o pide un cambio.
-    if (f.revision) li.querySelector(".otra-vez").append(h("p.botones", {}, directo("Sigue valiendo", () => apuntar(f.id, { visto: f.revision.al })), h("span", {}, " Si no vale, cambia su estado en «Corregir los datos». Si hay que tocar algo, pídelo.")));
+    // Se contesta aquí mismo.
+    if (f.revision) {
+      const decir = (t, estado) => { const b = directo(t, () => apuntar(f.id, { visto: f.revision.al, ...(seCorrige(f, "estado") && f.estado !== estado && { campos: { estado } }) })); b.className = ""; return b; };
+      li.querySelector(".otra-vez").append(h("p.botones", {}, decir("Vale", "preparado"), seCorrige(f, "estado") && decir("No vale", "no")), h("p", {}, "Si hay que tocar algo, pídelo al pie."));
+    }
     acciones.append(boton("Corregir los datos", corregir), boton("Pedir un cambio", pedir));
     return [
       f.corregido && h("div.apunte", {}, h("b", {}, "Corregido por ti"), h("ul", {}, Object.entries(f.corregido).map(([k, v]) => h("li", {}, `${ROTULOS[k]}. Antes: ${enPalabras(k, v)}`))), directo("Volver a lo de antes", () => apuntar(f.id, { campos: f.corregido }))),

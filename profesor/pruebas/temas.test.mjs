@@ -139,11 +139,10 @@ test("lo ya validado que hay que volver a mirar se avisa, se abre de una vez y s
   await p.getByRole("button", { name: "Verlos" }).click();
   assert.equal(await p.locator(".cuantas").innerText(), "2 fragmentos");
   assert.match(await p.locator(".ficha").first().innerText(), /Vuelve a mirarlo[^]*Choca con una regla/);
-  await p.locator(".ficha").first().getByRole("button", { name: "Sigue valiendo" }).click();
+  await p.locator(".ficha").first().getByRole("button", { name: "Vale", exact: true }).click();
   await p.locator(".ficha").first().getByText("Vuelve a mirarlo").waitFor({ state: "detached" });
-  await p.locator(".ficha").nth(1).getByRole("button", { name: "Corregir los datos" }).click();
-  await p.locator(".ficha").nth(1).getByLabel("Estado").selectOption("no");
-  await p.getByRole("button", { name: "Guardar" }).click();
+  await p.locator(".ficha").nth(1).getByRole("button", { name: "No vale" }).click();
+  await p.locator(".ficha").nth(1).getByText("Estado. Antes").waitFor();
   await p.locator(".volver-a-mirar").waitFor({ state: "detached" });
   assert.equal(await p.locator(".tema .pieza.otra-vez").count(), 0);
 });
