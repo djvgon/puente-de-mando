@@ -567,7 +567,7 @@ test("el aspecto recogido: las iniciales, el menú, y el recuadro entero cuando 
   const otra = p.locator("#otra"), boton = otra.getByRole("button", { name: /^Tu cuenta: / }), sale = otra.getByRole("button", { name: "Salir" });
   assert.match(await boton.textContent(), /^\p{Lu}{1,2}$/u);
   assert.equal(await sale.isVisible(), false);
-  await boton.click(); await sale.waitFor(); await otra.getByText("Todo en orden").waitFor();
+  await boton.click(); await sale.waitFor(); await otra.getByText("App en orden").waitFor();
   await otra.getByText((await estado(p)).nombre, { exact: true }).waitFor();
   await p.keyboard.press("Escape"); assert.equal(await sale.isVisible(), false);
   await boton.click(); await p.locator("h1").first().click(); assert.equal(await sale.isVisible(), false, "se cierra al pulsar fuera");
