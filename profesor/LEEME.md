@@ -5,11 +5,11 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 | Archivo | Para qué sirve |
 |---|---|
 | `principal.js` | Quién puede pasar |
-| `vista.js` | Las pantallas: la clase, un alumno, una ficha y en conjunto |
+| `vista.js` | Las pantallas: «Grupos», un alumno, una ficha, «Seguimiento» y «Dominio» |
 | `anotar.js` | Anotar en clase los ejercicios escritos: temas, alumno y errores, y la nota se calcula sola |
 | `presencia.js` | Trabajando, parado o fuera, y a partir de cuánto tiempo |
-| `lista.js` | La lista del curso: cargarla, dar de alta, descartar y borrar |
-| `indice.js`, `indice/` | «Temas»: el índice de A3 y A4 con los fragmentos de cada tema y las preguntas de cada cuestionario |
+| `lista.js` | «Alumnado», la lista del curso: cargarla, dar de alta, descartar y borrar |
+| `indice.js`, `indice/` | «Contenido musical»: el índice de A3 y A4 con los fragmentos de cada tema y las preguntas de cada cuestionario |
 | `material.js` | «Buscar en todo el material»: el buscador, con la partitura de cada fragmento |
 | `almacen.js` | Las partituras sin publicar y las correcciones del índice, en la base de datos |
 | `graficos.js`, `piezas.js` | El calendario y las barras; fechas, y los nombres que se leen de cada ayuda, escucha e instrumento |
@@ -37,7 +37,7 @@ Para entrar con Google, Supabase ha de tener esta dirección en **Redirect URLs*
 
 Comprobaciones: `base-de-datos/pruebas/levantar.sh profesor/pruebas/profesor.test.mjs`.
 
-## Poner al día «Temas»
+## Poner al día «Contenido musical»
 
 - **Lo publicado en Armonizar no hay que tocarlo**: la pantalla lee su banco cada vez que se abre. Si no puede, enseña lo que se guardó en `indice/datos.json` y lo dice.
 - **Fragmentos preparados y sin publicar**: una línea por fragmento en `indice/preparados.json`, con `tema` (los de `indice/temas.js`), `procedencia` (`coral`, `real`, `reduccion`,
