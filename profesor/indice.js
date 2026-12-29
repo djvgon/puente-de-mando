@@ -52,7 +52,7 @@ export async function pantallaTemas(direccion, almacen) {
 
     function tema({ id, n, titulo }, suyos = todos.filter((f) => esDe(f, id))) {
       const ya = cuenta(suyos, (f) => f.estado === "publicado"), listos = cuenta(suyos, (f) => f.estado === "preparado"), porVer = cuenta(suyos, (f) => f.estado === "revisar");
-      const contenidos = [...new Set(suyos.map((f) => f.resumen).filter(Boolean))].map((c) => `${cuenta(suyos, (f) => f.resumen === c)} ${c.startsWith("V") ? "con" : "modulan"} ${c}`);
+      const contenidos = [...new Set(suyos.map((f) => f.resumen).filter(Boolean))].map((c) => `${cuenta(suyos, (f) => f.resumen === c)} ${/^(al|del) /.test(c) ? "modulan" : "con"} ${c}`);
       return h("li.tema", {}, h("span.orden", {}, n), h("span.titulo", {}, titulo, contenidos.length > 0 && h("small", {}, contenidos.join(" · "))),
         h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.revision ? `${f.estado}.otra-vez` : f.estado, leyendaDe(f)))),
         h("span.cifra", {}, h("b", {}, ya), h("small", {}, ya === 1 ? "publicado" : "publicados"), listos > 0 && h("small", {}, `+ ${listos} sin publicar`), porVer > 0 && h("small", {}, `+ ${porVer} sin revisar`)),
