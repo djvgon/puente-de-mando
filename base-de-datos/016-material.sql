@@ -9,7 +9,7 @@ alter table privado.llaves add constraint llaves_para_check check (para in ('pue
 
 create table if not exists privado.material (
   profesor  uuid not null references privado.profesores,
-  clave     text not null check (clave ~ '^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+){0,2}$' and length(clave) <= 200),    -- «fichas», «dibujos/corales/c01», «partituras/corales/c01»
+  clave     text not null check (clave ~ '^[A-Za-z0-9_.,-]+(/[A-Za-z0-9_.,-]+){0,2}$' and length(clave) <= 200),    -- «fichas», «dibujos/corales/c01», «partituras/corales/c01»
   huella    text not null check (huella ~ '^[0-9a-f]{16,64}$'),          -- para subir solo lo que ha cambiado
   datos     text not null check (length(datos) between 1 and 3000000),
   puesto_en timestamptz not null default now(),

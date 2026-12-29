@@ -40,16 +40,16 @@ test("las tablas no se alcanzan por la interfaz de datos", async () => {
 });
 
 test("se carga, se sustituye y se lee; otro profesor no lo ve ni lo cambia", async () => {
-  assert.equal((await rpc(llave, "poner_material", { p_piezas: [pieza("fichas", "{\"é\":1}"), pieza("dibujos/c/x1", "uno")] })).datos, 2);
-  await rpc(llave, "poner_material", { p_piezas: [pieza("dibujos/c/x1", "dos", "f".repeat(16))] });
-  assert.deepEqual((await rpc(llave, "material_cargado")).datos, { fichas: H, "dibujos/c/x1": "f".repeat(16) });
-  assert.deepEqual((await rpc(profesora, "leer_material", { p_claves: ["fichas", "dibujos/c/x1", "no-hay"] })).datos, { fichas: "{\"é\":1}", "dibujos/c/x1": "dos" });
+  assert.equal((await rpc(llave, "poner_material", { p_piezas: [pieza("fichas", "{\"é\":1}"), pieza("dibujos/c/x_1,1", "uno")] })).datos, 2);
+  await rpc(llave, "poner_material", { p_piezas: [pieza("dibujos/c/x_1,1", "dos", "f".repeat(16))] });
+  assert.deepEqual((await rpc(llave, "material_cargado")).datos, { fichas: H, "dibujos/c/x_1,1": "f".repeat(16) });
+  assert.deepEqual((await rpc(profesora, "leer_material", { p_claves: ["fichas", "dibujos/c/x_1,1", "no-hay"] })).datos, { fichas: "{\"é\":1}", "dibujos/c/x_1,1": "dos" });
   assert.deepEqual((await rpc(otraLlave, "material_cargado")).datos, {});
   assert.deepEqual((await rpc(otro, "leer_material", { p_claves: ["fichas"] })).datos, {});
-  assert.equal((await rpc(otraLlave, "quitar_material", { p_claves: ["dibujos/c/x1"] })).datos, 0);
-  await rpc(otraLlave, "poner_material", { p_piezas: [pieza("dibujos/c/x1", "tres")] });
-  assert.deepEqual((await rpc(profesora, "leer_material", { p_claves: ["dibujos/c/x1"] })).datos, { "dibujos/c/x1": "dos" });
-  assert.equal((await rpc(llave, "quitar_material", { p_claves: ["fichas", "dibujos/c/x1"] })).datos, 1, "la lista de fichas no se quita");
+  assert.equal((await rpc(otraLlave, "quitar_material", { p_claves: ["dibujos/c/x_1,1"] })).datos, 0);
+  await rpc(otraLlave, "poner_material", { p_piezas: [pieza("dibujos/c/x_1,1", "tres")] });
+  assert.deepEqual((await rpc(profesora, "leer_material", { p_claves: ["dibujos/c/x_1,1"] })).datos, { "dibujos/c/x_1,1": "dos" });
+  assert.equal((await rpc(llave, "quitar_material", { p_claves: ["fichas", "dibujos/c/x_1,1"] })).datos, 1, "la lista de fichas no se quita");
 });
 
 test("lo mal formado no entra, ni a medias", async () => {
