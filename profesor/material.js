@@ -4,15 +4,9 @@ import { paraMuseScore, recibir, textoDe } from "./musescore.js";
 import { CLASES, INDICE, PROCEDENCIAS, USOS, deArmonizar, esDe, seCorrige } from "./indice/temas.js";
 
 const TANDA = 20;
-// Los dibujos vienen por colecciones, y cada una se pide cuando hace falta por primera vez.
-const pedidos = new Map();
-function dibujosDe(grupo) {
-  if (!pedidos.has(grupo)) pedidos.set(grupo, fetch(new URL(`indice/dibujos/${grupo}.json`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(grupo); return r.json(); }));
-  return pedidos.get(grupo);
-}
-function partitura([grupo, id], nombre) {
+function partitura(leer, [grupo, id], nombre) {
   const img = h("img", { alt: `Partitura: ${nombre}` }), papel = h("button.papel", { type: "button", ariaLabel: `Ver más grande: ${nombre}`, onclick: () => img.src && ampliar(img.src, nombre) }, img);
-  dibujosDe(grupo).then((d) => { const x = d[id]; if (!x) throw new Error(id); img.src = x.startsWith("data:") ? x : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(x)}`; }).catch(() => papel.replaceWith(h("p.sin-papel", {}, "No se ha podido leer la partitura.")));
+  leer(`dibujos/${grupo}/${id}`).then((x) => { img.src = x.startsWith("data:") ? x : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(x)}`; }).catch(() => papel.replaceWith(h("p.sin-papel", {}, "No se ha podido leer la partitura.")));
   return papel;
 }
 function ampliar(src, nombre) {
@@ -27,7 +21,8 @@ const ROTULOS = { estado: "Estado", tema: "Tema", procedencia: "De dónde sale",
 const SITUACION = { pendiente: "Pedido, pendiente", hecha: "Hecho", no: "No se ha hecho" };
 const enPalabras = (campo, v) => (campo === "tema" ? TEMAS[v] ?? "sin tema" : campo === "estado" ? ESTADO_LARGO[v] : campo === "procedencia" ? PROCEDENCIAS[v] : v || "nada");
 
-export function crearBuscador(origen, colecciones, direccion, almacen) {
+// `leer(clave)`: de dónde salen los dibujos y las partituras (almacen.js).
+export function crearBuscador(origen, colecciones, direccion, leer, almacen) {
   const coleccion = new Map(colecciones.map((c) => [c.id, c])), orden = [...Object.keys(TEMAS), undefined], sitio = new Map(origen.map((f) => [f.id, orden.indexOf(f.tema)]));
   const preparar = (fichas) => fichas.map((f) => ({ ...f, texto: liso([f.id, f.obra, f.tono, f.compas && `compás ${f.compas}`, f.compases, f.cif, f.contenido, f.ejercicio, f.forma, f.cadencias, f.nota, f.ojo, f.grabacion, f.leccion, TEMAS[f.tema], ...(f.otrosTemas ?? []).map((t) => TEMAS[t]), ESTADO_LARGO[f.estado], CLASES[f.clase], ...f.uso.map((u) => USOS[u]), ...(f.peticiones ?? []).map((p) => p.texto), f.revision?.motivo, coleccion.get(f.col)?.titulo].filter(Boolean).join(" · ")) }))
     .map((f) => ({ ...f, junto: f.texto.replace(/\s/g, "") }))
@@ -61,7 +56,7 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
       h("h3", {}, nombre, f.compases && h("small", {}, `, cc. ${f.compases}`)),
       h("p.situacion", {}, h(`span.pieza.${f.procedencia}.${f.estado}`), " ", h("b", {}, ESTADO_LARGO[f.estado]), f.abierto && ", pero sin cerrar: a los alumnos no les sale", publicado && f.obra && ` · ${f.id}`, ` · ${PROCEDENCIAS[f.procedencia] === "Partituras reales" ? CLASES[f.clase] : PROCEDENCIAS[f.procedencia]}`),
       f.revision && h("div.apunte.otra-vez", {}, h("b", {}, "Vuelve a mirarlo"), h("p", {}, f.revision.motivo), f.revision.enlace?.startsWith("https://") && h("p", {}, h("a", { href: f.revision.enlace, target: "_blank", rel: "noopener" }, "Verlo con más detalle"))),
-      f.dibujo ? partitura(f.dibujo, nombre) : h("p.sin-papel", {}, f.estado === "idea" ? "Sin partitura todavía." : "La partitura no está aquí."),
+      f.dibujo ? partitura(leer, f.dibujo, nombre) : h("p.sin-papel", {}, f.estado === "idea" ? "Sin partitura todavía." : "La partitura no está aquí."),
       h("dl", {}, dato("Tono", f.tono), dato("Compás", f.compas), dato("Acordes", f.cif), dato("Contenido", f.contenido), dato("Tema", TEMAS[f.tema] ?? f.leccion), dato("Sirve también en", f.otrosTemas?.map((t) => TEMAS[t]).filter(Boolean).join(". ")), dato("Ejercicio", f.ejercicio), dato("Forma", f.forma), dato("Cadencias", f.cadencias), dato("Grabación", f.grabacion),
         dato(!("nota" in (f.corregido ?? {})) && (f.col?.startsWith("c-") || f.estado === "idea" || f.estado === "reservado") ? "Nota" : "Lo que dijiste", f.nota), dato("Ojo", f.ojo), dato("Aparte", f.aparte), dato("También", f.tambien?.join(". "))),
       (abre || c) && h("p.origen", {}, c && (c.enlace ? h("a", { href: c.enlace, target: "_blank", rel: "noopener" }, c.titulo) : c.titulo), c && f.n && `, n.º ${f.n}`, abre && c && " · ", abre && h("a", { href: abre, target: "_blank", rel: "noopener" }, f.col ? "Abrirlo en la web" : "Abrirlo en Armonizar")));
@@ -110,7 +105,7 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
     };
     async function descargar() {
       const b = acciones.querySelector(".ida"); b.disabled = true; dicho.textContent = "Preparando la partitura…";
-      try { await almacen.bajar(await paraMuseScore(f)); dicho.textContent = "Ya está en tus descargas. Es un .zip: ábrelo con doble clic y abre con MuseScore el archivo que sale. Cuando la tengas corregida, en MuseScore elige Archivo, Exportar, MusicXML, y sube aquí ese archivo."; }
+      try { await almacen.bajar(await paraMuseScore(f, leer)); dicho.textContent = "Ya está en tus descargas. Es un .zip: ábrelo con doble clic y abre con MuseScore el archivo que sale. Cuando la tengas corregida, en MuseScore elige Archivo, Exportar, MusicXML, y sube aquí ese archivo."; }
       catch (e) { dicho.textContent = e?.code === "declined" ? "No se ha descargado." : "No se ha podido descargar. Vuelve a intentarlo."; }
       b.disabled = false;
     }

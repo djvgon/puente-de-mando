@@ -2,6 +2,7 @@
 import { h, cuantos, fechaCorta, mediodia } from "./piezas.js";
 import { CUENTAN, INDICE, PROCEDENCIAS, aplicar, esDe, cuenta as seSuma, juntar, resumirBanco, reunir } from "./indice/temas.js";
 import { crearBuscador } from "./material.js";
+import { deArchivos } from "./almacen.js";
 
 const TOPE = 600;                 // hasta dónde llegan las barras de preguntas: las que pasan acaban en punta
 const LISTA = Object.keys(PROCEDENCIAS), POR_ESTADO = CUENTAN;
@@ -34,13 +35,14 @@ const nombreDe = (f) => f.obra || (f.procedencia === "sin" ? "Sin procedencia an
 const cuenta = (lista, si) => lista.filter(si).length;
 const enPalabras = (lista) => LISTA.map((p) => [cuenta(lista, (f) => f.procedencia === p), PROCEDENCIAS[p].toLowerCase()]).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ");
 
-// `almacen`: dónde se guardan las correcciones de las fichas. Sin él, solo se consulta.
+// `almacen` (almacen.js): el material que no es público y las correcciones de las fichas. Sin él, solo se consulta.
 export async function pantallaTemas(direccion, almacen) {
+  const de = almacen?.leer ? almacen : deArchivos; let falla = null;
   const [datos, preparados, material, vivo] = await Promise.all([propio("datos.json"), propio("preparados.json"),
-    propio("material.json").catch(() => null),            // lo que no está en el repositorio, que es público: partituras, lo que dijo Diego y lo descartado
+    de.fichas().catch((e) => { falla = e; return null; }),            // lo que no está en el repositorio, que es público: partituras, lo que dijo Diego y lo descartado
     traer("/armonizar/banco.json").then(resumirBanco).catch(() => null)]);            // Armonizar está publicado en el mismo sitio
   const origen = reunir(juntar(vivo ?? datos.publicados, preparados), material), conMaterial = !!material;
-  const buscador = crearBuscador(origen, material?.colecciones ?? [], direccion, material && almacen);
+  const buscador = crearBuscador(origen, material?.colecciones ?? [], direccion, de.leer, material && almacen);
 
   function porTemasDe(reunido) {
     const abiertos = reunido.filter((f) => f.abierto).length;
@@ -100,5 +102,5 @@ export async function pantallaTemas(direccion, almacen) {
     if (filtro) buscador.nodo.scrollIntoView({ block: "start" });
   }
   ver("temas");
-  return [h("h1", {}, "Índice de temas y fragmentos"), h("div.caras", { role: "group", ariaLabel: "Cómo verlo" }, pestanas), porTemas, buscador.nodo];
+  return [h("h1", {}, "Índice de temas y fragmentos"), h("div.caras", { role: "group", ariaLabel: "Cómo verlo" }, pestanas), falla && almacen?.leer && h("p.aviso", {}, "No se han podido abrir las partituras sin publicar ni tus correcciones. Lo demás está al día."), porTemas, buscador.nodo];
 }
