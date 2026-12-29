@@ -114,7 +114,7 @@ export async function pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo,
   }
 
   const deLista = clase.todos.filter((a) => !a.borrada);
-  return [h("h1", {}, "Lista del curso ", clase.curso), ejemplo && h("p.aviso", {}, "Esto es un ejemplo: puedes pulsar «Revisar», pero nada se guarda."),
+  return [h("h1", {}, "Alumnado ", clase.curso), ejemplo && h("p.aviso", {}, "Esto es un ejemplo: puedes pulsar «Revisar», pero nada se guarda."),
     h("section", {}, h("h2", {}, "Han intentado entrar sin estar en la lista"), rechazadas.length
       ? [h("p.explica", {}, "Suele ser un alumno que falta, o que ha entrado con otra cuenta. Si das de alta a alguien aquí, añádelo también a tu hoja: si no, la próxima vez que cargues la lista saldrá como que ya no está. Se borran solos a los 30 días."), h("ul.intentos", {}, rechazadas.map(intento))]
       : h("p.vacio", {}, "Nadie en los últimos 30 días.")),

@@ -206,7 +206,7 @@ test("si se corta la conexión lo dice, y se puede volver a intentar", async () 
   const p = await abrir(DOCENTE);
   await ve(p, "Practicando ahora");
   s.averia = (x) => (x.ruta.includes("resumen") || x.ruta.includes("uso_de") ? "antes" : null);
-  await p.getByRole("link", { name: "En conjunto" }).click();
+  await p.getByRole("link", { name: "Seguimiento" }).click();
   await ve(p, "No hay conexión con la base de datos");
   s.averia = () => null;
   await p.getByRole("button", { name: "Volver a intentarlo" }).click();
@@ -357,7 +357,7 @@ test("cargar la lista, dar de alta y borrar, con su aviso antes", async () => {
   await fila.getByRole("button", { name: "Sí, borrar" }).click();
   await ve(p, "Quién está guardado (18)");
   assert.equal(codigoDe("rita"), "");
-  await p.getByRole("link", { name: "La clase", exact: true }).click();
+  await p.getByRole("link", { name: "Grupos", exact: true }).click();
   await ve(p, "Ya no están en la lista (3)");
   assert.deepEqual(p.fallos, []);
 });
