@@ -119,3 +119,15 @@ test("sin dónde guardar, no se ofrece corregir", async () => {
   await p.getByRole("button", { name: "Buscar en todo el material" }).click();
   assert.equal(await p.getByRole("button", { name: "Corregir los datos" }).count(), 0);
 });
+
+test("cada cuadrito dice su estado y su fuente al pasar el ratón", async () => {
+  const p = await abrir({ fragmentos: [] }), de = (e) => p.locator(`.tema .pieza.${e}`).first(), globo = p.locator(".globo");
+  await p.setViewportSize({ width: 1200, height: 4000 });          // todo a la vista: al desplazarse, la leyenda se quita
+  assert.equal(await globo.isVisible(), false);
+  await de("preparado").hover();
+  assert.match(await globo.innerText(), /Estado\s+Revisado, vale; sin publicar\s+Fuente\s+\S+/);
+  await de("revisar").hover();
+  assert.match(await globo.innerText(), /Sin revisar/);
+  await p.locator("h1").hover();
+  assert.equal(await globo.isVisible(), false);
+});

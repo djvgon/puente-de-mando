@@ -1,6 +1,6 @@
 // «Temas»: el índice de Armonía, con un cuadrito por fragmento, y las preguntas de los cuestionarios. No pide nada de los alumnos.
 import { h, cuantos, fechaCorta, mediodia } from "./piezas.js";
-import { CUENTAN, ESTADOS, INDICE, PROCEDENCIAS, aplicar, cuenta as seSuma, juntar, resumirBanco, reunir } from "./indice/temas.js";
+import { CUENTAN, INDICE, PROCEDENCIAS, aplicar, cuenta as seSuma, juntar, resumirBanco, reunir } from "./indice/temas.js";
 import { crearBuscador } from "./material.js";
 
 const TOPE = 600;                 // hasta dónde llegan las barras de preguntas: las que pasan acaban en punta
@@ -9,7 +9,27 @@ const traer = async (donde) => { const r = await fetch(donde); if (!r.ok) throw 
 const propio = (f) => traer(new URL(`indice/${f}`, import.meta.url));
 const conMiles = new Intl.NumberFormat("es-ES", { useGrouping: "always" }).format;
 
-const pieza = (procedencia, estado, titulo) => h(`span.pieza.${procedencia}.${estado}`, { title: titulo });
+const pieza = (procedencia, estado, dice) => { const e = h(`span.pieza.${procedencia}.${estado}`); if (dice) leyendas.set(e, dice); return e; };
+// La leyenda de cada cuadrito: sale al pasar el ratón y, donde no hay ratón, al tocarlo.
+const leyendas = new WeakMap();
+const REVISADO = { publicado: "Revisado y publicado", preparado: "Revisado, vale; sin publicar", revisar: "Sin revisar" };
+const leyendaDe = (f) => [["Estado", f.abierto ? "Publicado, pero sin cerrar: a los alumnos no les sale" : REVISADO[f.estado]], ["Fuente", [f.obra, PROCEDENCIAS[f.procedencia]].filter(Boolean).join(" · ")], ["Número", f.estado === "publicado" && f.id]];
+function conLeyendas(caja) {
+  const globo = h("div.globo", { role: "tooltip", hidden: true });
+  const mostrar = (e) => {
+    const p = e.target.closest?.(".pieza"), dice = p && leyendas.get(p); if (!dice) { globo.hidden = true; return; }
+    globo.replaceChildren(h("dl", {}, dice.filter(([, v]) => v).map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))))); globo.hidden = false;
+    const r = p.getBoundingClientRect(), g = globo.getBoundingClientRect(), ancho = document.documentElement.clientWidth;
+    globo.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - g.width / 2, ancho - g.width - 8))}px`;
+    globo.style.top = `${r.top - g.height - 8 >= 8 ? r.top - g.height - 8 : r.bottom + 8}px`;
+  };
+  caja.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") mostrar(e); });
+  caja.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") globo.hidden = true; });
+  caja.addEventListener("click", mostrar);
+  const quitar = () => { if (!caja.isConnected) return removeEventListener("scroll", quitar, true); globo.hidden = true; };
+  addEventListener("scroll", quitar, { capture: true, passive: true });
+  caja.append(globo); return caja;
+}
 const nombreDe = (f) => f.obra || (f.procedencia === "sin" ? "Sin procedencia anotada" : PROCEDENCIAS[f.procedencia]);
 const cuenta = (lista, si) => lista.filter(si).length;
 const enPalabras = (lista) => LISTA.map((p) => [cuenta(lista, (f) => f.procedencia === p), PROCEDENCIAS[p].toLowerCase()]).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ");
@@ -32,7 +52,7 @@ export async function pantallaTemas(direccion, almacen) {
       const ya = cuenta(suyos, (f) => f.estado === "publicado"), listos = cuenta(suyos, (f) => f.estado === "preparado"), porVer = cuenta(suyos, (f) => f.estado === "revisar");
       const contenidos = [...new Set(suyos.map((f) => f.resumen).filter(Boolean))].map((c) => `${cuenta(suyos, (f) => f.resumen === c)} ${c.startsWith("V") ? "con" : "modulan"} ${c}`);
       return h("li.tema", {}, h("span.orden", {}, n), h("span.titulo", {}, titulo, contenidos.length > 0 && h("small", {}, contenidos.join(" · "))),
-        h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.estado, `${f.estado === "publicado" ? `${f.id}. ` : ""}${nombreDe(f)} (${ESTADOS[f.estado]})`))),
+        h("span.piezas", { role: "img", ariaLabel: suyos.length ? enPalabras(suyos) : "Ningún fragmento" }, suyos.map((f) => pieza(f.procedencia, f.estado, leyendaDe(f)))),
         h("span.cifra", {}, h("b", {}, ya), h("small", {}, ya === 1 ? "publicado" : "publicados"), listos > 0 && h("small", {}, `+ ${listos} sin publicar`), porVer > 0 && h("small", {}, `+ ${porVer} sin revisar`)),
         conMaterial && suyos.length > 0 && h("button.enlace", { type: "button", onclick: () => ver("material", { tema: suyos[0].tema ?? "sin" }) }, "Ver las partituras"),
         !conMaterial && suyos.length > 0 && h("details", {}, h("summary", {}, cuantos(suyos.length, "Ver el fragmento", "Ver los fragmentos").replace(/^\d+ /, "")),
@@ -41,14 +61,14 @@ export async function pantallaTemas(direccion, almacen) {
 
     const ejercicio = (e) => h("div.cuestionario", {}, h("span", {}, e.titulo),
       h("span.dibujo", { title: `${e.titulo}: ${cifra(e)} preguntas distintas` }, largo(h(`span.barra.${e.estado}${e.n > TOPE || (e.mas && e.n >= TOPE) ? ".sigue" : ""}`), e.n),
-        e.melodias > 0 && h("span.piezas", { role: "img", ariaLabel: cuantos(e.melodias, "melodía", "melodías") }, Array.from({ length: e.melodias }, () => pieza(e.de, e.estado, e.de === "real" ? "Una melodía conocida" : "Una melodía escrita para la aplicación")))),
+        e.melodias > 0 && h("span.piezas", { role: "img", ariaLabel: cuantos(e.melodias, "melodía", "melodías") }, Array.from({ length: e.melodias }, () => pieza(e.de, e.estado, [["Estado", e.estado === "publicado" ? "Publicada" : "Sin publicar"], ["Fuente", e.de === "real" ? "Melodía conocida" : "Escrita para la aplicación"]])))),
       h("span.cifra", {}, h("b", {}, cifra(e)), e.a3 && h("small", {}, `en A3, ${cifra(e.a3)}`), e.melodias > 0 && h("small", {}, `${e.melodias} melodías`), e.estado === "preparado" && h("small", {}, "sin publicar")));
     const cifra = (e) => `${e.mas ? "más de " : ""}${conMiles(e.n)}`;
     const largo = (barra, n) => { barra.style.width = `${Math.min(100, (100 * n) / TOPE)}%`; return barra; };
 
-    return h("div.indice", {},
+    return conLeyendas(h("div.indice", {},
       h("section", {}, h("h2", {}, `${de("publicado")} fragmentos publicados y ${de("preparado")} aprobados sin publicar`),
-        h("p.explica", {}, "Cada cuadrito es un fragmento. El color dice de dónde sale; el relleno, si los alumnos ya lo tienen."),
+        h("p.explica", {}, "Cada cuadrito es un fragmento. El color dice de dónde sale; el relleno, si los alumnos ya lo tienen. Pasa el ratón por encima, o tócalo, para ver cuál es."),
         abiertos > 0 && h("p.explica", {}, `De los publicados, ${abiertos} están sin cerrar en el Configurador: a los alumnos no les salen.`),
         h("div.claves", {}, h("ul", {}, LISTA.map((p) => h("li", {}, h("b", {}, cuenta(todos, (f) => f.procedencia === p)), pieza(p, "publicado"), PROCEDENCIAS[p]))),
           h("ul", {}, POR_ESTADO.map((e) => h("li", {}, h("b", {}, de(e)), pieza("neutra", e), { publicado: "Publicado en Armonizar", preparado: "Aprobado por ti, sin publicar", revisar: "Hecho, sin que lo hayas revisado" }[e])))),
@@ -61,7 +81,7 @@ export async function pantallaTemas(direccion, almacen) {
         h("div.claves", {}, h("ul", {}, h("li", {}, pieza("real", "publicado"), "Melodías conocidas"), h("li", {}, pieza("app", "publicado"), "Melodías escritas para la aplicación")),
           h("ul", {}, h("li", {}, pieza("neutra", "publicado"), "Relleno: publicado"), h("li", {}, pieza("neutra", "preparado"), "Hueco o a rayas: sin publicar"))),
         datos.cuestionarios.map((g) => [h("h3", {}, g.titulo, " ", h("small.suave", {}, g.curso)), g.ejercicios.map(ejercicio)]),
-        h("p.explica", {}, `Los monstruos y los ejercicios mezclados no salen: repiten las preguntas de su grupo. Contado el ${fechaCorta(mediodia(datos.al))}.`)));
+        h("p.explica", {}, `Los monstruos y los ejercicios mezclados no salen: repiten las preguntas de su grupo. Contado el ${fechaCorta(mediodia(datos.al))}.`))));
   }
   let porTemas = porTemasDe(origen);
   if (conMaterial) almacen?.escuchar((apuntes) => {
