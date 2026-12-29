@@ -337,11 +337,13 @@ test("todas las tablas llevan reglas por fila y los permisos son los justos", de
     where nspname in ('public', 'privado') and relkind in ('r', 'p') and not relrowsecurity`), "0");
   assert.equal(dentroSql(`select string_agg(distinct grantee || ' ' || privilege_type || ' ' || table_schema, ',') from information_schema.role_table_grants
     where table_schema in ('public', 'privado') and grantee in ('anon', 'authenticated', 'PUBLIC')`), "authenticated SELECT public");
-  // Sin entrar solo se puede llamar a las órdenes del puente, que piden su propia llave.
+  // Sin entrar solo se puede llamar a las órdenes del puente, que piden su propia llave, y a banco_enviado (014), a propósito:
+  // enseña ejercicios que se van a publicar, y solo lee esa tabla.
   assert.equal(dentroSql(`select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "leer_tabla,puente_anotaciones,puente_anotaciones_hechas,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes");
+    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "banco_enviado,leer_tabla,puente_anotaciones,puente_anotaciones_hechas,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%'`), "0");
+    where nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%' and proname <> 'banco_enviado'`), "0");
+  assert.equal(dentroSql(`select string_agg(distinct x[1], ',') from pg_proc, regexp_matches(prosrc, '(?:from|join)\\s+([a-z_]+\\.[a-z_]+)', 'g') x where proname = 'banco_enviado'`), "privado.banco_enviado");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
     where nspname in ('public', 'privado') and prosecdef and not coalesce(proconfig::text like '%search_path=%', false)`), "0");
 });
