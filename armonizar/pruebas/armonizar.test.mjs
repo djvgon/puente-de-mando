@@ -52,8 +52,12 @@ async function entrar(p, alias) {
 const lista = (p) => p.waitForFunction(() => !document.body.classList.contains("sin-entrar")
   && document.querySelector("#partitura svg, #reja svg"));
 async function dentroDe(c, alias, ruta) { const p = await abrir(c, ruta); await entrar(p, alias);
-  await p.locator("#puente-barra").getByText("Practicas como").waitFor(); await lista(p); return p; }
-const alDia = (p) => p.locator("#puente-barra").getByText("Todo guardado.").waitFor({ timeout: 20000 });
+  await identificado(p); await lista(p); return p; }
+// Quién ha entrado se dice con una barra o, desde el 29-XII-2026, con un círculo que se despliega al pulsarlo.
+const cuenta = (p) => p.getByRole("button", { name: /^Tu cuenta/ });
+const identificado = (p) => p.locator("#puente-barra").getByText("Practicas como").or(cuenta(p)).waitFor();
+const alDia = (p) => p.locator("#puente-barra .cuenta.al_dia").or(p.locator("#puente-barra .caja").getByText("Todo guardado.")).waitFor({ timeout: 20000 });
+const salir = async (p) => { if (await cuenta(p).count()) await cuenta(p).click(); await p.locator("#puente-barra").getByRole("button", { name: "Salir" }).click(); };
 const guardada = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("armonizar.ficha"))?.pasada);
 const boton = (p, nombre) => p.getByRole("button", { name: nombre });
 const comprobar = (p) => boton(p, "Comprobar").click();
@@ -163,7 +167,7 @@ test("ordenador compartido: la ficha a medias de Ana no la ve ni la sigue Cloe",
   const p = await dentroDe(await aparato(), "ana", "index.html" + ficha(TEMA5));
   const id = await guardada(p);
   await comprobar(p); await seguir(p); await alDia(p);
-  await p.locator("#puente-barra").getByRole("button", { name: "Salir" }).click();
+  await salir(p);
   await p.getByText("Para hacer esta ficha, entra con tu cuenta.").waitFor();
   await entrar(p, "cloe"); await lista(p); await alDia(p);
   assert.notEqual(await guardada(p), id);
@@ -241,7 +245,7 @@ test("si la pieza no carga, o la entrada falla, se practica sin guardar y se dic
   assert.match(await q.locator("#donde-ficha").textContent(), /2 de 2/);
   await captura(q, "entra-a-mitad");
   await boton(q, "Empezar de nuevo y guardarlo").click();
-  await q.locator("#puente-barra").getByText("Practicas como").waitFor(); await lista(q); await alDia(q);
+  await identificado(q); await lista(q); await alDia(q);
   assert.match(await q.locator("#donde-ficha").textContent(), /1 de 2/);
   assert.ok(await guardada(q));
 });
@@ -257,7 +261,7 @@ test("con Google se vuelve a la misma ficha, y una versión nueva no la pierde p
     ? r.fulfill({ contentType: "text/html", body: "js/version.js?v=20990101-0000" }) : r.continue());
   const p = await abrir(c, "index.html" + ficha(TEMA5));
   await boton(p, "Entrar con Google").click();
-  await p.locator("#puente-barra").getByText("Practicas como").waitFor(); await lista(p); await alDia(p);
+  await identificado(p); await lista(p); await alDia(p);
   assert.ok(p.url().endsWith(ficha(TEMA5)), p.url());
   assert.match(await p.locator("#donde-ficha").textContent(), /1 de 2/);
 });

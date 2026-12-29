@@ -33,6 +33,8 @@ aplicación ha de seguir como para un visitante, con el aviso de que no se guard
 |---|---|
 | `puente.estado` · `puente.alCambiar(f)` | `dentro`, `alumno`, `profesor`, `nombre`, `pendientes`, `guardado`… |
 | `await puente.ponerPuerta(elemento)` | Fichas repartidas: espera a que entre. `"dentro"`, o `"sin_guardar"` si la entrada falla y prefiere practicar como visitante |
+| `{ aspecto: "armonizar" }`, segundo dato de `ponerBarra` y `ponerPuerta` | Los colores de Armonizar y, mientras todo va bien, solo un círculo con las iniciales. Sin él, el aspecto de siempre. El elemento lleva `data-forma="cuenta"` o `"caja"` para que la aplicación lo coloque |
+| `{ novedad: { hasta, texto, guia, pasos, pie } }`, en `ponerPuerta` | Un aviso en la entrada que deja de salir solo pasado el día `hasta` |
 | `puente.abrirFicha({ repartida, modo, titulo, lecciones, filtro, fragmentos })` | Empieza una pasada y la devuelve. `tipo: "ejercicio"` para uno suelto |
 | `puente.retomarFicha(id, { ejercicio, segundos })` | Tras recargar. **`null` si es de otra persona, está terminada o no se conoce** |
 | `pasada.foto({ ejercicio, segundos, aciertos, total, datos })` | Cada «Comprobar» |
