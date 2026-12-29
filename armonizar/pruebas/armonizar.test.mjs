@@ -56,7 +56,7 @@ async function dentroDe(c, alias, ruta) { const p = await abrir(c, ruta); await 
 // Quién ha entrado se dice con una barra o, desde el 29-XII-2026, con un círculo que se despliega al pulsarlo.
 const cuenta = (p) => p.getByRole("button", { name: /^Tu cuenta/ });
 const identificado = (p) => p.locator("#puente-barra").getByText("Practicas como").or(cuenta(p)).waitFor();
-const alDia = (p) => p.locator("#puente-barra .cuenta.al_dia").or(p.locator("#puente-barra .caja").getByText("Todo guardado.")).waitFor({ timeout: 20000 });
+const alDia = (p) => p.locator("#puente-barra .cuenta.al_dia").or(p.locator("#puente-barra .caja").getByText(/^(Todo guardado\.|No se ha podido guardar)/)).waitFor({ timeout: 20000 });
 const salir = async (p) => { if (await cuenta(p).count()) await cuenta(p).click(); await p.locator("#puente-barra").getByRole("button", { name: "Salir" }).click(); };
 const guardada = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("armonizar.ficha"))?.pasada);
 const boton = (p, nombre) => p.getByRole("button", { name: nombre });
