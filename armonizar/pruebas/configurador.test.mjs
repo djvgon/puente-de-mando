@@ -189,7 +189,7 @@ test("quitar un fragmento se pregunta aparte; vaciar el banco no es quitarlos", 
   const k = clon(); assert.match(k.recoger("--aplicar"), /A-7-02  SE QUITA/);
   assert.ok(!JSON.parse(k.leer()).fragmentos.some((e) => e.id === "A-7-02"));
   await p.locator("#btn-banco-vaciar").click();
-  await dice(p, "Más nuevo en lo publicado: 154 fragmentos");
+  await dice(p, `Más nuevo en lo publicado: ${JSON.parse(ORIGINAL).fragmentos.length} fragmentos`);
   await callar(p); await boton(p).click(); await aviso(p, "Traído lo más nuevo"); await dice(p, "Al día");
   assert.equal((await enviado()).length, 1, "vaciar no envía nada");
 });

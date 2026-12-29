@@ -401,6 +401,7 @@ test("el configurador ya no pide los datos del formulario y sigue dando la direc
 });
 
 // A ciegas: cualquier cosa que un alumno pueda responder la tiene que aceptar la base de datos.
+// Los enlaces de A-13 y A-14 son como los repartidos antes del 28/12/2026: Armonizar los lleva a A-19 y A-20.
 for (const [modo, leccion, resto] of [["cifrar", "A-13", { funciones: "pedir", tonalidades: "pedir" }], ["cifrar", "A-14", { tonalidades: "oculta" }],
   ["audicion", "A-9", { funciones: "pedir" }], ["armonizar", "A-13", { funciones: "dadas", tonalidades: "pedir" }],
   ["soprano", "A-8", { funciones: "pedir" }], ["soprano", undefined, { titulo: undefined }]]) {

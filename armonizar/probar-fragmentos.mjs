@@ -24,7 +24,7 @@ export async function probar(carpeta, fragmentos) {
     const [, id, ruta] = /^\/([\w-]+)\/web(\/.*)$/.exec(new URL(q.url, "http://x").pathname) ?? [];
     try {
       const f = normalize(ruta === "/" ? "/index.html" : ruta);
-      const d = f === "/banco.json" ? JSON.stringify({ version: 1, fragmentos: [porId.get(id)] }) : await readFile(join(carpeta, f));
+      const d = f === "/banco.json" ? JSON.stringify({ version: 2, fragmentos: [porId.get(id)] }) : await readFile(join(carpeta, f));
       r.writeHead(200, { "content-type": TIPOS[extname(f)] ?? "application/octet-stream" }).end(d);
     } catch { r.writeHead(404).end(); }
   });
@@ -52,7 +52,7 @@ async function jugar(b, web, e, modo) {
     const p = await c.newPage(), fallos = [];
     p.on("pageerror", (x) => { if (!/crearPuente|puente\.js/.test(x.message)) fallos.push(x.message); });
     await p.route((u) => u.hostname !== "127.0.0.1", (x) => x.abort());
-    const filtro = { modo, leccion: e.leccion, n: 1, funciones: "pedir", tonalidades: "dadas", titulo: "Prueba", conAvisos: true };
+    const filtro = { modo, leccion: e.leccion, indice: 2, n: 1, funciones: "pedir", tonalidades: "dadas", titulo: "Prueba", conAvisos: true };
     await p.goto(`${web}index.html#f=${Buffer.from(JSON.stringify(filtro)).toString("base64url")}`);
     await p.locator("#partitura .casilla").first().waitFor();
     await p.waitForTimeout(250);
