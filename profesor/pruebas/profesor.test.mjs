@@ -381,7 +381,7 @@ test("el índice con lo que no es público: solo para el profesor, y lo que corr
   await p.getByRole("searchbox").fill("kyrie");
   await p.waitForFunction(() => document.querySelector(".ficha img")?.naturalWidth > 0);
   const [bajada] = await Promise.all([p.waitForEvent("download"), ficha.getByRole("button", { name: "Descargar para MuseScore" }).click()]);
-  assert.equal(bajada.suggestedFilename(), "x1 Mozart Kyrie.zip");
+  assert.match(bajada.suggestedFilename(), /^x1[ _]Mozart[ _]Kyrie\.zip$/);      // el WebKit de las pruebas cambia los espacios
   await ficha.getByRole("button", { name: "Subir la corregida" }).click();
   await ficha.getByLabel("Archivo").setInputFiles({ name: "corregida.musicxml", mimeType: "text/xml", buffer: Buffer.from(xml("D")) });
   await ficha.locator("form .devuelta img").waitFor({ timeout: 30000 });       // dibujada de verdad, con el programa que va aparte

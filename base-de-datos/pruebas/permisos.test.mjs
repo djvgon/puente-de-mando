@@ -340,7 +340,7 @@ test("todas las tablas llevan reglas por fila y los permisos son los justos", de
   // Sin entrar solo se puede llamar a las órdenes del puente, que piden su propia llave, y a banco_enviado (014), a propósito:
   // enseña ejercicios que se van a publicar, y solo lee esa tabla.
   assert.equal(dentroSql(`select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = pronamespace
-    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "banco_enviado,leer_tabla,puente_anotaciones,puente_anotaciones_hechas,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes");
+    where nspname in ('public', 'privado') and has_function_privilege('anon', p.oid, 'execute')`), "apuntes_del_material,banco_enviado,contestar_material,leer_tabla,material_cargado,poner_material,puente_anotaciones,puente_anotaciones_hechas,puente_anotar,puente_entradas_avisadas,puente_entradas_nuevas,puente_marcar,puente_pendientes,quitar_material");
   assert.equal(dentroSql(`select count(*) from pg_proc p join pg_namespace n on n.oid = pronamespace
     where nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') and prosrc not like '%privado.exigir_llave(%' and proname <> 'banco_enviado'`), "0");
   assert.equal(dentroSql(`select string_agg(distinct x[1], ',') from pg_proc, regexp_matches(prosrc, '(?:from|join)\\s+([a-z_]+\\.[a-z_]+)', 'g') x where proname = 'banco_enviado'`), "privado.banco_enviado");
