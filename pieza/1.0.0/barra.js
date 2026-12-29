@@ -15,7 +15,7 @@ const ESTILO = `
   button { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 0; border-radius: .4rem; color: #fff; background: #1f4e9c; cursor: pointer; }
   button.leve { color: #1f4e9c; background: none; padding: .5rem .3rem; text-decoration: underline; }
   button:disabled { opacity: .6; } button:focus-visible, input:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
-  .puerta { flex-direction: column; align-items: start; padding: 1.2rem; } .puerta > p { flex: none; } .puerta form { max-width: 100%; } small[role=alert] { color: #a3261c; }`;
+  .raya { display: none; } .puerta { flex-direction: column; align-items: start; padding: 1.2rem; } .puerta > p { flex: none; } .puerta form { max-width: 100%; } small[role=alert] { color: #a3261c; }`;
 
 // Aspecto recogido, para quien lo pida con { aspecto: "armonizar" }: los colores de Armonizar y, mientras todo va bien, solo un
 // círculo con las iniciales. Los avisos siguen saliendo enteros. Quien no lo pide se queda con el de siempre.
@@ -29,6 +29,7 @@ const ARMONIZAR = `
   .pasos { list-style: none; display: flex; gap: .5rem; width: 100%; max-width: 30rem; margin: .3rem 0; padding: 0; font-size: .84rem; line-height: 1.25; text-align: center; color: #6b6474; }
   .pasos li { flex: 1; } .pasos b { display: grid; place-content: center; width: 1.9rem; height: 1.9rem; margin: 0 auto .3rem; border-radius: 50%; background: #e2dce8; color: #1b1720; font-size: 1rem; }
   .pasos [aria-current] { color: #1b1720; font-weight: 600; } .pasos [aria-current] b { background: #b026ff; color: #fff; }
+  .raya { display: block; flex: 1 1 100%; margin: .4rem 0 -.3rem; } .raya::before { content: ""; display: block; width: 4rem; border-top: 1px solid #b3a9c0; }
   .cuenta { position: relative; } .cuenta > button { display: block; position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: .72rem; line-height: 28px; box-shadow: 0 0 0 2px #b3a9c0; }
   .cuenta > button::after { content: ""; position: absolute; inset: -8px; } .cuenta.al_dia > button { box-shadow: 0 0 0 2px #7fd6a0; }
   .menu { position: absolute; right: 0; top: 38px; z-index: 50; box-sizing: border-box; width: 15rem; max-width: calc(100vw - 20px); padding: .9rem 1rem; background: #fff; border: 1px solid #e2dce8; border-radius: 10px;
@@ -70,7 +71,8 @@ function botonEntrar(puente) {
   const entradas = campos.map((c) => crear("input", { name: c.nombre, type: c.tipo, autocomplete: c.autocompletar,
     inputMode: c.teclado ?? "", placeholder: c.ejemplo ?? "", value: c.valor ?? "", required: true }));
   const botones = [b, ...otras.map((o) => crear("button", { type: "button", className: "leve", textContent: o.texto, alPulsar: () => mandar(o.accion) }))];
-  const f = crear("form", {}, texto && crear("p", { role: "status", textContent: texto }), ...entradas.map((i, n) => crear("label", {}, campos[n].rotulo, i)), ...botones);
+  const conRaya = botones.flatMap((x, i) => (otras[i - 1]?.aparte ? [crear("span", { className: "raya" }), x] : [x]));   // lo que no es para el alumno, separado
+  const f = crear("form", {}, texto && crear("p", { role: "status", textContent: texto }), ...entradas.map((i, n) => crear("label", {}, campos[n].rotulo, i)), ...conRaya);
   async function mandar(accion) {
     const raiz = f.getRootNode();
     for (const x of botones) x.disabled = true;
@@ -159,15 +161,15 @@ export function ponerBarra(puente, elemento, { aspecto } = {}) {
   return puente.alCambiar(pintar);
 }
 
-// Algo nuevo que contar a quien entra, hasta un día (incluido) en que deja de salir solo: { hasta: "2027-01-17", texto, guia, pasos, pie }.
-// Devuelve lo que va antes del título, detrás de él en su misma línea, debajo de él y al pie.
+// Algo nuevo que contar a quien entra, hasta un día (incluido) en que deja de salir solo: { hasta: "2027-01-17", texto, guia, pasos }.
+// Devuelve lo que va antes del título, cómo sigue el título y los pasos.
 // De `pasos` se enciende el primero y, si la entrada va por el código, el segundo.
 function contar(novedad, e) {
   if (!novedad || new Date().toLocaleDateString("sv") > novedad.hasta) return [];
   const aqui = e.paso?.startsWith("codigo") ? 1 : 0;
   const pasos = crear("ol", { className: "pasos" }, ...novedad.pasos.map((p, i) => crear("li", {}, crear("b", { textContent: i + 1 }), p)));
   pasos.children[aqui]?.setAttribute("aria-current", "step");
-  return [crear("p", { className: "novedad" }, crear("strong", { textContent: "Novedad: " }), novedad.texto), ` ${novedad.guia}`, pasos, crear("small", { textContent: novedad.pie })];
+  return [crear("p", { className: "novedad" }, crear("strong", { textContent: "Novedad: " }), novedad.texto), novedad.guia, pasos];
 }
 
 export function ponerPuerta(puente, elemento, { aspecto, novedad } = {}) {
@@ -178,10 +180,11 @@ export function ponerPuerta(puente, elemento, { aspecto, novedad } = {}) {
     function pintar(e) {
       if (e.dentro) return cerrar("dentro");
       const sinEntrada = e.motivo === "fallo" || e.motivo === "a_medias";
-      const [antes, guia = "", pasos, pie] = contar(novedad, e), titulo = "Para hacer esta ficha, entra con tu cuenta." + guia;
+      const [antes, guia = "entra con tu cuenta.", pasos] = contar(novedad, e);
+      const titulo = `${aspecto === "armonizar" ? "Para acceder a la app" : "Para hacer esta ficha"}, ${guia}`;
       hueco.replaceChildren(crear("div", { className: "caja puerta" },
         antes, ...(aspecto === "armonizar" ? [crear("h2", { textContent: titulo }), pasos, porQue(e)] : [crear("p", {}, crear("strong", { textContent: titulo }), porQue(e)), pasos]),
-        botonEntrar(puente), pie,
+        botonEntrar(puente),
         sinEntrada && crear("p", { textContent: "Si no consigues entrar, puedes practicar como visitante: esta práctica no se guardará." }),
         sinEntrada && crear("button", { type: "button", className: "leve", textContent: "Practicar sin guardar", alPulsar: () => cerrar("sin_guardar") })));
     }

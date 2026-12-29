@@ -20,7 +20,7 @@ const METODOS = {
       paso: "correo",
       boton: "Enviarme un código",
       campos: [{ nombre: "correo", rotulo: "Correo del centro", tipo: "email", autocompletar: "email", ejemplo, valor: notas.leer("correo") }],
-      otras: [{ accion: "google", texto: "Entrar como profesor" }],
+      otras: [{ accion: "google", texto: "Entrar como profesor", aparte: true }],
     }),
     async entrar({ auth, notas, ejemplo }, { correo, codigo }, accion) {
       if (accion === "google") return METODOS.google.entrar({ auth, notas });

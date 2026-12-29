@@ -587,9 +587,10 @@ test("la novedad de la entrada enciende el paso en que se está y deja de salir 
     await c.clock.setFixedTime(new Date(dia));
     const p = await abrir(c);
     await p.evaluate(() => { document.body.innerHTML = '<div id="nueva"></div>';
-      puente.ponerPuerta(document.querySelector("#nueva"), { aspecto: "armonizar", novedad: { hasta: "2027-01-17", texto: "esto cambia.", guia: "Sigue los pasos:", pasos: ["Uno", "Dos", "Tres"], pie: "Y al pie." } }); });
-    await p.getByText("Para hacer esta ficha").waitFor();
-    assert.equal(await p.getByText("esto cambia.").count(), +sale); assert.equal(await p.getByText("Y al pie.").count(), +sale); assert.equal(await p.getByText("Sigue los pasos:").count(), +sale);
+      puente.ponerPuerta(document.querySelector("#nueva"), { aspecto: "armonizar", novedad: { hasta: "2027-01-17", texto: "esto cambia.", guia: "sigue los pasos:", pasos: ["Uno", "Dos", "Tres"] } }); });
+    await p.getByText("Para acceder a la app").waitFor();
+    assert.equal(await p.getByText("esto cambia.").count(), +sale); assert.equal(await p.getByText("Para acceder a la app, sigue los pasos:").count(), +sale);
+    assert.equal(await p.getByText("Para acceder a la app, entra con tu cuenta.").count(), +!sale);
     if (sale) assert.equal(await p.locator("[aria-current=step]").textContent(), "1Uno");
     await c.close();
   }
