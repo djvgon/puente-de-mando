@@ -36,12 +36,20 @@ export const PROCEDENCIAS = {
   app: "Escritos para la aplicación",
   sin: "Sin procedencia anotada",
 };
-export const ESTADOS = { publicado: "publicado", preparado: "aprobado, sin publicar", revisar: "sin revisar" };
+export const ESTADOS = { publicado: "publicado", preparado: "aprobado, sin publicar", revisar: "sin revisar", reservado: "reservado para más adelante", no: "no vale", idea: "por buscar" };
+export const CUENTAN = ["publicado", "preparado", "revisar"];          // los que se suman en su tema
+export const CLASES = { coral: "Corales", instrumental: "Música instrumental", vocal: "Música vocal, sin los corales", tratado: "Ejemplos de tratados", app: "Escrita para practicar", sin: "Sin procedencia anotada" };
+export const USOS = { armonizar: "Armonizar y analizar acordes", cuestionario: "Cuestionarios", formal: "Frases y periodos", escucha: "Educación auditiva", ampliacion: "Material de ampliación" };
 
 const TEMA_DE = new Map(INDICE.flatMap(({ temas }) => temas.flatMap((t) => [t.titulo, ...(t.en ?? [])].map((x) => [x, t.id]))));
 
-// Del banco de Armonizar, lo que hace falta aquí.
-export const resumirBanco = (banco) => banco.fragmentos.map((f) => ({ id: f.id, leccion: f.leccionNombre, obra: [f.autor, f.obra].filter(Boolean).join(", "), fuente: f.fuente }));
+// Lo que cambia si se toca la música o las respuestas: el dibujo guardado de un fragmento solo vale mientras no cambie.
+export function firma(f) { const t = JSON.stringify([f.tonalidad, f.compas, f.bajo, f.soprano]); let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+const NOMBRES = { C: "Do", D: "Re", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si" }, SIGNOS = { "#": "♯", b: "♭" };
+const tono = (t) => { if (!t?.tonica) return ""; const [l, s = ""] = t.tonica, n = NOMBRES[l] + (SIGNOS[s] ?? ""); return t.modo === "menor" ? `${n[0].toLowerCase()}${n.slice(1)} m` : `${n} M`; };
+
+// Del banco de Armonizar, lo que hace falta aquí. `abierto`: Diego aún no lo ha cerrado, y a los alumnos no les sale.
+export const resumirBanco = (banco) => banco.fragmentos.map((f) => ({ id: f.id, leccion: f.leccionNombre, obra: [f.autor, f.obra].filter(Boolean).join(", "), fuente: f.fuente, tono: tono(f.tonalidad), compas: f.compas?.join("/"), abierto: !f.cerrado || undefined, firma: firma(f) }));
 
 // Junta lo publicado y lo preparado. Un preparado que ya está en el banco (mismo archivo de origen) cuenta una sola vez, como publicado,
 // y conserva la procedencia que se le había apuntado.
@@ -55,3 +63,15 @@ export function juntar(publicados, { preparados, procedencias = {} }) {
   });
   return [...salen, ...preparados.filter((p) => !usados.has(p))];
 }
+
+// Y todo lo demás (material.json): cada ficha completa a la suya por `id`, y manda en su estado; las que no estaban se añaden.
+// `aparte`: por qué no se suma en su tema.
+export function reunir(todos, material) {
+  const de = new Map((material?.fichas ?? []).map((f) => [f.id, f])), fuera = new Set();
+  const completos = todos.map((f) => {
+    if (f.estado === "publicado") { const x = material?.publicados?.[f.id], vale = x && x.firma === f.firma ? x : {}; return { uso: ["armonizar"], clase: f.procedencia === "real" || f.procedencia === "reduccion" ? "instrumental" : f.procedencia, ...f, resumen: f.contenido, cif: vale.cif, dibujo: vale.dibujo, ejemplo: vale.ejercicio }; }
+    fuera.add(f.id); return { uso: ["armonizar"], clase: f.procedencia === "coral" || f.procedencia === "app" ? f.procedencia : "instrumental", ...f, ...de.get(f.id), resumen: f.contenido };
+  });
+  return [...completos, ...[...de.values()].filter((f) => !fuera.has(f.id))];
+}
+export const cuenta = (f) => !f.aparte && CUENTAN.includes(f.estado);

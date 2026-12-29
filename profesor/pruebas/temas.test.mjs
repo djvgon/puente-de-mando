@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
-import { ESTADOS, INDICE, PROCEDENCIAS, juntar } from "../indice/temas.js";
+import { ESTADOS, INDICE, PROCEDENCIAS, juntar, reunir } from "../indice/temas.js";
 
 const leer = (f) => JSON.parse(readFileSync(new URL(`../indice/${f}`, import.meta.url), "utf8"));
 const datos = leer("datos.json"), preparados = leer("preparados.json");
@@ -33,10 +33,11 @@ before(async () => {
 });
 after(async () => { await navegador?.close(); s?.cerrar(); });
 
-async function abrir(banco) {
+async function abrir(banco, material) {
   const p = await navegador.newPage();
   await p.route("**/profesor/principal.js", (r) => r.fulfill({ contentType: "text/javascript", body: `import { montar } from "./vista.js"; montar(document.getElementById("pagina"), { ahora: () => new Date(), pedir: async () => { throw new Error("no debe pedir nada"); } }, { nombre: "Docente" });` }));
   await p.route("**/armonizar/banco.json", (r) => (banco ? r.fulfill({ json: banco }) : r.fulfill({ status: 404 })));
+  await p.route("**/profesor/indice/material.json", (r) => (material ? r.fulfill({ json: material }) : r.fulfill({ status: 404 })));
   await p.goto(`${s.origen}/profesor/#temas`);
   await p.locator(".indice").waitFor();
   return p;
@@ -50,4 +51,28 @@ test("enseña lo que hay ahora en Armonizar y, si no se puede leer, lo último c
   const b = await abrir(null);
   assert.match(await b.locator(".indice h2").first().innerText(), new RegExp(`^${datos.publicados.length} fragmentos publicados`));
   assert.match(await b.locator("p.aviso").innerText(), /No se ha podido leer Armonizar/);
+});
+
+const MATERIAL = { colecciones: [{ id: "c", titulo: "Una colección", enlace: "https://example.org/" }], publicados: {}, fichas: [
+  { col: "c", id: preparados.preparados[0].id, obra: "La misma, con más datos", procedencia: "coral", clase: "coral", uso: ["armonizar"], estado: "no", tema: "ds-v", nota: "Por esto." },
+  { col: "c", id: "x1", obra: "Mozart, «Kyrie»", procedencia: "real", clase: "vocal", uso: ["cuestionario"], estado: "revisar", contenido: "segunda aumentada" },
+  { col: "c", id: "x2", obra: "El original", procedencia: "real", clase: "instrumental", uso: ["ampliacion"], estado: "preparado", tema: "ds-v", aparte: "Ya cuenta la reducción." }] };
+
+test("lo que añade el material completa la ficha que ya estaba, sin repetirla", () => {
+  const antes = juntar(datos.publicados, preparados), despues = reunir(antes, MATERIAL);
+  assert.equal(despues.length, antes.length + 2);
+  assert.equal(despues.find((f) => f.id === preparados.preparados[0].id).estado, "no");
+  assert.equal(reunir(antes, null).length, antes.length);
+});
+
+test("se busca en todo el material, también en lo que no vale, y sin que se sume en su tema", async () => {
+  const p = await abrir({ fragmentos: [] }, MATERIAL), n = preparados.preparados.filter((x) => x.estado === "preparado").length;
+  assert.match(await p.locator(".indice h2").first().innerText(), new RegExp(`^0 fragmentos publicados y ${n - 1} aprobados`));
+  await p.getByRole("button", { name: "Buscar en todo el material" }).click();
+  await p.getByRole("searchbox").fill("SEGUNDA aumentada");
+  assert.equal(await p.locator(".cuantas").innerText(), "1 fragmento");
+  assert.match(await p.locator(".ficha").innerText(), /Kyrie[^]*Sin revisar[^]*Una colección/);
+  await p.getByRole("button", { name: "Quitar los filtros" }).click();
+  await p.getByRole("combobox", { name: "Estado" }).selectOption("no");
+  assert.ok((await p.locator(".ficha").allInnerTexts()).some((t) => /La misma, con más datos[^]*Por esto\./.test(t)));
 });

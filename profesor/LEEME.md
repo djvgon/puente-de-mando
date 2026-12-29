@@ -10,6 +10,7 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 | `presencia.js` | Trabajando, parado o fuera, y a partir de cuánto tiempo |
 | `lista.js` | La lista del curso: cargarla, dar de alta, descartar y borrar |
 | `indice.js`, `indice/` | «Temas»: el índice de A3 y A4 con los fragmentos de cada tema y las preguntas de cada cuestionario |
+| `material.js` | «Buscar en todo el material»: el buscador, con la partitura de cada fragmento |
 | `graficos.js`, `piezas.js` | El calendario y las barras; fechas, y los nombres que se leen de cada ayuda, escucha e instrumento |
 | `ejemplo/`, `pruebas/grabar-ejemplo.mjs` | La misma vista con una clase inventada y grabada, para enseñarla sin entrar |
 | `pruebas/profesor.test.mjs`, `pruebas/temas.test.mjs` | Las comprobaciones, en un navegador de verdad. La segunda no necesita la base de datos |
@@ -42,5 +43,6 @@ Comprobaciones: `base-de-datos/pruebas/levantar.sh profesor/pruebas/profesor.tes
   `as`, `app`), `estado` (`revisar` o `preparado`, que es ya aprobado por Diego), `obra`, `contenido` (`V/V`…) y, si se sabe, `fuente`: el mismo nombre de archivo que llevará en el
   banco. Al publicarse no se borra: por `fuente` se reconoce y pasa a contar como publicado.
 - **De dónde viene un fragmento publicado que no lo dice**: `procedencias`, en el mismo archivo: `{ "A-5-01": "as" }`.
+- **Todo el material** (partituras, lo que no vale, lo que se dijo de cada fragmento, melodías de los cuestionarios): `indice/material.json` e `indice/dibujos/`. **No están en este repositorio, que es público**: se montan aparte y la pantalla funciona sin ellos, con los enlaces de siempre. `estado` manda sobre el de `preparados.json`; con `aparte`, el fragmento se puede buscar pero no se suma en su tema.
 - **Cuestionarios**: `node profesor/indice/contar.mjs --armonizar ../armonizar`, y `--preparado otra-rama/reglas` por cada rama con ejercicios sin publicar.
 - **Los temas**: su nombre y su orden, en `indice/temas.js`. El número es solo el orden. Un nombre nuevo de Armonizar se añade en `en`; si falta, sus fragmentos salen en «Sin tema en el índice».
