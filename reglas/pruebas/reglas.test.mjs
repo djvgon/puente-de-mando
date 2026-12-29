@@ -547,7 +547,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       assert.equal(await p.locator("#profesor tbody tr").count(), 19);
       await p.selectOption("#profesor select", "A4"); assert.equal(await p.locator("#profesor tbody tr").count(), 8);
       await p.click("#mitad"); await p.locator(".pestanas").getByText("Sintaxis armónica").click();
-      await p.locator(".fichas").waitFor(); assert.equal(await p.locator(".fichas td a").count(), 20); await cabe(); await p.click("[data-temas]"); assert.equal(await p.locator(".fichas td a").count(), 40); await cabe();
+      await p.locator(".fichas").waitFor(); assert.equal(await p.locator(".fichas td a").count(), 20); await cabe(); await p.click("[data-temas]"); assert.equal(await p.locator(".fichas td a").count(), 44); await cabe();
       assert.deepEqual(await p.locator('.fichas [aria-label^="Tema 6"] img').evaluateAll((l) => l.map((x) => /candado-(\w+)/.exec(x.src)[1])), ["verde", "gris", "verde", "amarillo"]);
       assert.doesNotMatch(await p.locator(".fichas tbody").allTextContents().then((x) => x.join()), /\d,\d/, "sin notas a la vista");
       assert.deepEqual(fallos, []);
