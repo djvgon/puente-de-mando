@@ -20,6 +20,7 @@ export function crearPresencia(enviar) {
     const sigue = await enviar({ quieto: segundos(toque), fuera: salida === null ? null : segundos(salida), ayuda });
     enCurso--;
     if (sigue === false) avisando = false;
+    else if (enCurso) return;  // sigue el último que termine
     else if (otro) avisar();
     else programar();
   }
@@ -41,7 +42,9 @@ export function crearPresencia(enviar) {
     if (salida !== null) return;
     salida = Date.now();
     ayuda = salida - pedida < TRAS_UNA_AYUDA;
+    const habia = enCurso;
     avisar();                  // sin esperar turno: el teléfono puede dormir la página en cuanto deja de verse
+    if (habia) otro = true;    // el que ya iba puede llegar después de este y decir que aún se está: se repite cuando acaben los dos
   }
   function volver() {
     if (salida === null || document.hidden) return;
