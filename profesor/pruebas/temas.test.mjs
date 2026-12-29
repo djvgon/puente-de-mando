@@ -40,9 +40,9 @@ after(async () => { await navegador?.close(); s?.cerrar(); });
 
 // Un almacén de mentira, en la propia página: lo guardado queda en window.apuntes.
 const ALMACEN = `(() => { let avisar; window.apuntes = []; window.falla = false; return { escuchar(f) { avisar = f; setTimeout(() => f([]), 50); }, async poner(id, x) { if (window.falla) throw new Error(); window.apuntes = [...window.apuntes.filter((a) => a.id !== id), { id, ...x }]; avisar(window.apuntes); } }; })()`;
-async function abrir(banco, material, almacen) {
+async function abrir(banco, material, almacen, mas = {}) {
   const p = await navegador.newPage();
-  await p.route("**/profesor/principal.js", (r) => r.fulfill({ contentType: "text/javascript", body: `import { montar } from "./vista.js"; montar(document.getElementById("pagina"), { ahora: () => new Date(), pedir: async () => { throw new Error("no debe pedir nada"); } }, { nombre: "Docente"${almacen ? `, almacen: ${ALMACEN}` : ""} });` }));
+  await p.route("**/profesor/principal.js", (r) => r.fulfill({ contentType: "text/javascript", body: `import { montar } from "./vista.js"; montar(document.getElementById("pagina"), { ahora: () => new Date(), pedir: async () => { throw new Error("no debe pedir nada"); } }, { nombre: "Docente"${almacen ? `, almacen: Object.assign(${ALMACEN}, { ${Object.entries(mas).map(([k, v]) => `${k}: ${v}`)} })` : ""} });` }));
   await p.route("**/armonizar/banco.json", (r) => (banco ? r.fulfill({ json: banco }) : r.fulfill({ status: 404 })));
   await p.route("**/profesor/indice/material.json", (r) => (material ? r.fulfill({ json: material }) : r.fulfill({ status: 404 })));
   await p.goto(`${s.origen}/profesor/#temas`);
@@ -117,6 +117,40 @@ test("se corrige y se pide en la ficha; si no se puede guardar, lo escrito sigue
   await ficha.getByText("Corregido por ti").waitFor({ state: "detached" });
   assert.match(await ficha.innerText(), /Sin revisar[^]*Pásalo a 3\/4/);
   assert.equal(await p.evaluate(() => window.apuntes.length), 3);
+});
+
+test("la partitura sale para MuseScore y vuelve corregida como petición, sin cambiar la de la ficha", async () => {
+  const xml = (n) => `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list/><part id="P1"><measure number="1"><note><pitch><step>${n}</step></pitch></note></measure></part></score-partwise>`;
+  const material = { ...MATERIAL, fichas: MATERIAL.fichas.map((f) => (f.id === "x1" ? { ...f, partitura: ["c", "x1"] } : f)) };
+  const p = await abrir({ fragmentos: [] }, material, true, { bajar: "async (x) => { window.bajado = [x.filename, [...new Uint8Array(await x.data.arrayBuffer())]]; }", dibujar: `async (t) => { window.dibujado = t; return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"/>'; }` });
+  await p.route("**/indice/partituras/c.json", (r) => r.fulfill({ json: { x1: xml("C") } }));
+  await p.getByRole("button", { name: "Buscar en todo el material" }).click();
+  await p.getByRole("searchbox").fill("kyrie");
+  const ficha = p.locator(".ficha");
+  await ficha.getByRole("button", { name: "Descargar para MuseScore" }).click();
+  await ficha.getByText("Ya está en tus descargas").waitFor();
+  const [nombre, bytes] = await p.evaluate(() => window.bajado);
+  assert.equal(nombre, "x1 Mozart Kyrie.zip");
+  const dentro = await p.evaluate(async (b) => { const { sacar } = await import("/profesor/zip.js"); return new TextDecoder().decode(await sacar(Uint8Array.from(b), (n) => n.endsWith(".musicxml"))); }, bytes);
+  assert.equal(dentro, xml("C"));
+  await ficha.getByRole("button", { name: "Subir la corregida" }).click();
+  const archivo = ficha.getByLabel("Archivo");
+  await archivo.setInputFiles({ name: "foto.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
+  await ficha.getByText("no es una partitura").waitFor();
+  await ficha.getByRole("button", { name: "Subirla" }).click();
+  await ficha.getByText("Elige antes el archivo").waitFor();
+  assert.equal(await p.evaluate(() => window.apuntes.length), 0);
+  // Un .mxl es un ZIP con la partitura dentro: vale el mismo que se descargó.
+  await archivo.setInputFiles({ name: "corregida.mxl", mimeType: "application/zip", buffer: Buffer.from(bytes) });
+  await ficha.getByText("Así se lee tu archivo").waitFor();
+  await archivo.setInputFiles({ name: "corregida.musicxml", mimeType: "text/xml", buffer: Buffer.from(xml("D")) });
+  await p.waitForFunction(() => window.dibujado?.includes("<step>D</step>"));
+  await ficha.getByLabel("Qué has cambiado").fill("Era un re");
+  await ficha.getByRole("button", { name: "Subirla" }).click();
+  await ficha.getByText("Tu archivo: corregida.musicxml").waitFor();
+  assert.match(await ficha.innerText(), /Sin revisar[^]*Pedido, pendiente[^]*Era un re/);
+  const [apunte] = await p.evaluate(() => window.apuntes);
+  assert.deepEqual([apunte.de, apunte.situacion, apunte.partitura.tipo, "campos" in apunte], ["x1", "pendiente", "musicxml", false]);
 });
 
 test("sin dónde guardar, no se ofrece corregir", async () => {

@@ -1,5 +1,6 @@
 // «Buscar en todo el material»: cada fragmento con su partitura, su estado y lo que se dijo de él, con un buscador y filtros.
 import { h, cuantos, fechaCorta } from "./piezas.js";
+import { paraMuseScore, recibir, textoDe } from "./musescore.js";
 import { CLASES, INDICE, PROCEDENCIAS, USOS, deArmonizar, seCorrige } from "./indice/temas.js";
 
 const TANDA = 20;
@@ -79,7 +80,8 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, aviso = h("p.aviso-ficha", { role: "alert" }), enviar = h("button.principal", { type: "submit" }, boton);
       const form = h("form", { ariaLabel: `${titulo}: ${nombre}`, onsubmit: async (e) => {
         e.preventDefault(); aviso.textContent = "";
-        const x = guardar(); if (!x) return cerrar();
+        let x; try { x = await guardar(); } catch (error) { aviso.textContent = error.message; return; }
+        if (!x) return cerrar();
         enviar.disabled = true; enviar.textContent = "Guardando…";
         const tarda = setTimeout(() => { aviso.textContent = "Está tardando. Comprueba la conexión; no cierres la página."; }, 8000);
         try { quietas.add(f.id); await apuntar(f.id, x, id); cerrar(); }
@@ -99,6 +101,31 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
     }
     const pedir = () => { const t = h("textarea", { rows: 3, maxLength: 2000, placeholder: "Por ejemplo: pásalo a 3/4, o en el compás 2 el tenor debería ir a re" });
       formulario("Pedir un cambio", h("label", {}, "Qué quieres cambiar", t), () => (t.value.trim() ? { texto: t.value.trim(), situacion: "pendiente" } : null), "Pedirlo"); };
+    // La ida y la vuelta de MuseScore. La que vuelve es una petición más: queda pendiente y la de la ficha no cambia hasta que se repase.
+    const dibujada = (x, rotulo) => {
+      const caja = h("div.devuelta", {}, h("p", {}, x.tipo === "mscz" ? "Es un archivo de MuseScore: se guarda, pero aquí no se puede dibujar hasta que se repase." : "Dibujando la partitura…"));
+      if (x.tipo !== "mscz") textoDe(x).then((t) => almacen.dibujar(t)).then((svg) => { const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        caja.replaceChildren(h("button.papel", { type: "button", ariaLabel: `Ver más grande: ${rotulo}, ${nombre}`, onclick: () => ampliar(src, `${rotulo}: ${nombre}`) }, h("img", { src, alt: `${rotulo}: ${nombre}` }))); }).catch(() => caja.replaceChildren(h("p", {}, "El archivo se ha leído, pero no se ha podido dibujar aquí.")));
+      return caja;
+    };
+    async function descargar() {
+      const b = acciones.querySelector(".ida"); b.disabled = true; dicho.textContent = "Preparando la partitura…";
+      try { await almacen.bajar(await paraMuseScore(f)); dicho.textContent = "Ya está en tus descargas. Es un .zip: ábrelo con doble clic y abre con MuseScore el archivo que sale. Cuando la tengas corregida, en MuseScore elige Archivo, Exportar, MusicXML, y sube aquí ese archivo."; }
+      catch (e) { dicho.textContent = e?.code === "declined" ? "No se ha descargado." : "No se ha podido descargar. Vuelve a intentarlo."; }
+      b.disabled = false;
+    }
+    function devolver() {
+      let traida = null, vez = 0;
+      const vista = h("div", { role: "status" }), nota = h("textarea", { rows: 2, maxLength: 2000, placeholder: "Por ejemplo: he cambiado el tenor del compás 2" });
+      const archivo = h("input", { type: "file", onchange: async () => {
+        const v = ++vez, a = archivo.files[0]; traida = null; vista.replaceChildren(); if (!a) return;
+        try { const x = await recibir(a); if (v !== vez) return; traida = x; vista.replaceChildren(h("p", {}, "Así se lee tu archivo:"), dibujada(x, "Tu partitura")); }
+        catch (e) { if (v === vez) vista.replaceChildren(h("p.aviso-ficha", {}, e.message)); }
+      } });
+      formulario("Subir la partitura corregida", [h("p.explica", {}, "La que exportes en MuseScore como MusicXML. La de la ficha no cambia todavía: antes se repasa qué has cambiado."), h("label", {}, "Archivo", archivo), vista, h("label", {}, "Qué has cambiado (si quieres)", nota)],
+        () => { if (!traida) throw new Error("Elige antes el archivo de la partitura."); return { texto: nota.value.trim() || "Partitura corregida, sin nota.", situacion: "pendiente", partitura: traida }; }, "Subirla");
+    }
+    const dicho = h("p.explica", { role: "status" });
     const boton = (t, hacer) => h("button", { type: "button", onclick: hacer }, t);
     const directo = (t, hacer) => { const b = h("button.enlace", { type: "button", onclick: async () => { b.disabled = true; quietas.add(f.id); try { await hacer(); } catch { b.disabled = false; b.textContent = `${t}: no se ha podido, repítelo`; } } }, t); return b; };
     // Se contesta aquí mismo.
@@ -107,15 +134,17 @@ export function crearBuscador(origen, colecciones, direccion, almacen) {
       li.querySelector(".otra-vez").append(h("p.botones", {}, decir("Vale", "preparado"), seCorrige(f, "estado") && decir("No vale", "no")), h("p", {}, "Si hay que tocar algo, pídelo al pie."));
     }
     acciones.append(boton("Corregir los datos", corregir), boton("Pedir un cambio", pedir));
+    if (f.partitura && almacen.bajar) { const b = boton("Descargar para MuseScore", descargar); b.className = "ida"; acciones.append(b); }
+    if (f.partitura && almacen.dibujar) acciones.append(boton("Subir la corregida", devolver));
     return [
       f.corregido && h("div.apunte", {}, h("b", {}, "Corregido por ti"), h("ul", {}, Object.entries(f.corregido).map(([k, v]) => h("li", {}, `${ROTULOS[k]}. Antes: ${enPalabras(k, v)}`))), directo("Volver a lo de antes", () => apuntar(f.id, { campos: f.corregido }))),
-      ...(f.peticiones ?? []).map((p) => h(`div.apunte.${p.situacion}`, {}, h("b", {}, SITUACION[p.situacion]), ` · ${fechaCorta(p.al)}`, h("p", {}, p.texto), p.respuesta && h("p", {}, h("b", {}, "Respuesta: "), p.respuesta), p.situacion === "pendiente" && directo("Retirar la petición", () => { const { id, ...x } = p; return almacen.poner(id, { ...x, situacion: "retirada" }); }))),
-      zona, acciones].filter(Boolean);
+      ...(f.peticiones ?? []).map((p) => h(`div.apunte.${p.situacion}`, {}, h("b", {}, SITUACION[p.situacion]), ` · ${fechaCorta(p.al)}`, h("p", {}, p.texto), p.partitura && [h("p", {}, `Tu archivo: ${p.partitura.nombre}`), dibujada(p.partitura, "Tu partitura corregida")], p.respuesta && h("p", {}, h("b", {}, "Respuesta: "), p.respuesta), p.situacion === "pendiente" && directo("Retirar la petición", () => { const { id, ...x } = p; return almacen.poner(id, { ...x, situacion: "retirada" }); }))),
+      zona, acciones, dicho].filter(Boolean);
   }
 
   const nodos = new Map();                  // cada ficha se pinta una vez, y otra solo si ha cambiado
   function nodoDe(f) {
-    const { texto: _, junto: __, ...x } = f, huella = `${listo}${JSON.stringify(x)}`, ya = nodos.get(f.id);
+    const { texto: _, junto: __, ...x } = f, huella = `${listo}${!!almacen?.bajar}${JSON.stringify(x)}`, ya = nodos.get(f.id);
     if (ya && (ya.huella === huella || abiertas.has(f.id))) return ya.li;
     const li = ficha(f); nodos.set(f.id, { huella, li }); return li;
   }
