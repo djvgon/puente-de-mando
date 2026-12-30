@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g playwright@1.63.0 && playwright install --with-deps ${{ matrix.navegador }}
-      - run: node --test reglas/pruebas/reglas.test.mjs
+      - run: node --test reglas/pruebas/reglas.test.mjs reglas/pruebas/sonido.test.mjs
         env:
           NAVEGADOR: ${{ matrix.navegador }}
       - run: base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs
