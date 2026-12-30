@@ -18,11 +18,9 @@ const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / nota
 const dicha = (nota) => coma(nota.toFixed(1)).replace(",0", "");
 const celda = (nota, titulo, clase = "", toca = false) => h(`td.luz.${luzDe(nota)}${clase}${toca ? ".toca" : ""}`, { title: titulo }, nota === null ? "" : dicha(nota));
 
-export const [PRIMER_TEMA, ULTIMO_TEMA] = [TEMAS[0], TEMAS.at(-1)].map(([l]) => l.slice(2));
-
-export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "de 6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta en las medias`]]
+export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta`]]
   .map(([nota, texto]) => h("span", {}, h(`span.luz.${luzDe(nota)}`, { ariaHidden: "true" }), texto)),
-  h("span", {}, h("span.luz.toca", { ariaHidden: "true" }), "hoy le toca repasarlo"));
+  h("span", {}, h("span.luz.toca", { ariaHidden: "true" }), "hoy toca repasarlo"));
 
 // A quién le toca repasar hoy y qué, con lo que contesta repasos_de_la_clase: { codigo: [reglas] }.
 export const repasosDeHoy = (filas, ahora = Date.now()) => Object.fromEntries(filas.map((f) => [f.codigo, paraRepasar(f.superadas, crearMemoria(f.respuestas), ahora)]));

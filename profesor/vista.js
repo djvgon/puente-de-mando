@@ -2,7 +2,7 @@
 import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, hora, diaDe, masDias, nombreEscucha, nombreAyuda, nombreControl, nombreInstrumento, nombreFalla, valorControl } from "./piezas.js";
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
-import { leyenda, repasosDeHoy, semaforo, PRIMER_TEMA, ULTIMO_TEMA } from "./semaforo.js";
+import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
 import { crearAnotador } from "./anotar.js";
 import { pantallaTemas } from "./indice.js";
@@ -271,18 +271,18 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen
       const vistos = grupos.filter((g) => ["todos", g.asignatura, String(g.id)].includes(cursoVisto)), alumnos = [...new Set(vistos.flatMap((g) => g.alumnos))].sort(porNombre);
       const conReglas = !vistos.length || vistos.some((g) => !SIN_REGLAS.test(g.asignatura));
       caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos, conReglas, alReves));
-      orden.textContent = !alReves ? `Empezar por el tema ${ULTIMO_TEMA}` : conReglas ? "Empezar por los acordes" : `Empezar por el tema ${PRIMER_TEMA}`;
+      orden.setAttribute("aria-pressed", alReves);
     };
-    const orden = h("button", { type: "button", title: "Cambia el orden de las columnas", onclick: () => {
+    const orden = h("button", { type: "button", title: "Cambia el orden de las columnas: de los acordes al último tema, o al revés", onclick: () => {
       alReves = !alReves;
       try { localStorage.setItem(ORDEN, alReves ? "1" : "0"); } catch { /* sin almacén */ }
       pintar();
-    } });
+    } }, "Invertir");
     pintar();
-    return [h("h1", {}, "Dominio"),
+    return [h("h1", {}, "Dominio"), h("div.dominio", {},
       h("div.mandos", {}, h("label", {}, "Curso ", h("select", { onchange: (e) => { cursoVisto = e.target.value; pintar(); } }, opciones.map(([v, x]) => h("option", { value: v, selected: v === cursoVisto }, x)))), orden),
-      leyenda(), caja,
-      h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. El borde morado es lo que hoy le toca repasar, de las reglas de escritura ya superadas: lo mismo que ve cada alumno al entrar.")];
+      leyenda(), h("div.primero", {}, caja),
+      h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. El borde morado es lo que hoy le toca repasar, de las reglas de escritura ya superadas: lo mismo que ve cada alumno al entrar."))];
   }
 
   // ---------- Ir de una a otra ----------

@@ -371,9 +371,15 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   const invertido = (c) => ({ ...c, grupos: c.grupos.toReversed(), conceptos: c.conceptos.toReversed(), notas: c.notas.map((f) => f.toReversed()) });
   const derecho = await cuadro(), alReves = invertido(derecho);
   assert.match(alReves.conceptos[0], /^Tema 20/);
-  await p.getByRole("button", { name: "Empezar por el tema 20" }).click(); assert.deepEqual(await cuadro(), alReves);
+  const invertir = p.getByRole("button", { name: "Invertir" });
+  await invertir.click(); assert.deepEqual(await cuadro(), alReves);
   await p.reload(); await p.locator(".cuadro-de-luces").waitFor(); assert.deepEqual(await cuadro(), alReves);
-  await p.getByRole("button", { name: "Empezar por los acordes" }).click(); assert.deepEqual(await cuadro(), derecho);
+  await invertir.click(); assert.deepEqual(await cuadro(), derecho);
+  // En el móvil, el cuadro va antes que los mandos y la leyenda; en el ordenador, después.
+  const alto = async (que) => (await p.locator(que).boundingBox()).y, grande = p.viewportSize();
+  assert.ok(await alto(".mandos") < await alto(".cuadro-de-luces"));
+  await p.setViewportSize({ width: 390, height: 800 }); assert.ok(await alto(".cuadro-de-luces") < await alto(".mandos") && await alto(".mandos") < await alto(".leyenda"));
+  await p.setViewportSize(grande);
   const todos = await p.locator(".cuadro-de-luces tbody tr").count();
   await p.selectOption(".mandos select", "A4");
   assert.equal(await fila("Bruno").count(), 0);
