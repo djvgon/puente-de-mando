@@ -18,7 +18,7 @@ export const conceptoDe = (tipo) => DE_TIPO[tipo] ?? tipo;
 export const grupoDeRegla = (c) => CONCEPTOS[c].grupo ?? CONCEPTOS[c].familia;
 export const familiaDe = (tipo) => CONCEPTOS[conceptoDe(tipo)].familia;
 
-const PREGUNTAS = 15, MEZCLADAS = 20;
+const PREGUNTAS = 10, MEZCLADAS = 15;          // Diego, 26-XII-2026: antes, 15 y 20; insistir el mismo día aporta poco, y para fijarlo está el repaso
 export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: TIPOS[t].aviso }]));
 PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las tres.
