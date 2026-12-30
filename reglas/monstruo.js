@@ -66,7 +66,7 @@ const LOS = {
   XN: { nombre: "de las quintas y octavas", mira: [88, 68, 250, 168], dibujo: fauces() },
   M: { nombre: "de la melodía", mira: [70, 8, 150, 82], dibujo: melodia() },
 };
-const VIDAS = 18;
+const VIDAS = 14;
 // `estado`: "" (tranquilo), "herido", "rie" o "vencido". `entero`: donde hay sitio; si no, un trozo. `vida`: la que le queda; `antes`, la que
 // tenía hasta la última respuesta, para que solo se muevan los signos que caen o que vuelven con ella.
 export function monstruo(estado = "", cual = "Y", entero = false, { vida = estado === "vencido" ? 0 : VIDAS, antes = vida, total = VIDAS } = {}) {

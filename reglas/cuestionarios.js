@@ -208,7 +208,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p><div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
       <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id, "", true) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>${suGrupo.nota ? `<p class="aviso">${suGrupo.nota}</p>` : ""}
-      ${jefe ? `<p>Saldrán ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona dos fallos; si hay más, puede recuperar vidas.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
+      ${jefe ? `<p>Saldrán ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
       <p class="marca">${marca(id)}</p>
       ${faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
         : `<button type="button" class="principal" data-empezar="${id}">${jefe ? (superada(id) ? "Luchar otra vez" : "Luchar") : "Empezar"}</button>`}</div></div>`;
@@ -330,7 +330,9 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   function terminar() {
     const { id, total, conceptos, familia, motor, ficha } = practica, r = motor.respuestas, n = mejorTramo(r.map((x) => x.bien), total), jefe = esJefe(id), f = grupoDe(id), suGrupo = GRUPOS[f], sigue = Object.values(GRUPOS)[Object.keys(GRUPOS).indexOf(f) + 1], estaba = superada(id);
     ficha?.terminar({ valores: { aciertos: r.filter((x) => x.bien).length, total: r.length }, hechos: r.length });
-    if (id !== "repaso" && n >= (datos.marcas[id]?.mejor ?? 0)) datos.marcas[id] = { mejor: n, total };
+    // Una marca de cuando se pedían quince no se compara con las de ahora; pero el candado que abrió sigue abierto.
+    const antes = datos.marcas[id];
+    if (id !== "repaso" && (!antes || (antes.total === total ? n >= antes.mejor : !estaba || n >= paraSuperar(total)))) datos.marcas[id] = { mejor: n, total };
     guardarEnElAparato();
     const bien = n >= paraSuperar(total), estreno = bien && !estaba && id !== "repaso", despierta = estreno && !jefe && !cerrados(f).length;
     const hecha = bien || id === "repaso";          // si no, lo que toca es descansar

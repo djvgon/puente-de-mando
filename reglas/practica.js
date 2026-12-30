@@ -19,7 +19,7 @@ function porPeso(lista, peso, azar) {
 
 // ---------- Cuándo está superada ----------
 // Cuentan las últimas respuestas, no la práctica entera: así un mal comienzo nunca deja sin opciones (Diego).
-export const paraSuperar = (tramo) => Math.ceil(tramo * 0.9);        // un 9: 14 de 15, o 18 de 20 (decisión de Diego)
+export const paraSuperar = (tramo) => Math.ceil(tramo * 0.9);        // un 9: 9 de 10, o 14 de 15 (decisión de Diego)
 const cuantas = (l) => l.filter(Boolean).length;
 // `bien`: cada respuesta, acertada o no. Lo mejor que se ha llegado a tener en un tramo seguido; el registro hace la misma cuenta (privado.mejor_tramo).
 export const mejorTramo = (bien, tramo) => Math.max(0, ...bien.map((_, i) => cuantas(bien.slice(Math.max(0, i + 1 - tramo), i + 1))));

@@ -69,11 +69,11 @@ test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async (
   const p = await abrir({ donde: "reglas/#cruce" });
   await entrar(p, ALBA);
   await p.click('[data-empezar="cruce"]');
-  const n = await vuelta(p, (i) => (i % 7 === 6 ? "unisono" : i % 2 ? "cruce" : "correcto"));       // «unisono» nunca es: así no se supera por suerte
+  const n = await vuelta(p, (i) => (i % 4 === 3 ? "unisono" : i % 2 ? "cruce" : "correcto"));       // «unisono» nunca es: así no se supera por suerte
   await alDia(p);
   const fotos = fotosDe(ALBA);
   assert.equal(fotos.length, n); assert.ok(n >= DESCANSAR);
-  const bien = fotos.map((f) => f.aciertos === 1), dice = mejorTramo(bien, 15);
+  const bien = fotos.map((f) => f.aciertos === 1), dice = mejorTramo(bien, 10);
   for (const f of fotos) { assert.equal(f.datos.tipo === f.datos.marcada, f.aciertos === 1); assert.match(f.datos.acorde, /^Y·/); }
   assert.deepEqual(json(`select json_build_array(titulo, lecciones, filtro, terminada_en is not null, repartida, valores) from public.pasadas where id = '${fotos[0].pasada_id}'`),
     ["Reglas de escritura · Voces cruzadas", ["A-4"], { practica: "cruce" }, true, false, { aciertos: bien.filter(Boolean).length, total: n }]);
@@ -83,7 +83,7 @@ test("se entra, cada respuesta queda guardada y vuelve en otro aparato", async (
   await entrar(otro, ALBA);
   await otro.locator('a[href="#cruce"] .candado[src*="amarillo"]').waitFor();
   await otro.click('a[href="#cruce"]');
-  await otro.getByText(`Tu mejor marca: ${dice} de 15`).waitFor();
+  await otro.getByText(`Tu mejor marca: ${dice} de 10`).waitFor();
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
@@ -161,20 +161,20 @@ test("dos fallos al principio no impiden abrir el candado, y así lo cuentan la 
   await conChuleta(p); await p.goto(`${s.origen}/reglas/#tesitura`); await p.reload();
   await entrar(p, correo);
   await p.click('[data-empezar="tesitura"]');
-  for (let i = 0; i < 16; i++) {
-    if (i === 1) assert.equal(await p.locator(".cuenta").textContent(), "2 de 15");
-    if (i === 2) assert.match(await p.locator(".cuenta").textContent(), /^Pregunta 3Acierta 14 seguidas y se abre$/);
-    if (i === 15) assert.match(await p.locator(".cuenta").textContent(), /^Pregunta 16Acierta la siguiente y se abre$/);
-    assert.equal(await p.locator(".avance i").count(), 15); assert.equal(await p.locator(".avance .ahora").count(), 1);
+  for (let i = 0; i < 11; i++) {
+    if (i === 1) assert.equal(await p.locator(".cuenta").textContent(), "2 de 10");
+    if (i === 2) assert.match(await p.locator(".cuenta").textContent(), /^Pregunta 3Acierta 9 seguidas y se abre$/);
+    if (i === 10) assert.match(await p.locator(".cuenta").textContent(), /^Pregunta 11Acierta la siguiente y se abre$/);
+    assert.equal(await p.locator(".avance i").count(), 10); assert.equal(await p.locator(".avance .ahora").count(), 1);
     await contestar(p, i > 1); await p.click("[data-seguir]");
   }
-  assert.equal(await p.locator(".final h2").textContent(), "14 aciertos en las 15 últimas");
+  assert.equal(await p.locator(".final h2").textContent(), "9 aciertos en las 10 últimas");
   await p.getByText("Has abierto el candado").waitFor(); await alDia(p);
-  assert.deepEqual(guardada(correo, "tesitura"), [16, true, { aciertos: 14, total: 16 }]);
+  assert.deepEqual(guardada(correo, "tesitura"), [11, true, { aciertos: 9, total: 11 }]);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
   const otro = await abrir(); await entrar(otro, correo);
   await otro.locator('a[href="#tesitura"] .candado[src*="verde"]').waitFor();
-  await otro.click('a[href="#tesitura"]'); await otro.getByText("Superada: 14 de 15").waitFor();
+  await otro.click('a[href="#tesitura"]'); await otro.getByText("Superada: 9 de 10").waitFor();
 
   // Quien lo deja a medias no la termina, pero lo contestado queda.
   await conChuleta(otro); await otro.goto(`${s.origen}/reglas/#alienigena`); await otro.reload(); await otro.click('[data-empezar="alienigena"]');
@@ -196,14 +196,14 @@ test("dos fallos al principio no impiden abrir el candado, y así lo cuentan la 
   assert.deepEqual([...p.fallos, ...otro.fallos, ...profe.fallos], []);
 });
 
-test("el monstruo cae a los dieciocho aciertos, sin esperar a las veinte preguntas", async () => {
+test("el monstruo cae a los catorce aciertos, sin esperar a las quince preguntas", async () => {
   const correo = "clase.jaime@example.com";
   for (const t of ERRORES) hecha(correo, t, quince(t), "1 minute");
   const p = await abrir(); await conChuleta(p); await p.goto(`${s.origen}/reglas/#jefe`); await p.reload(); await entrar(p, correo);
   await p.click('[data-empezar="jefe"]');
-  for (let i = 0; i < 18; i++) { await p.getByText(i === 17 ? "Le queda 1 vida" : `Le quedan ${18 - i} vidas`).waitFor(); await contestar(p, true); await p.click("[data-seguir]"); }
+  for (let i = 0; i < 14; i++) { await p.getByText(i === 13 ? "Le queda 1 vida" : `Le quedan ${14 - i} vidas`).waitFor(); await contestar(p, true); await p.click("[data-seguir]"); }
   await p.getByText("Has vencido al monstruo del acorde").waitFor(); await alDia(p);
-  assert.deepEqual(guardada(correo, "jefe"), [18, true, { aciertos: 18, total: 18 }]);
+  assert.deepEqual(guardada(correo, "jefe"), [14, true, { aciertos: 14, total: 14 }]);
   const otro = await abrir(); await entrar(otro, correo); await otro.getByText("Monstruo vencido").waitFor();
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
@@ -267,7 +267,8 @@ test("vencer al monstruo de las quintas abre «La melodía de cada voz»; antes,
   const antes = await abrir({ enPreparacion: null }); await entrar(antes, ocupa);
   await antes.locator(".grupo.cerrado", { hasText: "La melodía de cada voz" }).getByText("Se abre al vencer al monstruo de las quintas y octavas").waitFor();
   assert.equal(await antes.getByText("En preparación").count(), 0);
-  hecha(correo, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute");
+  // Vencido cuando eran veinte preguntas, con dos fallos en medio: ahora serían 13 de 15, pero sigue vencido.
+  hecha(correo, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute", [8, 13]);
   const p = await abrir({ enPreparacion: null }); await entrar(p, correo);
   await p.locator("details.grupo[open]", { hasText: "La melodía de cada voz" }).locator('a[href="#reposo"]').waitFor();
   assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6);
@@ -353,8 +354,8 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
       values (gen_random_uuid(), '${codigoDe(HECTOR)}', 'armonizar', 'p', 'ficha', true, 'Análisis', 'Tema 11', '{A-11}', array(select g::text from generate_series(1, 20) g), now()) returning id, codigo)
     insert into public.registros (id, pasada_id, codigo, aplicacion, version_aplicacion, tipo, ejercicio, intento, fragmento, segundos, aciertos, total, ocurrido_en, formato, datos)
       select gen_random_uuid(), p.id, p.codigo, 'armonizar', 'p', 'foto', g, i, g::text, g, case when i = 2 or g > 10 then 4 else 0 end, 4, now() + (g * 2 + i) * interval '1 second', 1, '{}' from p, generate_series(1, 20) g, generate_series(1, 2) i`);
-  // Superada hace nueve días: hoy toca. Superada hace un minuto: descansa. Con 13 de 15 no está superada: aún no es un repaso.
-  hecha(DAVID, "cruce", quince("cruce"), "9 days"); hecha(DAVID, "unisono", quince("unisono"), "1 minute"); hecha(DAVID, "distancia", quince("distancia"), "9 days", [3, 6]); hecha(DAVID, "incompleto", quince("incompleto"), "20 days", [6]);
+  // Superada hace nueve días: hoy toca. Superada hace un minuto: descansa. Con 8 de 10 no está superada: aún no es un repaso.
+  hecha(DAVID, "cruce", quince("cruce"), "9 days"); hecha(DAVID, "unisono", quince("unisono"), "1 minute"); hecha(DAVID, "distancia", quince("distancia"), "9 days", [6, 9]); hecha(DAVID, "incompleto", quince("incompleto"), "20 days", [6]);
   const p = await abrir({ donde: "profesor/#semaforo" });
   await p.locator("[name=correo]").fill(DOCENTE); await p.locator("[name=clave]").fill(CLAVE); await p.locator("form button").click();
   await p.locator(".cuadro-de-luces").waitFor();
@@ -385,7 +386,7 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   const deDavid = await llamar(DAVID, "mi_progreso"), suyo = await llamar(DAVID, "repasos_de_la_clase");
   assert.deepEqual(suyo.map((f) => f.codigo), [codigoDe(DAVID)]);
   assert.ok(suyo[0].respuestas.length < deDavid.respuestas.length, "lo anterior al último fallo no hace falta");
-  const superadas = Object.keys(deDavid.marcas).filter((t) => deDavid.marcas[t].mejor >= 14);
+  const superadas = Object.keys(deDavid.marcas).filter((t) => deDavid.marcas[t].mejor >= 9);
   for (const dias of [0, 2, 40]) {
     const cuando = Date.now() + dias * 86400000, toca = paraRepasar(superadas, crearMemoria(deDavid.respuestas), cuando);
     assert.deepEqual(paraRepasar(suyo[0].superadas, crearMemoria(suyo[0].respuestas), cuando), toca);

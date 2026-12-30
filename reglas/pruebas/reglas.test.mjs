@@ -270,7 +270,7 @@ test("los acordes de las XS van cifrados como en clase", () => {
 });
 test("cada grupo acaba en un monstruo que mezcla todas sus reglas", () => {
   assert.deepEqual(Object.values(GRUPOS).map((g) => [g.jefe, g.candados.length]), [["jefe", 6], ["jefe-xs", 3], ["jefe-xn", 4], ["jefe-m", 5]]);
-  for (const [f, { jefe }] of Object.entries(GRUPOS)) { assert.deepEqual([...PRACTICAS[jefe].conceptos].sort(), TODOS.filter((c) => grupoDeRegla(c) === f).sort()); assert.equal(PRACTICAS[jefe].total, 20); }
+  for (const [f, { jefe }] of Object.entries(GRUPOS)) { assert.deepEqual([...PRACTICAS[jefe].conceptos].sort(), TODOS.filter((c) => grupoDeRegla(c) === f).sort()); assert.equal(PRACTICAS[jefe].total, 15); }
   const p = crearPractica({ ...PRACTICAS["jefe-xn"], azar: azarFijo(4), ahora: () => HOY });
   while (!p.terminada) p.responder(p.siguiente().tipo);
   assert.equal(new Set(p.respuestas.map((r) => r.id.split("·")[1])).size, 2, "de piano y de coro");
@@ -468,10 +468,10 @@ test("en el semáforo pesa más lo reciente", () => {
 });
 
 // En el ejemplo, que usa las mismas pantallas con un registro de mentira.
-test("cada uno de los 18 aciertos le quita algún signo al monstruo, hasta dejar el pentagrama vacío; un fallo se los devuelve", () => {
+test("cada uno de los 14 aciertos le quita algún signo al monstruo, hasta dejar el pentagrama vacío; un fallo se los devuelve", () => {
   const caen = (svg, que) => (svg.match(new RegExp(`class="p ${que}"`, "g")) ?? []).length;
   for (const f of Object.keys(GRUPOS)) {
-    for (let vida = 17; vida >= 0; vida--) assert.ok(caen(monstruo("herido", f, true, { vida, antes: vida + 1 }), "cae") > 0, `${f}, ${vida}`);
+    for (let vida = 13; vida >= 0; vida--) assert.ok(caen(monstruo("herido", f, true, { vida, antes: vida + 1 }), "cae") > 0, `${f}, ${vida}`);
     assert.ok(caen(monstruo("rie", f, true, { vida: 10, antes: 9 }), "vuelve") > 0, f);
     assert.equal(caen(monstruo("", f, true), "(?:fuera|cae)"), 0); assert.equal((monstruo("vencido", f, true).match(/class="p"/g) ?? []).length, 0, f);
   }
@@ -552,7 +552,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.click('[data-empezar="repaso"]'); await vuelta(10, () => "incompleto"); await p.click("[data-inicio]");
 
       await p.click("#seis"); await p.click('a[href="#jefe"]'); await p.click('[data-empezar="jefe"]');
-      assert.match(await p.locator(".combate").textContent(), /quedan 18 vidas/);
+      assert.match(await p.locator(".combate").textContent(), /quedan 14 vidas/);
       await vuelta(null, (i) => ERRORES[i % 6]);
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/);
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo").count(), 2);
@@ -582,7 +582,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.getByText("Descansa y vuelve luego").waitFor(); await p.click("[data-inicio]");
       // El de los enlaces, igual que el primero: con sus candados abiertos, a por él; y al vencerlo, el grupo siguiente con el suyo.
       await p.click('a[href="#jefe-xs"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor(); await p.click("#seis"); await p.click('a[href="#jefe-xs"]'); await p.click('[data-empezar="jefe-xs"]');
-      assert.match(await p.locator(".combate").textContent(), /quedan 18 vidas/); await cabe(); await p.click("[data-salir]");
+      assert.match(await p.locator(".combate").textContent(), /quedan 14 vidas/); await cabe(); await p.click("[data-salir]");
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XN"); await cabe();
       await p.click("#seis"); await p.click('a[href="#jefe-xn"]'); await p.click('[data-empezar="jefe-xn"]'); await vuelta(null, () => "octava_directa");
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?.*cabeza fresca/); await p.click("[data-inicio]");
