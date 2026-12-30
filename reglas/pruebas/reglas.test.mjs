@@ -11,6 +11,7 @@ import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, 
 import { ARMONIZADAS } from "../armonizadas.js";
 import { accidentales, dibujarMelodia } from "../dibujo-melodia.js";
 import { delFinal, descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, resolucion, TIPOS_M, TIPOS_MF } from "../melodia.js";
+import { monstruo } from "../monstruo.js";
 import { REPERTORIO } from "../repertorio.js";
 import { dibujarEnlace } from "../dibujo-enlaces.js";
 import { armadura, dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
@@ -467,6 +468,14 @@ test("en el semáforo pesa más lo reciente", () => {
 });
 
 // En el ejemplo, que usa las mismas pantallas con un registro de mentira.
+test("cada uno de los 18 aciertos le quita algún signo al monstruo, hasta dejar el pentagrama vacío; un fallo se los devuelve", () => {
+  const caen = (svg, que) => (svg.match(new RegExp(`class="p ${que}"`, "g")) ?? []).length;
+  for (const f of Object.keys(GRUPOS)) {
+    for (let vida = 17; vida >= 0; vida--) assert.ok(caen(monstruo("herido", f, true, { vida, antes: vida + 1 }), "cae") > 0, `${f}, ${vida}`);
+    assert.ok(caen(monstruo("rie", f, true, { vida: 10, antes: 9 }), "vuelve") > 0, f);
+    assert.equal(caen(monstruo("", f, true), "(?:fuera|cae)"), 0); assert.equal((monstruo("vencido", f, true).match(/class="p"/g) ?? []).length, 0, f);
+  }
+});
 test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar y vencer al monstruo", async () => {
   const pedir = createRequire(import.meta.url);
   let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
