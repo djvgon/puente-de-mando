@@ -13,7 +13,7 @@ export const INDICE = [
     { id: "ii7-iv7", n: 11, titulo: "II7 y IV7", en: ["El II7"] },
     { id: "otros-usos", n: 12, titulo: "Otros usos del IV, IV6 y VI" },
   ] },
-  { curso: "A4", nota: "La modulación a los demás tonos cercanos se reparte por la armadura a la que se llega. Tema 21, un sostenido más o la misma armadura: del mayor al VI y al III, y del menor al V y al VII. Tema 22, un bemol más: del mayor al IV y al II, y del menor al IV y al VI. La modulación a tonos con dos alteraciones de diferencia todavía no tiene lugar en el orden.", temas: [
+  { curso: "A4", nota: "La modulación a los demás tonos cercanos se reparte por la armadura a la que se llega. Tema 21, un sostenido más o la misma armadura: del mayor al VI y al III, y del menor al V y al VII. Tema 22, un bemol más: del mayor al IV y al II, y del menor al IV y al VI. Las que se hacen por cromatismo van juntas en el 23. La modulación a tonos con dos alteraciones de diferencia todavía no tiene lugar en el orden.", temas: [
     { id: "repaso", n: 13, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante", en: ["Repaso: V7 y VII7"] },
     { id: "quintas", n: 14, titulo: "Serie de quintas" },
     { id: "ds-v", n: 15, titulo: "Dominante secundaria del V: V7 y VII7", en: ["Dominante secundaria del V"] },
@@ -25,8 +25,9 @@ export const INDICE = [
     // El reparto es por la armadura de llegada (Diego, 30-XII-2026): en el 21 aparecen sostenidos nuevos o ninguno; en el 22, un bemol.
     { id: "mod-cercanos-1", n: 21, titulo: "Modulación a los demás tonos cercanos (I)" },
     { id: "mod-cercanos-2", n: 22, titulo: "Modulación a los demás tonos cercanos (II)" },
-    { id: "napolitana", n: 23, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
-    { id: "marchas", n: "24 y 25", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
+    { id: "mod-cromatica", n: 23, titulo: "Modulación cromática a tonos cercanos" },          // tema propio, detrás del 22 (Diego, 30-XII-2026)
+    { id: "napolitana", n: 24, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
+    { id: "marchas", n: "25 y 26", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
   ] },
   // «Co1» es 1.º de Fundamentos de composición; el número que sigue es la unidad del cuadernillo 0. La lección `Co-1` de Armonizar es aquí Co1-2.
   { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros y el 4, con título provisional.", temas: [
