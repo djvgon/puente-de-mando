@@ -621,6 +621,29 @@ test("avisa de si se trabaja, se para o se sale, sin estorbar a lo demás", asyn
   assert.deepEqual(p.fallos, []);
 });
 
+test("quien sale con un aviso todavía en camino no se queda como presente", async () => {
+  await sinRestos();
+  const c = await aparato({ preparar: () => {
+    let tapada = false;
+    Object.defineProperty(document, "hidden", { get: () => tapada });
+    globalThis.tapar = (x) => { tapada = x; document.dispatchEvent(new Event("visibilitychange")); };
+  } });
+  const p = await abrir(c);
+  let primero = true, soltar;                                          // el primer aviso, «aquí», se retiene por el camino
+  await p.route("**/estoy", async (r) => { if (primero) { primero = false; await new Promise((f) => (soltar = f)); } await r.continue(); });
+  const avisos = () => s.peticiones.filter((x) => x.ruta.endsWith("/estoy")).map((x) => x.cuerpo);
+  const cuando = async (vale) => { for (let i = 0; i < 100; i++) { if (vale()) return; await new Promise((f) => setTimeout(f, 50)); } assert.fail(JSON.stringify(avisos())); };
+  await entrar(p, "cloe"); await cuando(() => soltar);
+  await p.evaluate(() => tapar(true));
+  await cuando(() => avisos().length === 1);                           // la salida no ha esperado
+  assert.notEqual(avisos()[0].p_fuera, null);
+  soltar();
+  await cuando(() => avisos().length >= 3);
+  assert.equal(avisos()[1].p_fuera, null);                             // el retenido llega tarde…
+  assert.notEqual(avisos().at(-1).p_fuera, null);                      // …y no se queda como la última palabra
+  assert.deepEqual(p.fallos, []);
+});
+
 test("si la base de datos todavía no admite estos avisos, deja de darlos y se practica igual", async () => {
   await sinRestos();
   s.averia = ({ ruta }) => (ruta.endsWith("/estoy") ? { estado: 404, texto: '{"code":"PGRST202","message":"no existe"}' } : null);

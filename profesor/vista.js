@@ -5,6 +5,7 @@ import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
 import { crearAnotador } from "./anotar.js";
+import { pantallaTemas } from "./indice.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
 const APLICACIONES = { armonizar: { nombre: "Armonizar", fragmento: (id) => `https://djvgon.github.io/armonizar/index.html#ej=${encodeURIComponent(id)}` } };
@@ -12,10 +13,10 @@ const MODOS = ["Análisis", "Audición", "Armonización de bajo", "Armonización
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
 const porTema = (a, b) => a.localeCompare(b, "es", { numeric: true });
 
-export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
+export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen }) {
   const cuerpo = h("main");
   const enlace = (a, texto) => h("a", { href: `#${a}` }, texto);
-  const menu = h("nav", {}, enlace("clase", "La clase"), enlace("anotar", "Anotar"), enlace("conjunto", "En conjunto"), enlace("semaforo", "Semáforo"), enlace("lista", "Lista del curso"));
+  const menu = h("nav", {}, enlace("clase", "Grupos"), enlace("anotar", "Anotar"), enlace("conjunto", "Seguimiento"), enlace("semaforo", "Dominio"), enlace("lista", "Alumnado"), enlace("temas", "Contenido musical"));
   pagina.replaceChildren(h("header", {}, h("strong", {}, "Vista de profesor"), menu,
     h("span.quien", {}, nombre, " ", salir && h("button", { type: "button", onclick: salir }, "Salir"))), cuerpo);
 
@@ -80,7 +81,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     const tabla = (alumnos) => h("div.ancha", {}, h("table.clase", {}, h("thead", {}, h("tr", {}, ["Alumno", "Última vez", "Últimos 7 días", "Fichas en 7 días", "Fichas en total"].map((t, i) => h(i > 1 ? "th.n" : "th", { scope: "col" }, t)))),
       h("tbody", {}, alumnos.map((a) => { const r = de.get(a.codigo); return h("tr", {}, h("td", {}, enlace(`alumno-${a.codigo}`, a.nombre)), h("td", {}, hace(r?.ultima, fuente.ahora())),
         h("td.n", {}, r?.segundos_semana ? tiempo(r.segundos_semana) : "—"), h("td.n", {}, r?.fichas_semana || "—"), h("td.n", {}, r?.fichas ?? "—")); }))));
-    return [h("h1", {}, "La clase"), directo,
+    return [h("h1", {}, "Grupos"), directo,
       h("section", {}, h("h2", {}, "Para revisar"), avisos.length ? h("ul.avisos", {}, avisos) : h("p.vacio", {}, "Nada que revisar.")),
       clase.grupos.filter((g) => g.alumnos.length).map((g) => h("section", {}, h("h2", {}, g.rotulo), tabla(g.alumnos))),
       antiguos.length && h("details.antiguos", {}, h("summary", {}, `Ya no están en la lista (${antiguos.length})`), tabla(antiguos)),
@@ -146,7 +147,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
     }
     pintarFilas();
 
-    return [h("p.volver", {}, enlace("clase", "‹ La clase")), h("h1", {}, a.nombre),
+    return [h("p.volver", {}, enlace("clase", "‹ Grupos")), h("h1", {}, a.nombre),
       h("p.datos", {}, [a.grupos.map((g) => g.rotulo).join(" y ") || "Ya no está en la lista de este curso", `última vez: ${hace(practica.length ? pasadas[0]?.empezada_en : null, fuente.ahora())}`,
         `${cuantos(terminadas.length, "ficha terminada", "fichas terminadas")} y ${aMedias.length} sin terminar`].join(" · ")),
       temas.length > 0 && h("section", {}, h("h2", {}, "Cómo va en cada tema"), h("p.explica", {}, "La nota del primer intento de cada ficha terminada, de la más antigua a la más reciente. Las fichas que mezclan temas salen en todos los suyos."),
@@ -250,7 +251,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       ].filter(Boolean));
     }
     await pintar();
-    return [h("h1", {}, "En conjunto"), h("div.mandos", {}, elegir("Grupo ", [["todos", "Todos"], ...grupos.map((g) => [String(g.id), g.rotulo])], grupoVisto, (v) => { grupoVisto = v; }),
+    return [h("h1", {}, "Seguimiento"), h("div.mandos", {}, elegir("Grupo ", [["todos", "Todos"], ...grupos.map((g) => [String(g.id), g.rotulo])], grupoVisto, (v) => { grupoVisto = v; }),
       elegir("Tiempo ", [["7", "Últimos 7 días"], ["30", "Últimos 30 días"], ["curso", "Todo el curso"]], periodo, (v) => { periodo = v; })), caja];
   }
 
@@ -268,7 +269,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
       caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos, !vistos.length || vistos.some((g) => !SIN_REGLAS.test(g.asignatura))));
     };
     pintar();
-    return [h("h1", {}, "Semáforo"),
+    return [h("h1", {}, "Dominio"),
       h("div.mandos", {}, h("label", {}, "Curso ", h("select", { onchange: (e) => { cursoVisto = e.target.value; pintar(); } }, opciones.map(([v, x]) => h("option", { value: v, selected: v === cursoVisto }, x))))),
       leyenda(), caja,
       h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. El borde morado es lo que hoy le toca repasar, de las reglas de escritura ya superadas: lo mismo que ve cada alumno al entrar.")];
@@ -276,9 +277,9 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false }) {
 
   // ---------- Ir de una a otra ----------
   const anotador = crearAnotador({ rpc, fuente, cargarClase });
-  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }) };
+  const PANTALLAS = { clase: pantallaClase, anotar: anotador.pantalla, alumno: pantallaAlumno, ficha: pantallaFicha, conjunto: pantallaConjunto, semaforo: pantallaSemaforo, lista: () => pantallaLista({ rpc, cargarClase, fuente, enlace, ejemplo, repintar: ir }), temas: () => pantallaTemas(APLICACIONES.armonizar.fragmento, almacen) };
   async function ir() {
-    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|anotar|alumno|ficha|conjunto|semaforo|lista)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
+    const mio = ++vez, [, cual = "clase", dato] = /^#(clase|anotar|alumno|ficha|conjunto|semaforo|lista|temas)(?:-([0-9a-f-]{36}))?$/.exec(location.hash) ?? [];
     repaso = null;
     cuerpo.setAttribute("aria-busy", "true");
     for (const a of menu.children) a.toggleAttribute("data-aqui", a.hash === `#${cual}`);
