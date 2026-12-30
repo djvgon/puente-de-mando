@@ -561,6 +561,41 @@ test("lo que se anota justo cuando termina un envío no se queda esperando", asy
   assert.ok(peor < 2000, String(peor));
 });
 
+test("el aspecto recogido: las iniciales, el menú, y el recuadro entero cuando algo va mal", async () => {
+  const c = await aparato(), p = await dentroDe(c, "ana");
+  await p.evaluate(() => { const d = document.createElement("div"); d.id = "otra"; document.body.prepend(d); puente.ponerBarra(d, { aspecto: "armonizar" }); });
+  const otra = p.locator("#otra"), boton = otra.getByRole("button", { name: /^Tu cuenta: / }), sale = otra.getByRole("button", { name: "Salir" });
+  assert.match(await boton.textContent(), /^\p{Lu}{1,2}$/u);
+  assert.equal(await sale.isVisible(), false);
+  await boton.click(); await sale.waitFor(); await otra.getByText("App en orden").waitFor();
+  await otra.getByText((await estado(p)).nombre, { exact: true }).waitFor();
+  await p.keyboard.press("Escape"); assert.equal(await sale.isVisible(), false);
+  await boton.click(); await p.locator("h1").first().click(); assert.equal(await sale.isVisible(), false, "se cierra al pulsar fuera");
+  assert.equal(await otra.getAttribute("data-forma"), "cuenta");
+  await c.setOffline(true); await comprobar(p, BUENAS[0]);
+  await otra.getByText(/Sin conexión/).waitFor(); assert.equal(await otra.getAttribute("data-forma"), "caja");
+  await c.setOffline(false); await boton.waitFor({ timeout: 25000 });
+  await alDia(p); await boton.click(); await sale.click();
+  await p.waitForFunction(() => !puente.estado.dentro);
+  assert.equal(await boton.count(), 0);
+  assert.deepEqual(p.fallos, []);
+});
+
+test("la novedad de la entrada enciende el paso en que se está y deja de salir pasado su día", async () => {
+  for (const [dia, sale] of [["2027-01-17T23:00:00", true], ["2027-01-18T00:30:00", false]]) {
+    const c = await aparato({ metodo: "codigo" });
+    await c.clock.setFixedTime(new Date(dia));
+    const p = await abrir(c);
+    await p.evaluate(() => { document.body.innerHTML = '<div id="nueva"></div>';
+      puente.ponerPuerta(document.querySelector("#nueva"), { aspecto: "armonizar", novedad: { hasta: "2027-01-17", texto: "esto cambia.", guia: "sigue los pasos:", pasos: ["Uno", "Dos", "Tres"] } }); });
+    await p.getByText("Para acceder a la app").waitFor();
+    assert.equal(await p.getByText("esto cambia.").count(), +sale); assert.equal(await p.getByText("Para acceder a la app, sigue los pasos:").count(), +sale);
+    assert.equal(await p.getByText("Para acceder a la app, entra con tu cuenta.").count(), +!sale);
+    if (sale) assert.equal(await p.locator("[aria-current=step]").textContent(), "1Uno");
+    await c.close();
+  }
+});
+
 test("quien solo es profesor entra, y su práctica no se guarda", async () => {
   const p = await abrir(await aparato());
   await entrar(p, "profesor2");

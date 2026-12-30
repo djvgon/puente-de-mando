@@ -53,6 +53,9 @@ select, input, textarea { padding: .4rem .5rem; border: 1px solid var(--raya); b
 /* La lista */
 .intentos, .faltan ul { list-style: none; padding: 0; } .intentos li, .faltan li { padding: .5rem 0; border-top: 1px solid var(--raya); } .faltan li { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; } .faltan li > span { flex: 0 1 17rem; } .alta, .pregunta { display: inline-flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .revision > * { margin-top: .8rem; }
 @media (max-width: 40rem) { main { padding-inline: .8rem; } section { padding: .9rem; } .barras .fila { grid-template-columns: 1fr auto; } .barras .carril { grid-row: 2; grid-column: 1 / -1; } .columna:nth-child(even) .rotulo { visibility: hidden; } header { padding-inline: .8rem; } nav { order: 1; flex-basis: 100%; } nav a { padding-top: .3rem; } .quien { margin-left: auto; } }
+.dominio .mandos { justify-content: flex-end; } .dominio .leyenda { column-gap: .9rem; }
+/* En el móvil, de pie o tumbado, primero el cuadro: los mandos y la leyenda van debajo, para no estorbar (Diego). */
+@media (max-width: 40rem), (max-height: 30rem) { .dominio { display: flex; flex-direction: column; } .dominio .primero { order: -1; margin-bottom: 1rem; } }
 /* Anotar en clase: con el móvil en la mano, los botones grandes y la nota siempre a la vista */
 @media (hover: none) { :where(.anotar) button:hover { border-color: var(--raya); background: var(--papel); } }     /* el último que se toca no se queda como señalado */
 .anotar { max-width: 45rem; margin: 0 auto; padding-bottom: 9rem; } .anotar h1 { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .8rem; } .anotar h1 span { flex: 1; outline: 0; } .anotar h1 small { color: #fff; font-size: .85rem; font-weight: 400; text-align: right; } .anotar h1 .atras { border: 0; padding: .3rem .4rem .3rem 0; background: none; color: #fff; font-size: 1rem; }
