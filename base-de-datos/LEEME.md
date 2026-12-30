@@ -10,6 +10,7 @@
 | `006-contrapunto.sql` | Tres datos más en la foto de Contrapunto: qué nota se daba, el nivel y en qué voz |
 | `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
 | `012-anotaciones.sql` | Los ejercicios escritos que el profesor corrige en clase, y su paso a la hoja |
+| `013-melodia.sql` | Las tres respuestas del final de la melodía, en los cuestionarios de reglas |
 | `014-banco.sql` | Los fragmentos del banco de Armonizar que el profesor envía desde el Configurador para que se publiquen |
 | `016-material.sql` | Las partituras sin publicar y las correcciones del índice de temas, solo para el profesor |
 | `correo/codigo.html` | El correo que recibe quien pide un código |

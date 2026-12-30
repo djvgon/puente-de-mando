@@ -51,7 +51,9 @@ sql < 010-presencia.sql >/dev/null   # programar la limpieza contesta con un nú
 sql < 010-presencia.sql >/dev/null
 sql < 012-anotaciones.sql   # 011 está en otra rama, y ninguno de los dos necesita al otro
 sql < 012-anotaciones.sql 2>/dev/null
-sql < 014-banco.sql         # 013 está en otra rama
+sql < 013-melodia.sql
+sql < 013-melodia.sql
+sql < 014-banco.sql
 sql < 014-banco.sql 2>/dev/null
 sql < 016-material.sql         # 015 está en otra rama
 sql < 016-material.sql 2>/dev/null

@@ -12,6 +12,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `enlaces-xs.js` | Las XS: nota común, movimientos pequeños y notas tendenciales |
 | `melodia.js` · `dibujo-melodia.js` | Las M: final, punto culminante, alteraciones en menor, saltos y extremos · cómo se dibujan |
 | `repertorio.js` | Las cien melodías de los cuestionarios, veinte por regla. No salen otras: para cambiar una, se cambia aquí |
+| `armonizadas.js` | Las otras tres voces de cada una de las cien, con su cifrado |
 | `catalogo.js` | Qué se puede practicar: las reglas, sus prácticas y a qué regla cuenta cada error |
 | `practica.js` | Qué acorde sale después |
 | `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |
@@ -22,6 +23,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
 | `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |
 | `../base-de-datos/009-ultimas-respuestas.sql` | El candado se abre con las últimas respuestas. **Se pega antes de publicar la página que lo usa** |
+| `../base-de-datos/013-melodia.sql` | Las tres respuestas del final de la melodía. **Se pega antes de publicar la página que abre ese grupo** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
   `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
@@ -31,8 +33,9 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
   bajo, la sensible interior que baja a la quinta de la tónica, la séptima que sube en el V4/3–I6. El bajo solo es un error si bastaba con cambiarlo de octava.
 - **Resolución indirecta**: si la sensible no sube pero otra voz da la tónica a esa misma altura, está bien; en otra octava, es un error.
-- **Melodía, en preparación**: se anuncia pero no se entra, hasta que se revise `repertorio.js`. Se abre quitando «M» de `enPreparacion` en `principal.js`.
-- **Melodías (M)**: en modo mayor sin acordes; en menor, tres compases cifrados I–V–I, porque la sensible solo se altera si es de la dominante. Fuera quedan la dirección
+- **El final de la melodía**: no se busca un error, sino cómo de conclusivo es, con tres respuestas (tónica, tercera, otra nota) en su candado, en los repasos y en el monstruo. Se guardan con la versión 2 de la foto (`013-melodia.sql`).
+- **Anunciar un grupo sin abrirlo**: su letra en `enPreparacion`, en `principal.js`.
+- **Melodías (M)**: cada una es una voz de un ejercicio de armonía (92 sopranos y 8 bajos), en negro, con las otras tres en gris y cifrada (`armonizadas.js`). En menor, el penúltimo compás es de dominante, porque la sensible solo se altera si es de la dominante. Fuera quedan la dirección
   (MG1b) y la variedad (MG1c), que no tienen una respuesta segura. Lo discutible no sale: la nota más aguda dos veces, volver de un salto con otro salto, una cuarta aumentada seguida de un grado conjunto, salvo la de Martínez-Oña (fa–sol–la–si–la, sin do), que es error. Un salto de séptima compensado es correcto.
 - **Señalar las voces**: en los enlaces, tras acertar el error hay que pulsar las dos voces, y cuenta como acierto si están bien
   las dos cosas. En «distancia», a prueba solo en el ejemplo (`senalar` en `cuestionarios.js`).
