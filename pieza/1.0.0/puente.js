@@ -302,12 +302,12 @@ export async function crearPuente({ aplicacion, version, formatos = {}, configur
     alCambiar(f) { oyentes.add(f); return () => oyentes.delete(f); },
     entrar, salir, comprobarEntrada, abrirFicha, retomarFicha, liston, leer, pedir, apuntarError,
     get formulario() { return { texto: null, otras: [], ...(entrada?.formulario ?? { boton: "Entrar", campos: [] }) }; },
-    ponerBarra: (elemento) => ponerBarra(puente, elemento),
+    ponerBarra: (elemento, opciones) => ponerBarra(puente, elemento, opciones),
     // Para las fichas repartidas. Espera hasta que se pueda practicar: "dentro" o "sin_guardar".
-    async ponerPuerta(elemento) {
+    async ponerPuerta(elemento, opciones) {
       enPuerta = !quien();
       avisar();
-      const como = await ponerPuerta(puente, elemento);
+      const como = await ponerPuerta(puente, elemento, opciones);
       enPuerta = false;
       avisar();
       return como;
