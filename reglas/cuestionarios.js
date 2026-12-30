@@ -14,7 +14,7 @@ import { PLATILLO } from "./platillo.js";
 import { COMO_MUCHO, crearPractica, mejorTramo, paraSuperar } from "./practica.js";
 import { vigilarRaton } from "./raton.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
-import { callar, tocar } from "./sonido.js";
+import { callar, preparar, tocar } from "./sonido.js";
 
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
 export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
@@ -28,11 +28,11 @@ const EXPLICAR = { XS: explicarEnlaceXS, XN: explicarEnlace, M: explicarMelodia,
 // Lo que sale en cada familia: su nombre en plural, y cómo se dice que está bien.
 const COSAS = { Y: "acordes", XS: "enlaces", XN: "enlaces", M: "melodías" }, BIEN_ESCRITO = { Y: "Este acorde está bien escrito.", XS: "Este enlace está bien escrito.", XN: "Este enlace está bien escrito.", M: "Esta voz está bien escrita." };
 const decir = (a) => (EXPLICAR[a.familia] ?? explicar)(a);
-// Lo que suena al pulsar «Escuchar»: [notas, segundos de espera, lo que dura]. Las melodías, con sus otras tres voces, como se ven (Diego).
+// Lo que suena al pulsar «Escuchar»: [notas, segundos de espera, lo que dura, fuerza]. Las melodías, con sus otras tres voces, como se ven (Diego), algo más suaves: la que se juzga es ella.
 export function golpesDe(a) {
-  if (!esMelodia(a)) return (esEnlace(a) ? a.acordes.map((x) => x.map((n) => n.midi)) : [a.midi]).map((midi, i) => [midi, i * 1.3]);
-  const seguidas = (figuras, notas) => { let cuando = 0; return [...figuras].map(Number).map((d, i) => { const golpe = [notas(i), cuando, 0.5 + d * 0.45]; cuando += d * 0.5; return golpe; }); }, conjunto = ARMONIZADAS[a.id];
-  return [...seguidas(a.compases.join(""), (i) => [a.notas[i].midi]), ...(conjunto ? seguidas(conjunto.figuras.replaceAll("-", ""), (i) => conjunto.acordes[i].filter((_, v) => v !== conjunto.voz)) : [])];
+  if (!esMelodia(a)) return (esEnlace(a) ? a.acordes.map((x) => x.map((n) => n.midi)) : [a.midi]).map((midi, i, l) => [midi, i * 1.3, i < l.length - 1 ? 1.8 : 2.6]);
+  const seguidas = (figuras, notas, fuerza) => { let cuando = 0; return [...figuras].map(Number).map((d, i) => { const golpe = [notas(i), cuando, 0.5 + d * 0.45, fuerza]; cuando += d * 0.5; return golpe; }); }, conjunto = ARMONIZADAS[a.id];
+  return [...seguidas(a.compases.join(""), (i) => [a.notas[i].midi], 1), ...(conjunto ? seguidas(conjunto.figuras.replaceAll("-", ""), (i) => conjunto.acordes[i].filter((_, v) => v !== conjunto.voz), 0.6) : [])];
 }
 // La melodía, en negro, dentro de las cuatro voces del ejercicio; las otras tres, en gris (Diego, 26-XII-2026).
 const enVoces = (a, mas) => dibujarMelodia(a, { conjunto: ARMONIZADAS[a.id] ?? null, ...mas });
@@ -236,6 +236,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       fragmentos: Array.from({ length: id === "repaso" ? p.total : COMO_MUCHO }, (_, i) => String(i + 1)) });
     practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, hastaLograrlo: id !== "repaso", minimo: esJefe(id) ? 0 : p.total, repasos, memoria, ahora }) };
     ripio = crearRipios();
+    preparar();
     encabezar("inicio", p.titulo);
     tapar();
     preguntar();
