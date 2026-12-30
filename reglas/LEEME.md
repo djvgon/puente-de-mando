@@ -45,5 +45,5 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia
   atrás, un 10 % menos. Con menos de cinco respuestas no hay color. La cuenta está en `repaso.js` y en `dominio_por_concepto`.
 
-Pruebas: `node --test reglas/pruebas/reglas.test.mjs` y, contra una copia del registro,
+Pruebas: `node --test reglas/pruebas/reglas.test.mjs reglas/pruebas/sonido.test.mjs` y, contra una copia del registro,
 `base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs`.

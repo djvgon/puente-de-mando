@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
+import { golpesDe } from "../cuestionarios.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { ARMONIZADAS } from "../armonizadas.js";
 import { accidentales, dibujarMelodia } from "../dibujo-melodia.js";
@@ -408,6 +409,18 @@ test("el repertorio: cien melodías distintas, veinte por regla, cada una con el
   const suyas = new Set(REPERTORIO.map(([, id]) => id)), p = crearPractica({ conceptos: GRUPOS.M.candados, total: 20, azar: azarFijo(4) });
   while (!p.terminada) p.responder(p.siguiente().tipo);
   assert.ok(p.respuestas.every((r) => suyas.has(r.id)), "los cuestionarios no usan otras");
+});
+test("al escuchar una melodía suenan las cuatro voces, las mismas que se ven, y todas acaban a la vez", () => {
+  for (const [, id] of REPERTORIO) {
+    const e = reconstruirMelodia(id), { voz, acordes, figuras } = ARMONIZADAS[id], n = e.notas.length;
+    for (const a of [e, delFinal(e)]) {
+      const golpes = golpesDe(a), melodia = golpes.slice(0, n), otras = golpes.slice(n), final = (l) => l.at(-1)[1] + (l.at(-1)[2] - 0.5) / 0.9;
+      assert.deepEqual(melodia.map(([m]) => m), e.notas.map((x) => [x.midi]), id);
+      assert.deepEqual(otras.map(([m]) => m), acordes.map((x) => x.filter((_, v) => v !== voz)), id); assert.ok(otras.every(([m]) => m.length === 3), id);
+      assert.equal(otras.length, figuras.replaceAll("-", "").length, id); assert.ok(Math.abs(final(melodia) - final(otras)) < 1e-9, id);
+      for (const [, cuando] of otras) assert.ok(melodia.some(([, c]) => c === cuando), `${id}: cada acorde entra con una nota de la melodía`);
+    }
+  }
 });
 test("en las prácticas de las XS no se repite ningún enlace, y en la mezclada salen las tres reglas", () => {
   for (const conceptos of [...Object.keys(REGLAS_XS).map((c) => [c]), Object.keys(REGLAS_XS)]) for (let i = 1; i <= 10; i++) {

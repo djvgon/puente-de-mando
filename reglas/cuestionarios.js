@@ -14,7 +14,7 @@ import { PLATILLO } from "./platillo.js";
 import { COMO_MUCHO, crearPractica, mejorTramo, paraSuperar } from "./practica.js";
 import { vigilarRaton } from "./raton.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
-import { tocar } from "./sonido.js";
+import { callar, tocar } from "./sonido.js";
 
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
 export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
@@ -28,6 +28,12 @@ const EXPLICAR = { XS: explicarEnlaceXS, XN: explicarEnlace, M: explicarMelodia,
 // Lo que sale en cada familia: su nombre en plural, y cómo se dice que está bien.
 const COSAS = { Y: "acordes", XS: "enlaces", XN: "enlaces", M: "melodías" }, BIEN_ESCRITO = { Y: "Este acorde está bien escrito.", XS: "Este enlace está bien escrito.", XN: "Este enlace está bien escrito.", M: "Esta voz está bien escrita." };
 const decir = (a) => (EXPLICAR[a.familia] ?? explicar)(a);
+// Lo que suena al pulsar «Escuchar»: [notas, segundos de espera, lo que dura]. Las melodías, con sus otras tres voces, como se ven (Diego).
+export function golpesDe(a) {
+  if (!esMelodia(a)) return (esEnlace(a) ? a.acordes.map((x) => x.map((n) => n.midi)) : [a.midi]).map((midi, i) => [midi, i * 1.3]);
+  const seguidas = (figuras, notas) => { let cuando = 0; return [...figuras].map(Number).map((d, i) => { const golpe = [notas(i), cuando, 0.5 + d * 0.45]; cuando += d * 0.5; return golpe; }); }, conjunto = ARMONIZADAS[a.id];
+  return [...seguidas(a.compases.join(""), (i) => [a.notas[i].midi]), ...(conjunto ? seguidas(conjunto.figuras.replaceAll("-", ""), (i) => conjunto.acordes[i].filter((_, v) => v !== conjunto.voz)) : [])];
+}
 // La melodía, en negro, dentro de las cuatro voces del ejercicio; las otras tres, en gris (Diego, 26-XII-2026).
 const enVoces = (a, mas) => dibujarMelodia(a, { conjunto: ARMONIZADAS[a.id] ?? null, ...mas });
 const enlazados = (a, mas) => ({ XS: dibujarEnlaceXS, XN: dibujarEnlace, M: enVoces, MF: enVoces })[a.familia](a, mas);
@@ -250,6 +256,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   // En la práctica de las notas tendenciales, lo primero es encontrarlas (Diego); solo después se dice qué pasa con ellas.
   const buscaTendenciales = () => practica.conceptos.length === 1 && practica.conceptos[0] === "tendenciales" && acorde.tendenciales?.length > 0;
   function preguntar() {
+    callar();
     acorde = practica.motor.siguiente();
     if (buscaTendenciales()) pedirTendenciales(); else ofrecer();
     scrollTo(0, 0);
@@ -343,15 +350,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     if (puente) alCambiar(puente.estado);
   }
 
-  function sonar() {
-    if (esMelodia(acorde)) {
-      let cuando = 0;
-      acorde.compases.join("").split("").forEach((d, i) => { tocar([acorde.notas[i].midi], cuando, 0.5 + d * 0.45).catch(() => {}); cuando += d * 0.5; });
-      return;
-    }
-    const acordes = esEnlace(acorde) ? acorde.acordes.map((a) => a.map((n) => n.midi)) : [acorde.midi];
-    acordes.forEach((midi, i) => tocar(midi, i * 1.3).catch(() => {}));
-  }
+  const sonar = () => tocar(golpesDe(acorde)).catch(() => {});
 
   // Para el profesor, en #muestra: casos sacados al azar, con su respuesta, para revisarlos de un vistazo.
   function muestra() {
@@ -401,7 +400,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
 
   function abrir() {
     const pedido = location.hash.slice(1), donde = fuera && ["", "inicio"].includes(pedido) ? "sintaxis" : pedido;
-    practica = null;
+    practica = null; callar();
     encabezar(["lenguaje", "sintaxis"].includes(donde) ? donde : "inicio");
     tapar();
     if (donde === "muestra") muestra();
