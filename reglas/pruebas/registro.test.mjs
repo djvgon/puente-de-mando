@@ -368,6 +368,21 @@ test("el profesor ve el semáforo de los suyos; un alumno, solo lo propio", asyn
   assert.equal(await fila("David").locator("td.repasos").textContent(), "2");
   assert.match(await fila("David").locator("td.luz.toca").last().getAttribute("title"), /^Voces cruzadas.*Hoy le toca/);
   assert.equal(await fila("Héctor").locator("td.repasos").textContent(), "");
+  // Al revés: las mismas columnas y las mismas notas, del último tema al acorde. Se recuerda al recargar.
+  const cuadro = () => p.evaluate(() => { const [grupos, , entera, ...filas] = document.querySelectorAll(".cuadro-de-luces tr"), textos = (f, n) => [...f.children].slice(n).map((c) => `${c.title} ${c.textContent}`);
+    return { grupos: textos(grupos, 3), conceptos: textos(document.querySelector(".cuadro-de-luces thead tr:nth-child(2)"), 0), fijas: [entera, ...filas].map((f) => textos(f, 0).slice(0, 3)), notas: [entera, ...filas].map((f) => textos(f, 3)) }; });
+  const invertido = (c) => ({ ...c, grupos: c.grupos.toReversed(), conceptos: c.conceptos.toReversed(), notas: c.notas.map((f) => f.toReversed()) });
+  const derecho = await cuadro(), alReves = invertido(derecho);
+  assert.match(alReves.conceptos[0], /^Tema 20/);
+  const invertir = p.getByRole("button", { name: "Invertir" });
+  await invertir.click(); assert.deepEqual(await cuadro(), alReves);
+  await p.reload(); await p.locator(".cuadro-de-luces").waitFor(); assert.deepEqual(await cuadro(), alReves);
+  await invertir.click(); assert.deepEqual(await cuadro(), derecho);
+  // En el móvil, el cuadro va antes que los mandos y la leyenda; en el ordenador, después.
+  const alto = async (que) => (await p.locator(que).boundingBox()).y, grande = p.viewportSize();
+  assert.ok(await alto(".mandos") < await alto(".cuadro-de-luces"));
+  await p.setViewportSize({ width: 390, height: 800 }); assert.ok(await alto(".cuadro-de-luces") < await alto(".mandos") && await alto(".mandos") < await alto(".leyenda"));
+  await p.setViewportSize(grande);
   const todos = await p.locator(".cuadro-de-luces tbody tr").count();
   await p.selectOption(".mandos select", "A4");
   assert.equal(await fila("Bruno").count(), 0);
