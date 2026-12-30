@@ -35,6 +35,9 @@ async function abrir(c, ruta) {
   const p = await c.newPage();
   p.fallos = [];
   p.on("pageerror", (e) => p.fallos.push(e.message));
+  p.quejas = [];                                        // lo que diga la consola, para entender un fallo
+  p.on("console", (m) => p.quejas.push(m.text()));
+  p.on("requestfailed", (r) => p.quejas.push(`${r.url()}: ${r.failure()?.errorText}`));
   await p.goto(`${s.origen}/armonizar/${ruta}`);
   await p.waitForFunction(() => document.body && !document.querySelector("#puente-aviso p")?.textContent.startsWith("Un momento"));
   return p;
@@ -105,7 +108,8 @@ const cuadra = async (g) => assert.deepEqual(await mirar("profesora", `notas_que
 
 test("una ficha entera: puerta, intentos, listón, y los valores de la fila", async () => {
   const p = await abrir(await aparato(), "analisis.html" + ficha(TEMA5));
-  await p.getByText(/^Para (hacer esta ficha, entra con tu cuenta|acceder a la app)/).waitFor();
+  await p.getByText(/^Para (hacer esta ficha, entra con tu cuenta|acceder a la app)/).waitFor()
+    .catch(async (e) => { throw new Error(`No ha salido la puerta. La página dice: ${await p.locator("body").innerText()}\n${p.quejas.join("\n")}`, { cause: e }); });
   assert.equal(await p.locator(".envoltorio").isVisible(), false);
   await captura(p, "puerta");
   await entrar(p, "ana"); await lista(p); await cargarBanco(p);
