@@ -4,6 +4,7 @@ import { crearPuente } from "../pieza/1.0.0/puente.js";
 import { MOTIVOS } from "../pieza/1.0.0/barra.js";
 import { h } from "./piezas.js";
 import { montar } from "./vista.js";
+import { crearAlmacen } from "./almacen.js";
 
 const pagina = document.getElementById("pagina");
 const puente = await crearPuente({ aplicacion: "profesor", version: "1",
@@ -29,7 +30,7 @@ function pintar(e) {
   puesto = que;
   desmontar?.();
   desmontar = null;
-  if (e.profesor) { desmontar = montar(pagina, fuente, { nombre: e.nombre, salir }); return; }
+  if (e.profesor) { desmontar = montar(pagina, fuente, { nombre: e.nombre, salir, almacen: crearAlmacen((f, cuerpo = {}) => fuente.pedir(`rpc/${f}`, cuerpo)) }); return; }
   pagina.replaceChildren(h("main.puerta", {}, h("h1", {}, "Vista de profesor"),
     e.dentro
       ? [h("p", {}, `Has entrado como ${e.nombre}. Esta página es solo para el profesor.`), h("button.principal", { type: "button", onclick: salir }, "Salir y entrar con otra cuenta")]

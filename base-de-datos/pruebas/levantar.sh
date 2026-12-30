@@ -51,10 +51,14 @@ sql < 010-presencia.sql >/dev/null   # programar la limpieza contesta con un nú
 sql < 010-presencia.sql >/dev/null
 sql < 012-anotaciones.sql   # 011 está en otra rama, y ninguno de los dos necesita al otro
 sql < 012-anotaciones.sql 2>/dev/null
-sql < 014-banco.sql         # 013 está en otra rama
+sql < 013-melodia.sql
+sql < 013-melodia.sql
+sql < 014-banco.sql
 sql < 014-banco.sql 2>/dev/null
 sql < 015-lanzar-banco.sql 2>/dev/null
 sql < 015-lanzar-banco.sql 2>/dev/null
+sql < 016-material.sql
+sql < 016-material.sql 2>/dev/null
 sed "s/__CLAVE__/$CLAVE/" pruebas/datos-inventados.sql | sql
 # La cuenta que en el proyecto de pruebas es la de Diego, aquí inventada.
 sql -c "insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, last_sign_in_at, confirmation_token, recovery_token, email_change, email_change_token_new) values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'docente@murciaeduca.es', extensions.crypt('$CLAVE', extensions.gen_salt('bf')), now(), '{}', '{}', now(), now(), now(), '', '', '', '')"

@@ -5,28 +5,42 @@ import { alguno, TONALIDADES } from "./enlaces.js";
 
 export const TIPOS_M = {
   correcto: { respuesta: null },
-  final: { respuesta: "No está mal, pero no resulta tan conclusiva.", titulo: "No resulta tan conclusiva" },
   cima: { respuesta: "No tiene un punto culminante claro.", titulo: "No tiene un punto culminante claro" },
   sin_alterar: { respuesta: "Falta alterar la sensible.", titulo: "Falta alterar la sensible" },
   segunda_aumentada: { respuesta: "Hay una segunda aumentada.", titulo: "Hay una segunda aumentada" },
   sin_compensar: { respuesta: "Un salto no se compensa.", titulo: "Un salto no se compensa" },
   extremos: { respuesta: "Los extremos forman una disonancia melódica que no resuelve.", titulo: "Los extremos forman una disonancia melódica que no resuelve" },
 };
+// El final no es un error que buscar: hay tres grados, y se pregunta igual en su candado, en los repasos y en el monstruo (Diego, 26-XII-2026).
+// La tónica concluye; su tercera, algo menos; en otra nota no concluye, tampoco en la quinta del acorde de tónica.
+export const TIPOS_MF = {
+  fin_tonica: { respuesta: "Es conclusivo.", titulo: "Conclusivo" },
+  fin_tercera: { respuesta: "Es algo menos conclusivo.", titulo: "Algo menos conclusivo" },
+  fin_otra: { respuesta: "No es conclusivo, no da sensación de final en ese tono.", titulo: "No es conclusivo" },
+};
+export const REGLAS_MF = {
+  reposo: { titulo: "El final", codigo: "MG1d", tipos: Object.keys(TIPOS_MF), grupo: "M",
+    regla: "En la soprano, el final más conclusivo es la tónica. En su tercera también concluye, pero algo menos. En cualquier otra nota, incluida la quinta del acorde de tónica, no concluye: no da sensación de final en ese tono.",
+    // Las palabras son de Claude; que hacía falta distinguir las voces lo pidió Diego (26-XII-2026).
+    salvo: "<strong>¿Y las demás voces?</strong> El bajo acaba en la tónica. La contralto y el tenor completan el acorde: pueden acabar en la tónica, en la tercera o en la quinta.",
+    aviso: "Aquí solo cuenta la última nota de la soprano. ¿Qué grado es?" },
+};
+// La melodía del bajo se reconoce por su altura: todo por debajo del re central.
+export const esDelBajo = ({ notas }) => notas.every((n) => n.midi < 62);
+export const queFinal = ({ notas }) => ({ 0: "fin_tonica", 2: "fin_tercera" })[notas.at(-1).g] ?? "fin_otra";
+export const delFinal = (e) => ({ ...e, familia: "MF", tipo: queFinal(e), foco: "reposo", marcadas: [e.notas.length - 1] });
 export const REGLAS_M = {
-  reposo: { titulo: "El final", codigo: "MG1d", tipos: ["final"],
-    regla: "Una melodía resulta conclusiva si acaba en la tónica o en su tercera. Si acaba en la quinta, o en otra nota, no está mal, pero no resulta tan conclusiva.",
-    aviso: "Aquí no hay errores que buscar. Mira la última nota: ¿la melodía resulta conclusiva?" },
   culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"],
-    regla: "El punto culminante es la nota más aguda o la más grave de la frase, la que más se aleja del principio y del final. Le da dirección y la hace más interesante de escuchar. Si vuelves a ella una y otra vez, ya no hay punto culminante y se pierde su efecto.",
+    regla: "El punto culminante es la nota más aguda o la más grave de la voz, la que más se aleja del principio y del final. Le da dirección y la hace más interesante de escuchar. Si vuelves a ella una y otra vez, ya no hay punto culminante y se pierde su efecto.",
     aviso: "Aquí solo puede fallar el punto culminante. Busca la nota que más se aleja del principio y del final, por arriba o por abajo: ¿cuántas veces sale?" },
   menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"],
-    regla: "La sensible se altera cuando forma parte de la dominante. Y si la melodía sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
+    regla: "La sensible se altera cuando forma parte de la dominante. Y si la voz sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
     aviso: "Aquí solo pueden fallar las alteraciones. Mira el compás de la dominante: ¿están bien el sexto y el séptimo grado?" },
   saltos: { titulo: "Los saltos", codigo: "MP2", tipos: ["sin_compensar"],
-    regla: "Un salto mayor que una tercera se compensa: a continuación, la melodía se mueve en sentido contrario, mejor por grado conjunto. Hay saltos más y menos frecuentes: el de séptima lo es menos, pero si se compensa es correcto.",
+    regla: "Un salto mayor que una tercera se compensa: a continuación, la voz se mueve en sentido contrario, mejor por grado conjunto. Hay saltos más y menos frecuentes: el de séptima lo es menos, pero si se compensa es correcto.",
     aviso: "Aquí solo pueden fallar los saltos. Busca los mayores que una tercera: ¿se compensan a continuación, en sentido contrario?" },
   extremas: { titulo: "Los extremos melódicos", codigo: "MP3", tipos: ["extremos"],
-    regla: "Mira cada tramo en el que la melodía sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva: enseguida, o con una nota por medio.",
+    regla: "Mira cada tramo en el que la voz sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva: enseguida, o con una nota por medio.",
     aviso: "Aquí solo pueden fallar los extremos. Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
 };
 // Los valores largos, en el tiempo fuerte: nunca «112» (Diego).
@@ -62,6 +76,8 @@ export function analizarM(tono, compases, notas) {
   // El punto culminante es la nota más aguda o la más grave: la que más se aleja del principio y del final (Diego). Destaca si sale una sola vez.
   const bajo = Math.min(...notas.map((x) => x.midi)), extremas = [cimas, notas.flatMap((x, i) => (x.midi === bajo ? [i] : []))];
   const aleja = (i) => abs(notas[i].paso - notas[0].paso) + abs(notas[i].paso - notas[n - 1].paso);
+  // La más grave, solo si queda lejos de las dos puntas: una sensible justo antes de la tónica final va hacia ella, no es la cumbre de nada (duda de Diego, 26-XII-2026).
+  if (extremas[1].length === 1 && extremas[1][0] > 0 && extremas[1][0] < n - 1 && [0, n - 1].some((k) => abs(notas[k].paso - notas[extremas[1][0]].paso) < 2)) { extremas.pop(); if (cimas.length !== 1) dudoso = true; }
   const cima = extremas.filter((l) => l.length === 1 && l[0] > 0 && l[0] < n - 1).map((l) => l[0]).sort((a, b) => aleja(b) - aleja(a))[0];
   if (cima === undefined) { if (cimas.length > 2) errores.push({ tipo: "cima", notas: cimas }); else dudoso = true; }
   else if (extremas.some((l) => l.length > 1 && aleja(l[0]) >= aleja(cima))) dudoso = true;
@@ -83,6 +99,7 @@ export function analizarM(tono, compases, notas) {
   saltos.forEach((s, i) => {
     if ((s.raro && !(s.p === 1 && errores.some((e) => e.tipo === "segunda_aumentada" && e.notas[0] === i))) || (s.tritono && s.p > 2)) dudoso = true;
     if (s.p < 3) return;
+    if (i === n - 2 && esDelBajo({ notas })) return;                               // en el bajo, el salto de la dominante a la tónica final es lo normal
     grandes.push(i);
     if (i === n - 2) dudoso = true;
     else if (va[i + 1] === va[i]) errores.push({ tipo: "sin_compensar", notas: [i, i + 1, i + 2] });
@@ -135,7 +152,7 @@ const montar = (tono, compases, notas, r, foco = null) => ({ familia: "M", id: `
   acordes: null, cifras: tono.modo === "m" ? compases.map((_, i) => (i === compases.length - 2 ? { grado: "V", cifra: "♯" } : { grado: "I", cifra: "" })) : [],
   tipo: r.errores[0]?.tipo ?? "correcto", voces: [], marcadas: r.errores[0]?.notas ?? [], cima: r.cima, alteradas: r.alteradas, grandes: r.grandes, resueltos: r.resueltos, tramos: r.tramos, foco });
 
-const reglaDeTipo = (tipo) => Object.keys(REGLAS_M).find((c) => REGLAS_M[c].tipos.includes(tipo));
+const reglaDeTipo = (tipo) => (tipo === "final" ? "reposo" : null) ?? Object.keys(REGLAS_M).find((c) => REGLAS_M[c].tipos.includes(tipo));
 // ¿Enseña algo de su regla una melodía correcta?
 const sirve = { reposo: () => true, culminante: () => true, menor: (r) => r.alteradas.length > 0, saltos: (r) => r.grandes.length > 0, extremas: (r) => r.tramos.length > 0 };
 const PASOS = [1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 4, 5], CON_SALTOS = [1, 1, 1, 1, 2, 3, 4, 5, 6, 7];
@@ -193,7 +210,7 @@ export function resolucion({ tono, compases, notas, marcadas: [i, j] }) {
   const enV = tono.modo === "m" && j + 1 >= compases.slice(0, -2).join("").length && j + 1 < notas.length - 1, x = tono.grados[(notas[j].g + sentido + 7) % 7 === 6 && enV ? 7 : (notas[j].g + sentido + 7) % 7];
   return nota(tono, Math.floor((paso + 14) / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][x.letra] + x.alteracion);
 }
-// La tónica y su tercera más cercanas a la última nota: donde resultaría más conclusiva. Acabar en otra no es un error (Diego).
+// La tónica y su tercera más cercanas a la última nota: donde sí concluiría.
 export const finales = ({ tono, notas }) => [0, 2].map((g) => {
   const ultima = notas.at(-1), caben = Array.from({ length: 24 }, (_, i) => ultima.midi - 12 + i).filter((m) => m % 12 === tono.grados[g].clase);
   return nota(tono, caben.sort((a, b) => abs(a - ultima.midi) - abs(b - ultima.midi))[0]);
@@ -203,25 +220,27 @@ const una = (e, i, j) => `una ${nombreEntre(e, i, j)}`;
 export function explicarMelodia(e) {
   const { notas, tono } = e, di = (i) => notas[i].sinOctava, [i, j] = e.marcadas, sube = (a, b) => notas[b].paso > notas[a].paso, delGrado = (g) => notaDe(tono, 60 + tono.grados[g].clase).sinOctava;
   switch (e.tipo) {
-    case "final": return `Acaba en ${di(i)}, ${notas[i].g === 4 ? "la quinta del acorde de tónica" : "que no es del acorde de tónica"}. No está mal, pero concluye más en ${delGrado(0)}, la tónica, o en ${delGrado(2)}, su tercera.`;
+    case "fin_tonica": return `Acaba en la tónica (${di(i)}): es el final más conclusivo.`;
+    case "fin_tercera": return `Acaba en la tercera del acorde de tónica (${di(i)}): concluye, pero algo menos que en la tónica (${delGrado(0)}).`;
+    case "fin_otra": case "final": return `La soprano debe acabar en la tónica (${delGrado(0)}) o en su tercera (${delGrado(2)}). Sin embargo, acaba en ${notas[i].g === 4 ? "la quinta" : `el ${notas[i].g + 1}.º grado`} (${di(i)}), que no concluye.`;
     case "cima": return `La nota más aguda (${di(i)}) sale ${{ 3: "tres", 4: "cuatro", 5: "cinco" }[e.marcadas.length]} veces, así que ninguna destaca.`;
     case "sin_alterar": return `En la dominante, el 7.º grado (${di(i)}) sube medio tono, porque es la sensible: tiene que ser ${masAlta(tono, notas[i])}.`;
-    case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como la melodía sube, el 6.º grado también tiene que subir medio tono: ${masAlta(tono, notas[i])}.`;
+    case "segunda_aumentada": return `De ${di(i)} a ${di(j)} hay una segunda aumentada. Como la voz sube, el 6.º grado también tiene que subir medio tono: ${masAlta(tono, notas[i])}.`;
     case "sin_compensar": return `Salta ${una(e, i, j)}, de ${di(i)} a ${di(j)}, y sigue ${sube(i, j) ? "subiendo" : "bajando"}. Lo correcto era ${sube(i, j) ? "bajar" : "subir"} después, mejor por grado conjunto.`;
     case "extremos": { const r = resolucion(e); return `De ${di(i)} a ${di(j)} hay ${una(e, i, j)}, y no se resuelve: el ${di(j)} ${notas[j].midi - notas[i].midi === 6 ? `baja a ${di(j + 1)} y ` : ""}debería ${r.paso > notas[j].paso ? "subir" : "bajar"} a ${r.sinOctava}.`; }
   }
   const fin = notas.at(-1);
   switch (e.foco) {
-    case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera de la tónica" : "la tónica"}: resulta conclusiva.`;
+    case "reposo": return `Acaba en ${fin.sinOctava}, ${fin.g ? "la tercera del acorde de tónica: concluye, aunque algo menos que en la tónica" : "la tónica: resulta conclusiva"}.`;
     case "culminante": { const grave = notas.every((x) => x.midi >= notas[e.cima].midi); return `La nota más ${grave ? "grave" : "aguda"} (${di(e.cima)}) sale una sola vez: ese es el punto culminante.`; };
     case "menor": { const suyas = sensibleYSexto(e), sensible = suyas.at(-1), sin = (i) => nota(tono, notas[i].midi - 1).sinOctava, con = (i) => di(i) + (notas[i].alteracion ? "" : " natural");
-      return suyas.length > 1 ? `La melodía sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
+      return suyas.length > 1 ? `La voz sube a la tónica (${delGrado(0)}). Por eso el 6.º grado (${sin(suyas[0])}) y el 7.º (${sin(sensible)}) suben medio tono: ${con(suyas[0])} y ${con(sensible)}.`
         : `El 7.º grado (${sin(sensible)}) sube medio tono, a ${con(sensible)}: es la sensible y va a la tónica.`; }
     case "saltos": { const septima = (k) => intervalo(notas[k], notas[k + 1]).p === 6, s = e.grandes.find(septima) ?? e.grandes[0]; return `Salta ${una(e, s, s + 1)} hacia ${sube(s, s + 1) ? "arriba" : "abajo"} (${di(s)}–${di(s + 1)}) y lo compensa: enseguida ${sube(s, s + 1) ? "baja" : "sube"} por grado conjunto.${septima(s) ? " Es menos frecuente, pero correcto." : ""}`; }
     case "extremas": { if (!e.resueltos.length) return "Ninguna subida ni bajada tiene los extremos disonantes."; const [a, b, c] = e.resueltos[0];
       return `De ${di(a)} a ${di(b)} hay ${una(e, a, b)}, pero se resuelve: el ${di(b)} ${c > b + 1 ? `acaba ${sube(b, c) ? "subiendo" : "bajando"} a ${di(c)}, después del ${di(b + 1)}` : `${sube(b, c) ? "sube" : "baja"} a ${di(c)}`}.`; }
   }
-  return "Cumple todas las reglas de la melodía.";
+  return "Cumple todas las recomendaciones para la melodía de una voz.";
 }
 const masAlta = (tono, x) => nota(tono, x.midi + 1).sinOctava + (nota(tono, x.midi + 1).alteracion ? "" : " natural");
 
