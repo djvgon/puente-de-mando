@@ -10,6 +10,9 @@
 | `006-contrapunto.sql` | Tres datos más en la foto de Contrapunto: qué nota se daba, el nivel y en qué voz |
 | `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
 | `012-anotaciones.sql` | Los ejercicios escritos que el profesor corrige en clase, y su paso a la hoja |
+| `013-melodia.sql` | Las tres respuestas del final de la melodía, en los cuestionarios de reglas |
+| `014-banco.sql` | Los fragmentos del banco de Armonizar que el profesor envía desde el Configurador para que se publiquen |
+| `016-material.sql` | Las partituras sin publicar y las correcciones del índice de temas, solo para el profesor |
 | `correo/codigo.html` | El correo que recibe quien pide un código |
 | `pruebas/datos-inventados.sql` | Personas inventadas, solo para el proyecto de pruebas |
 | `pruebas/permisos.test.mjs` | Los intentos de saltarse los permisos |
@@ -43,6 +46,8 @@ cuenta, sea cual sea la forma de entrar. Por eso en Supabase ha de seguir activa
   se borra cuando lleva una hora sin renovarse.
 - **`anotaciones`**: los ejercicios escritos que el profesor corrige en clase: temas, qué ha fallado y nota. La nota la calcula la base de datos.
   Las escribe solo él, con `anotar`; las que deshace se quedan con su fecha y no cuentan. El alumno todavía no las ve.
+- **`privado.material`** y **`privado.material_apuntes`**: el índice de temas que no es público, y lo que el profesor corrige y pide en él. Nada de los
+  alumnos. No entran en la copia de seguridad nocturna: el material se vuelve a cargar con su archivo, y los apuntes se guardan con el botón de la pantalla.
 - **`grupos`**, **`matriculas`** y **`listones`**.
 
 Todo ello va con un código. Nombres y correos solo están en la zona `privado`, y en la lista de cuentas

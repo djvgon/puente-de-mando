@@ -4,11 +4,12 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
-import { CONCEPTOS, conceptoDe, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
+import { CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
-import { accidentales } from "../dibujo-melodia.js";
-import { descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, resolucion, TIPOS_M } from "../melodia.js";
+import { ARMONIZADAS } from "../armonizadas.js";
+import { accidentales, dibujarMelodia } from "../dibujo-melodia.js";
+import { delFinal, descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, resolucion, TIPOS_M, TIPOS_MF } from "../melodia.js";
 import { REPERTORIO } from "../repertorio.js";
 import { dibujarEnlace } from "../dibujo-enlaces.js";
 import { armadura, dibujar, dibujarConCruce, dibujarConDistancia } from "../partitura.js";
@@ -134,7 +135,8 @@ test("cuentan las últimas respuestas: un mal comienzo no deja sin opciones, y n
     assert.equal(logrado, m.faltan === 0);
     assert.ok(r.length <= COMO_MUCHO && (logrado || (r.length >= DESCANSAR && !r.at(-1))), `${id}: ${r.length}`);
     const bien = m.respuestas.filter((x) => x.tipo === "correcto").length / r.length;
-    assert.ok(bien > 0.2 && bien < 0.55, `${id}: ${bien} sin error`);
+    if (id === "reposo") assert.equal(bien, 0, "en el final no hay errores que buscar");
+    else assert.ok(bien > 0.2 && bien < 0.55, `${id}: ${bien} sin error`);
   }
 });
 
@@ -266,7 +268,7 @@ test("los acordes de las XS van cifrados como en clase", () => {
 });
 test("cada grupo acaba en un monstruo que mezcla todas sus reglas", () => {
   assert.deepEqual(Object.values(GRUPOS).map((g) => [g.jefe, g.candados.length]), [["jefe", 6], ["jefe-xs", 3], ["jefe-xn", 4], ["jefe-m", 5]]);
-  for (const [f, { jefe }] of Object.entries(GRUPOS)) { assert.deepEqual([...PRACTICAS[jefe].conceptos].sort(), TODOS.filter((c) => CONCEPTOS[c].familia === f).sort()); assert.equal(PRACTICAS[jefe].total, 20); }
+  for (const [f, { jefe }] of Object.entries(GRUPOS)) { assert.deepEqual([...PRACTICAS[jefe].conceptos].sort(), TODOS.filter((c) => grupoDeRegla(c) === f).sort()); assert.equal(PRACTICAS[jefe].total, 20); }
   const p = crearPractica({ ...PRACTICAS["jefe-xn"], azar: azarFijo(4), ahora: () => HOY });
   while (!p.terminada) p.responder(p.siguiente().tipo);
   assert.equal(new Set(p.respuestas.map((r) => r.id.split("·")[1])).size, 2, "de piano y de coro");
@@ -275,13 +277,14 @@ test("cada grupo acaba en un monstruo que mezcla todas sus reglas", () => {
 function contarM({ tono, compases, notas }) {
   const f = [], raiz = tono.grados[0].clase, m = notas.map((n) => n.midi), g = m.map((x) => (x - raiz + 120) % 12), d = m.slice(1).map((x, i) => x - m[i]), n = m.length, menor = tono.modo === "m";
   if (![0, menor ? 3 : 4].includes(g[n - 1])) f.push("final");
-  const grave = Math.min(...m), honda = m.filter((x) => x === grave).length === 1 && m[0] !== grave && m[n - 1] !== grave;       // por abajo también hay punto culminante
+  const grave = Math.min(...m), honda = m.filter((x) => x === grave).length === 1 && m[0] - grave > 2 && m[n - 1] - grave > 2;       // por abajo también hay punto culminante
   if (m.filter((x) => x === Math.max(...m)).length > 1 && !honda) f.push("cima");
   const deV = compases.slice(0, -2).join("").length, hasta = n - 1;
   if (menor && g.slice(deV, hasta).includes(10)) f.push("sin_alterar");
   if (menor && g.some((x, i) => x === 8 && d[i] === 3)) f.push("segunda_aumentada");
   if (d.some((x) => Math.abs(x) > 12)) f.push("más de una octava");
-  if (d.some((x, i) => Math.abs(x) > 4 && !(d[i + 1] * x < 0 && Math.abs(d[i + 1]) <= 2))) f.push("sin_compensar");
+  const enElBajo = notas.every((n) => n.midi < 62);          // en el bajo, el último salto es el de la dominante a la tónica
+  if (d.some((x, i) => Math.abs(x) > 4 && !(enElBajo && i === d.length - 1) && !(d[i + 1] * x < 0 && Math.abs(d[i + 1]) <= 2))) f.push("sin_compensar");
   // Con una nota por medio, resuelve: el tritono y la sensible, por semitono; las demás séptimas, volviendo un grado.
   const luego = (m, i, j) => { const h = m[j + 2] - m[j], fue = m[j] - m[i]; return g[j] === 11 ? h === 1 : Math.abs(fue) === 6 ? Math.abs(h) === 1 : h * fue < 0 && Math.abs(h) <= 2; };
   const deLibro = (i, j) => !menor && [5, 7, 9, 11].every((x, k) => g[i + k] === x) && j - i === 3 && d[j] === -2 && !g.slice(j).includes(0);      // fa, sol, la, si, la, y sin do
@@ -289,7 +292,7 @@ function contarM({ tono, compases, notas }) {
   return f;
 }
 for (const modo of ["M", "m"]) test(`cada melodía incumple una regla como mucho, y es la que dice (modo ${modo})`, () => {
-  const azar = azarFijo(11), casos = [...Object.keys(TIPOS_M).slice(1).map((tipo) => ({ tipo })), ...Object.keys(REGLAS_M).map((foco) => ({ tipo: "correcto", foco }))];
+  const azar = azarFijo(11), casos = [{ tipo: "final" }, { tipo: "correcto", foco: "reposo" }, ...Object.keys(TIPOS_M).slice(1).map((tipo) => ({ tipo })), ...Object.keys(REGLAS_M).map((foco) => ({ tipo: "correcto", foco }))];
   for (const caso of casos) {
     const distintas = new Set(), veces = modo === "m" ? 15 : 60;
     for (let i = 0; i < veces; i++) {
@@ -361,22 +364,48 @@ test("cada melodía lleva su armadura, y delante de las notas solo lo que no est
   for (const id of ["M·SolM·22-1111-4·67-69-71-72-67-66-67", "M·ReM·1111-1111-4·66-71-69-74-76-78-76-73-74"]) assert.ok(accidentales(reconstruirMelodia(id)).every((s) => s === null), "en mayor no hace falta ninguna");
 });
 test("en las prácticas de la melodía no se repite ninguna, y en la mezclada salen las cinco reglas", () => {
-  for (const conceptos of [...Object.keys(REGLAS_M).map((c) => [c]), Object.keys(REGLAS_M)]) for (let i = 1; i <= 3; i++) {
+  for (const conceptos of [...GRUPOS.M.candados.map((c) => [c]), GRUPOS.M.candados]) for (let i = 1; i <= 3; i++) {
     const p = crearPractica({ conceptos, total: conceptos.length > 1 ? 20 : 15, azar: azarFijo(i * 17), ahora: () => HOY });
     while (!p.terminada) p.responder(p.siguiente().tipo);
     assert.equal(new Set(p.respuestas.map((r) => r.id)).size, p.total);
     assert.deepEqual([...new Set(p.respuestas.map((r) => conceptoDe(r.tipo)))].filter((c) => c !== "correcto").sort(), [...conceptos].sort());
   }
 });
+test("el final se pregunta igual en todas partes: en su candado, en los repasos y en el monstruo", () => {
+  assert.ok(!Object.values(TIPOS_M).some((x) => /conclu/.test(x.respuesta ?? "")), "en las demás preguntas no se habla de él");
+  for (const mas of [{ conceptos: ["reposo"], total: 15 }, { conceptos: ["saltos"], total: 15, repasos: ["reposo"] }, PRACTICAS["jefe-m"]]) for (let i = 1; i <= 10; i++) {
+    const p = crearPractica({ ...mas, azar: azarFijo(i * 19), ahora: () => HOY }); let suyas = 0;
+    while (!p.terminada) { const a = p.siguiente(); if (a.familia === "MF") { suyas++; assert.ok(a.tipo in TIPOS_MF); } else { assert.ok(a.tipo in TIPOS_M, a.tipo); assert.ok([0, 2].includes(a.notas.at(-1).g), a.id); } p.responder(a.tipo); }
+    assert.ok(suyas > 0);
+  }
+});
+test("el final: la tónica concluye, su tercera algo menos y las demás notas no; en su práctica salen los tres, y no se repiten", () => {
+  for (const [, id] of REPERTORIO) {
+    const e = delFinal(reconstruirMelodia(id)), g = (e.notas.at(-1).midi - e.tono.grados[0].clase + 120) % 12;
+    assert.equal(e.tipo, g === 0 ? "fin_tonica" : g === (e.tono.modo === "m" ? 3 : 4) ? "fin_tercera" : "fin_otra", id);
+    const dice = explicarMelodia(e); assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 135, dice); assert.equal(/no concluye/.test(dice), e.tipo === "fin_otra");
+  }
+  for (let i = 1; i <= 20; i++) {
+    const p = crearPractica({ conceptos: ["reposo"], total: 15, azar: azarFijo(i * 7), ahora: () => HOY }), veces = {};
+    while (!p.terminada) { const a = p.siguiente(); veces[a.tipo] = (veces[a.tipo] ?? 0) + 1; assert.equal(a.familia, "MF"); assert.ok(p.responder(a.tipo).bien); }
+    assert.deepEqual(Object.keys(veces).sort(), Object.keys(TIPOS_MF).sort()); assert.ok(Object.values(veces).every((n) => n > 1 && n < 10), JSON.stringify(veces));
+    assert.equal(new Set(p.respuestas.map((r) => r.id)).size, 15);
+  }
+});
+test("la nota más grave no es el punto culminante si está pegada al principio o al final", () => {
+  const e = reconstruirMelodia("M·SolM·22-211-211-4·74-72-74-72-71-72-74-66-67");          // el fa♯ va al sol final
+  assert.equal(e.cima, undefined); assert.ok(!REPERTORIO.some(([, id]) => id === e.id));
+  assert.equal(reconstruirMelodia("M·Mim·211-211-4·71-69-67-66-64-66-67").cima, 4);
+});
 test("el repertorio: cien melodías distintas, veinte por regla, cada una con el error de la suya y los valores largos en el tiempo fuerte", () => {
   assert.equal(new Set(REPERTORIO.map(([, id]) => id)).size, 100);
   for (const [regla, id] of REPERTORIO) {
     const e = reconstruirMelodia(id); assert.equal(e.id, id);
-    assert.ok(e.tipo === "correcto" || conceptoDe(e.tipo) === regla, id); assert.deepEqual(contarM(e), e.tipo === "correcto" ? [] : [e.tipo], id);
+    assert.ok(e.tipo === "correcto" || (e.tipo === "final" ? "reposo" : conceptoDe(e.tipo)) === regla, id); assert.deepEqual(contarM(e), e.tipo === "correcto" ? [] : [e.tipo], id);
     assert.ok(e.compases.every((c) => ["1111", "211", "22", "4"].includes(c)), id);
   }
-  for (const regla of Object.keys(REGLAS_M)) assert.equal(REPERTORIO.filter(([r]) => r === regla).length, 20);
-  const suyas = new Set(REPERTORIO.map(([, id]) => id)), p = crearPractica({ conceptos: Object.keys(REGLAS_M), total: 20, azar: azarFijo(4) });
+  for (const regla of GRUPOS.M.candados) assert.equal(REPERTORIO.filter(([r]) => r === regla).length, 20);
+  const suyas = new Set(REPERTORIO.map(([, id]) => id)), p = crearPractica({ conceptos: GRUPOS.M.candados, total: 20, azar: azarFijo(4) });
   while (!p.terminada) p.responder(p.siguiente().tipo);
   assert.ok(p.respuestas.every((r) => suyas.has(r.id)), "los cuestionarios no usan otras");
 });
@@ -538,16 +567,18 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "M"); assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6); await cabe();
       await p.click("#seis"); await p.click('a[href="#jefe-m"]'); await p.click('[data-empezar="jefe-m"]');
       for (let i = 0; !(await p.locator(".final").count()); i++) {
-        assert.equal(await p.locator(".papel .melodia").count(), 1); assert.equal(await p.locator("[data-respuesta]").count(), 7); await cabe();
-        assert.match(await p.locator("[data-respuesta] > span").first().textContent(), /fragmento|cada nota/);
-        await p.click(`[data-respuesta="${Object.keys(TIPOS_M)[i % 7]}"]`); assert.ok((await p.locator(".globo p").textContent()).length > 15); await cabe(); await p.click("[data-seguir]");
+        assert.equal(await p.locator(".papel .melodia .otras-voces").count(), 1, "dentro de sus cuatro voces");
+        const suyas = await p.locator("[data-respuesta]").evaluateAll((l) => l.map((b) => b.dataset.respuesta)), delFin = suyas[0] === "fin_tonica"; await cabe();
+        assert.deepEqual(suyas, Object.keys(delFin ? TIPOS_MF : TIPOS_M)); assert.equal(await p.getByText("¿Cómo de conclusivo es el final de esta soprano?").count(), Number(delFin));
+        if (!delFin) assert.match(await p.locator("[data-respuesta] > span").first().textContent(), /fragmento|cada nota/);
+        await p.click(`[data-respuesta="${suyas[i % suyas.length]}"]`); assert.ok((await p.locator(".globo p").textContent()).length > 15); await cabe(); await p.click("[data-seguir]");
       }
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/); await p.click("[data-inicio]");
       await p.click("#ver"); await p.getByText("Tú, en este ejemplo").waitFor(); await cabe();
       assert.equal(await p.locator("#profesor tbody tr").count(), 19);
       await p.selectOption("#profesor select", "A4"); assert.equal(await p.locator("#profesor tbody tr").count(), 8);
       await p.click("#mitad"); await p.locator(".pestanas").getByText("Sintaxis armónica").click();
-      await p.locator(".fichas").waitFor(); assert.equal(await p.locator(".fichas td a").count(), 20); await cabe(); await p.click("[data-temas]"); assert.equal(await p.locator(".fichas td a").count(), 40); await cabe();
+      await p.locator(".fichas").waitFor(); assert.equal(await p.locator(".fichas td a").count(), 20); await cabe(); await p.click("[data-temas]"); assert.equal(await p.locator(".fichas td a").count(), 44); await cabe();
       assert.deepEqual(await p.locator('.fichas [aria-label^="Tema 6"] img').evaluateAll((l) => l.map((x) => /candado-(\w+)/.exec(x.src)[1])), ["verde", "gris", "verde", "amarillo"]);
       assert.doesNotMatch(await p.locator(".fichas tbody").allTextContents().then((x) => x.join()), /\d,\d/, "sin notas a la vista");
       assert.deepEqual(fallos, []);
@@ -583,4 +614,37 @@ test("al salir una pregunta nueva, la respuesta que cae donde se ha pulsado «Si
       assert.equal(await aspectos(), 2, `${id} ${width}: al mover el ratón, se marca la de debajo (${await p.evaluate((r) => `html «${document.documentElement.className}», debajo: ${document.querySelectorAll(`:is(${r}):hover`).length}, desactivadas: ${document.querySelectorAll(`:is(${r}):disabled`).length}`, respuestas)})`);
     })));
   } finally { await navegador.close(); sitio.cerrar(); }
+});
+
+test("cada melodía del repertorio lleva sus otras tres voces, sin cruces, dentro de su tesitura y sin quintas ni octavas seguidas", () => {
+  const clase = (a, b) => (a - b) % 12;
+  for (const [, id] of REPERTORIO) {
+    const c = ARMONIZADAS[id], e = reconstruirMelodia(id); assert.ok(c, id);
+    for (const corregido of [false, true]) assert.doesNotMatch(dibujarMelodia(e, { conjunto: c, corregido }), /NaN|undefined/, id);
+    const entra = []; let t = 0; for (const d of e.compases.join("")) { entra.push(t); t += Number(d); }
+    const dura = c.figuras.replaceAll("-", "").split("").map(Number); assert.equal(dura.length, c.acordes.length); assert.equal(c.cifras.length, c.acordes.length);
+    assert.equal(dura.reduce((a, b) => a + b), t); assert.doesNotMatch(c.figuras, /112/, "los valores largos, en el tiempo fuerte");
+    // Sin síncopa armónica: un acorde que entra en parte débil no sigue sonando al otro lado de la barra (Diego, 26-XII-2026).
+    const entradas = c.figuras.split("-").flatMap((b, i) => [...b].map((_, j) => [i, [...b].slice(0, j).reduce((x, y) => x + Number(y), 0)]));
+    let ultimo = "", desde = 0;
+    c.cifras.forEach(([g], k) => {
+      if (g && g !== ultimo) { ultimo = g; desde = k; }
+      else assert.ok(entradas[k][1] > 0 || entradas[desde][1] === 0, `${id}: síncopa armónica en el acorde ${k + 1}`);
+    });
+    // Ningún acorde entra sin su tercera, salvo que sea justo la nota que se pregunta (Diego, 26-XII-2026).
+    c.acordes.forEach((a, k) => {
+      const [g] = c.cifras[k]; if (!g) return;
+      const x = (["I", "II", "III", "IV", "V", "VI", "VII"].indexOf(g) + 2) % 7, clase = x === 6 && ["V", "VII"].includes(g) ? (e.tono.grados[0].clase + 11) % 12 : e.tono.grados[x].clase;
+      assert.ok(a.some((m) => m % 12 === clase), `${id}: el acorde ${k + 1} entra sin tercera`);
+    });
+    t = 0;
+    const suena = dura.map((d) => { const l = entra.flatMap((x, i) => (x >= t && x < t + d ? [e.notas[i].midi] : [])); assert.ok(entra.includes(t), id); t += d; return l; });
+    c.acordes.forEach(([s, a, te, b], k) => {
+      assert.ok(s > a && a >= te && te > b && s <= 79 && a >= 55 && te >= 48 && te <= 69 && b >= 40 && b <= 60, `${id}, acorde ${k + 1}`);
+      const sig = c.acordes[k + 1]; if (!sig) return;
+      const sale = [s, a, te, b]; sale[c.voz] = suena[k].at(-1);
+      for (let v = 0; v < 4; v++) for (let w = v + 1; w < 4; w++) if ([0, 7].includes(clase(sale[v], sale[w])) && clase(sale[v], sale[w]) === clase(sig[v], sig[w])) assert.ok(sale[v] === sig[v] || Math.sign(sig[v] - sale[v]) !== Math.sign(sig[w] - sale[w]), `${id}: seguidas entre ${v} y ${w}, acorde ${k + 1}`);
+    });
+  }
+  assert.equal(REPERTORIO.filter(([, id]) => ARMONIZADAS[id].voz === 3).length, 8);
 });

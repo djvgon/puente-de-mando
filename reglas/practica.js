@@ -2,7 +2,7 @@
 import { banco, ERRORES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, familiaDe } from "./catalogo.js";
 import { generarEnlaceXS } from "./enlaces-xs.js";
-import { reconstruirMelodia } from "./melodia.js";
+import { delFinal, esDelBajo, reconstruirMelodia } from "./melodia.js";
 import { EXCEPCIONES, generarEnlace, TEXTURAS } from "./enlaces.js";
 import { acertada, crearMemoria } from "./repaso.js";
 import { REPERTORIO } from "./repertorio.js";
@@ -39,7 +39,9 @@ export const COMO_MUCHO = DESCANSAR + 20;
 // `textura`: en los enlaces, piano o coro; sin ella, de las dos.
 export function crearPractica({ conceptos = ERRORES, textura = null, total = 15, hastaLograrlo = false, minimo = total, repasos = [], memoria = crearMemoria(), azar = Math.random, ahora = Date.now }) {
   const tipos = conceptos.flatMap((c) => CONCEPTOS[c].tipos), vistos = new Set(), veces = {}, respuestas = [];
-  const correctos = () => Math.round(total / 3) + (azar() < 0.5 ? 0 : 1);     // en cada `total` preguntas
+  // En el final de la melodía no hay errores que buscar: solo se reconoce cuál es.
+  const conErrores = conceptos.filter((c) => CONCEPTOS[c].familia !== "MF");
+  const correctos = () => !conErrores.length ? 0 : Math.round(total / 3) + (azar() < 0.5 ? 0 : 1);     // en cada `total` preguntas
   let correctosPorSalir = correctos(), anterior = null, actual = null;
   // Cada repaso, en su tramo de la práctica, y nunca en los dos primeros acordes: primero, la regla nueva.
   const tramo = (total - 2) / Math.max(1, repasos.length);
@@ -72,6 +74,11 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     const suyos = libres.filter((e) => e.tipo === tipo);
     return alguno(suyos.length ? suyos : libres.length ? libres : deRegla, azar);
   }
+  // Para el final valen todas las de la soprano que no tengan otra cosa que corregir.
+  function finalDe(tipo) {
+    const suyas = melodias().filter((e) => ["correcto", "final"].includes(e.tipo) && !esDelBajo(e)).map(delFinal).filter((e) => e.tipo === tipo), libres = suyas.filter((e) => !vistos.has(e.id));
+    return alguno(libres.length ? libres : suyas, azar);
+  }
   function enlaceDe(tipo) {
     const pedido = { tipo, textura: textura ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
     const posibles = conceptos.flatMap((c) => EXCEPCIONES[c] ?? []);
@@ -92,8 +99,8 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
       const repaso = huecos.get(respuestas.length), quedan = total - (respuestas.length % total) - [...huecos.keys()].filter((h) => h >= respuestas.length).length;
       const tipo = repaso ? alguno(CONCEPTOS[repaso].tipos, azar) : (azar() < correctosPorSalir / quedan ? "correcto" : elegirError());
       if (tipo === "correcto") correctosPorSalir--;
-      const familia = familiaDe(tipo === "correcto" ? alguno(conceptos, azar) : tipo);
-      actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe, M: melodiaDe }[familia](tipo);
+      const familia = familiaDe(tipo === "correcto" ? alguno(conErrores, azar) : tipo);
+      actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe, M: melodiaDe, MF: finalDe }[familia](tipo);
       vistos.add(actual.id);
       anterior = actual.tipo;
       veces[anterior] = (veces[anterior] ?? 0) + 1;

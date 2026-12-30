@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -64,6 +64,17 @@ select case when to_regprocedure('public.estoy(integer, integer, boolean)') is n
 // Para el proyecto que ya las tenía antes de que existiera 012.
 dejar("12-anotaciones-REAL.txt", `${leer("base-de-datos/012-anotaciones.sql")}
 select case when to_regclass('public.anotaciones') is not null then 'LISTO' else 'FALTA' end as resultado;
+`);
+
+// Para el proyecto que ya las tenía antes de que existiera 013.
+dejar("13-melodia-REAL.txt", `${leer("base-de-datos/013-melodia.sql")}
+select case when exists (select from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = 2 and esquema::jsonb #> '{properties,tipo,enum}' ? 'fin_tonica')
+             and privado.concepto_de('{"tipo":"fin_otra","marcada":"fin_tonica"}') = 'reposo' then 'LISTO' else 'FALTA' end as resultado;
+`);
+
+// Para el proyecto que ya las tenía antes de que existiera 014.
+dejar("14-banco-REAL.txt", `${leer("base-de-datos/014-banco.sql")}
+select case when to_regclass('privado.banco_enviado') is not null and to_regprocedure('public.enviar_banco(uuid, json)') is not null then 'LISTO' else 'FALTA' end as resultado;
 `);
 
 if (direccion) {

@@ -4,6 +4,9 @@ import test, { before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 import { leerPegado } from "../lista.js";
 import { notaDe, escribirTemas } from "../anotar.js";
@@ -203,7 +206,7 @@ test("si se corta la conexión lo dice, y se puede volver a intentar", async () 
   const p = await abrir(DOCENTE);
   await ve(p, "Practicando ahora");
   s.averia = (x) => (x.ruta.includes("resumen") || x.ruta.includes("uso_de") ? "antes" : null);
-  await p.getByRole("link", { name: "En conjunto" }).click();
+  await p.getByRole("link", { name: "Seguimiento" }).click();
   await ve(p, "No hay conexión con la base de datos");
   s.averia = () => null;
   await p.getByRole("button", { name: "Volver a intentarlo" }).click();
@@ -354,7 +357,47 @@ test("cargar la lista, dar de alta y borrar, con su aviso antes", async () => {
   await fila.getByRole("button", { name: "Sí, borrar" }).click();
   await ve(p, "Quién está guardado (18)");
   assert.equal(codigoDe("rita"), "");
-  await p.getByRole("link", { name: "La clase", exact: true }).click();
+  await p.getByRole("link", { name: "Grupos", exact: true }).click();
   await ve(p, "Ya no están en la lista (3)");
   assert.deepEqual(p.fallos, []);
+});
+
+test("el índice con lo que no es público: solo para el profesor, y lo que corrige y pide se guarda", async () => {
+  const carpeta = mkdtempSync(join(tmpdir(), "indice-")), cargar = (...a) => execFileSync("node", [new URL("../../base-de-datos/cargar-material.mjs", import.meta.url).pathname, ...a],
+    { env: { ...process.env, REGISTRO_DATOS: DATOS, LLAVE_DEL_MATERIAL: dentro(`select privado.crear_llave('material', codigo) from privado.personas where correo = '${DOCENTE}'`) } }).toString();
+  const xml = (n) => `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name/></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>1</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><note><pitch><step>${n}</step><octave>5</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>`;
+  const poner = (f, x) => writeFileSync(join(carpeta, f), JSON.stringify(x));
+  for (const d of ["dibujos", "partituras"]) mkdirSync(join(carpeta, d));
+  poner("material.json", { al: "2026-12-29", colecciones: [{ id: "c", titulo: "Una colección" }], publicados: {}, fichas: [{ col: "c", id: "x1", obra: "Mozart, «Kyrie»", procedencia: "real", clase: "vocal", uso: ["cuestionario"], estado: "revisar", dibujo: ["c", "x1"], partitura: ["c", "x1"] }] });
+  poner("dibujos/c.json", { x1: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="90" height="90"/>' }); poner("partituras/c.json", { x1: xml("C") });
+
+  const antes = await abrir(DOCENTE, "#temas");                       // sin nada cargado, el índice de siempre
+  await ve(antes, "Índice de temas y fragmentos");
+  assert.match(cargar("subir", carpeta), /^2 dibujos y partituras: 2 nuevos/);
+  assert.match(cargar("subir", carpeta), /: 0 nuevos o cambiados, 0 quitados\. Fichas: iguales/);
+
+  const p = await abrir(DOCENTE, "#temas"), ficha = p.locator(".ficha");
+  await p.getByRole("button", { name: "Buscar en todo el material" }).click();
+  await p.getByRole("searchbox").fill("kyrie");
+  await p.waitForFunction(() => document.querySelector(".ficha img")?.naturalWidth > 0);
+  const [bajada] = await Promise.all([p.waitForEvent("download"), ficha.getByRole("button", { name: "Descargar para MuseScore" }).click()]);
+  assert.match(bajada.suggestedFilename(), /^x1[ _]Mozart[ _]Kyrie\.zip$/);      // el WebKit de las pruebas cambia los espacios
+  await ficha.getByRole("button", { name: "Subir la corregida" }).click();
+  await ficha.getByLabel("Archivo").setInputFiles({ name: "corregida.musicxml", mimeType: "text/xml", buffer: Buffer.from(xml("D")) });
+  await ficha.locator("form .devuelta img").waitFor({ timeout: 30000 });       // dibujada de verdad, con el programa que va aparte
+  await ficha.getByLabel("Qué has cambiado").fill("Era un re");
+  await ficha.getByRole("button", { name: "Subirla" }).click();
+  await ficha.getByText("Pedido, pendiente").waitFor();
+
+  cargar("apuntes", join(carpeta, "apuntes.json"));
+  const [a] = JSON.parse(readFileSync(join(carpeta, "apuntes.json"), "utf8"));
+  assert.deepEqual([a.de, a.texto, a.partitura.nombre], ["x1", "Era un re", "corregida.musicxml"]);
+  poner("respuestas.json", [{ id: a.id, situacion: "hecha", respuesta: "Cambiado a re." }]);
+  assert.match(cargar("contestar", join(carpeta, "respuestas.json")), /contestada/);
+  await p.reload();
+  await p.getByRole("button", { name: "Buscar en todo el material" }).click();
+  await p.getByRole("searchbox").fill("kyrie");
+  await ficha.getByText("Cambiado a re.").waitFor();
+  assert.deepEqual([...antes.fallos, ...p.fallos], []);
+  rmSync(carpeta, { recursive: true });
 });
