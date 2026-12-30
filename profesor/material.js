@@ -13,7 +13,7 @@ function ampliar(src, nombre) {
   const d = h("dialog.ampliada", { onclose: () => d.remove(), onclick: () => d.close() }, h("p", {}, h("b", {}, nombre), h("button", { type: "button" }, "Cerrar")), h("div.papel", {}, h("img", { src, alt: `Partitura: ${nombre}` })));
   document.body.append(d); d.showModal();
 }
-const TEMAS = Object.fromEntries(INDICE.flatMap(({ curso, materia, temas }) => temas.map((t) => [t.id, `${curso}${materia ? "-" : " · "}${t.n}. ${t.titulo}`])));
+const TEMAS = Object.fromEntries(INDICE.flatMap(({ curso, materia, temas }) => temas.map((t) => [t.id, `${curso}${materia ? "-" : " · "}${t.n ? `${t.n}. ` : ""}${t.titulo}`])));
 const liso = (t) => t.normalize("NFD").replace(/[\u0300-\u0336]/g, "").toLowerCase().replace(/[.«»"]/g, "");
 const ESTADO_LARGO = { publicado: "Publicado", preparado: "Vale, sin publicar", revisar: "Sin revisar", reservado: "Reservado para más adelante", no: "No vale", idea: "Por buscar: aún sin partitura" };
 
