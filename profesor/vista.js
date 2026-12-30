@@ -2,7 +2,7 @@
 import { h, hace, tiempo, reloj, cuantos, coma, numero, fechaLarga, fechaCorta, hora, diaDe, masDias, nombreEscucha, nombreAyuda, nombreControl, nombreInstrumento, nombreFalla, valorControl } from "./piezas.js";
 import { calendario, barras, porHoras } from "./graficos.js";
 import { pantallaLista } from "./lista.js";
-import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
+import { leyenda, repasosDeHoy, semaforo, PRIMER_TEMA, ULTIMO_TEMA } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
 import { crearAnotador } from "./anotar.js";
 import { pantallaTemas } from "./indice.js";
@@ -256,7 +256,10 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen
   }
 
   // ---------- El semáforo ----------
-  let cursoVisto = "todos";
+  // El orden de las columnas se recuerda en este navegador. Si no deja guardar, vale mientras la página siga abierta.
+  const ORDEN = "profesor.dominio.al-reves";
+  let cursoVisto = "todos", alReves = false;
+  try { alReves = localStorage.getItem(ORDEN) === "1"; } catch { /* sin almacén */ }
   async function pantallaSemaforo() {
     const [clase, filas, repasos] = await Promise.all([cargarClase(), rpc("dominio_por_concepto"), rpc("repasos_de_la_clase").then((x) => repasosDeHoy(x))]);
     const grupos = clase.grupos.filter((g) => g.alumnos.length), asignaturas = [...new Set(grupos.map((g) => g.asignatura))];
@@ -266,11 +269,18 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen
     const caja = h("div");
     const pintar = () => {
       const vistos = grupos.filter((g) => ["todos", g.asignatura, String(g.id)].includes(cursoVisto)), alumnos = [...new Set(vistos.flatMap((g) => g.alumnos))].sort(porNombre);
-      caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos, !vistos.length || vistos.some((g) => !SIN_REGLAS.test(g.asignatura))));
+      const conReglas = !vistos.length || vistos.some((g) => !SIN_REGLAS.test(g.asignatura));
+      caja.replaceChildren(semaforo(alumnos, filas, (a) => enlace(`alumno-${a.codigo}`, a.nombre), repasos, conReglas, alReves));
+      orden.textContent = !alReves ? `Empezar por el tema ${ULTIMO_TEMA}` : conReglas ? "Empezar por los acordes" : `Empezar por el tema ${PRIMER_TEMA}`;
     };
+    const orden = h("button", { type: "button", title: "Cambia el orden de las columnas", onclick: () => {
+      alReves = !alReves;
+      try { localStorage.setItem(ORDEN, alReves ? "1" : "0"); } catch { /* sin almacén */ }
+      pintar();
+    } });
     pintar();
     return [h("h1", {}, "Dominio"),
-      h("div.mandos", {}, h("label", {}, "Curso ", h("select", { onchange: (e) => { cursoVisto = e.target.value; pintar(); } }, opciones.map(([v, x]) => h("option", { value: v, selected: v === cursoVisto }, x))))),
+      h("div.mandos", {}, h("label", {}, "Curso ", h("select", { onchange: (e) => { cursoVisto = e.target.value; pintar(); } }, opciones.map(([v, x]) => h("option", { value: v, selected: v === cursoVisto }, x)))), orden),
       leyenda(), caja,
       h("p.explica", {}, "De 0 a 10. Lo reciente pesa más: la última respuesta cuenta entera y cada una hacia atrás, un 10 % menos. En las fichas de Armonizar se mira el primer intento de cada ejercicio. El borde morado es lo que hoy le toca repasar, de las reglas de escritura ya superadas: lo mismo que ve cada alumno al entrar.")];
   }

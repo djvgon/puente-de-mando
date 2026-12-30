@@ -18,6 +18,8 @@ const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / nota
 const dicha = (nota) => coma(nota.toFixed(1)).replace(",0", "");
 const celda = (nota, titulo, clase = "", toca = false) => h(`td.luz.${luzDe(nota)}${clase}${toca ? ".toca" : ""}`, { title: titulo }, nota === null ? "" : dicha(nota));
 
+export const [PRIMER_TEMA, ULTIMO_TEMA] = [TEMAS[0], TEMAS.at(-1)].map(([l]) => l.slice(2));
+
 export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "de 6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta en las medias`]]
   .map(([nota, texto]) => h("span", {}, h(`span.luz.${luzDe(nota)}`, { ariaHidden: "true" }), texto)),
   h("span", {}, h("span.luz.toca", { ariaHidden: "true" }), "hoy le toca repasarlo"));
@@ -26,9 +28,12 @@ export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [
 export const repasosDeHoy = (filas, ahora = Date.now()) => Object.fromEntries(filas.map((f) => [f.codigo, paraRepasar(f.superadas, crearMemoria(f.respuestas), ahora)]));
 
 // `filas`: lo que contesta dominio_por_concepto. `nombre`: cómo se enseña cada alumno. `repasos`: lo que da repasosDeHoy.
-export function semaforo(alumnos, filas, nombre, repasos = {}, conReglas = true) {
+// `alReves`: las columnas, del tema más alto al acorde. Solo cambia el orden: las notas y las medias son las mismas.
+export function semaforo(alumnos, filas, nombre, repasos = {}, conReglas = true, alReves = false) {
   // La melodía aún está en preparación: sus columnas salen cuando alguien la practica.
-  const bloques = BLOQUES.filter(([titulo, c]) => titulo === "Sintaxis armónica" || (conReglas && (titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto))))), conceptos = bloques.flatMap(([, c]) => c);
+  let bloques = BLOQUES.filter(([titulo, c]) => titulo === "Sintaxis armónica" || (conReglas && (titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto)))));
+  if (alReves) bloques = bloques.reverse().map(([titulo, c]) => [titulo, [...c].reverse()]);
+  const conceptos = bloques.flatMap(([, c]) => c);
   const porColumnas = (hacer) => bloques.flatMap(([, c]) => c.map((x, i) => hacer(x, i ? "" : ".primera")));
   const suyos = (a) => repasos[a.codigo] ?? [], conRepaso = alumnos.filter((a) => suyos(a).length).length;
   const de = new Map(filas.map((f) => [`${f.codigo} ${f.concepto}`, f]));
