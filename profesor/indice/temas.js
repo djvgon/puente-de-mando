@@ -30,10 +30,15 @@ export const INDICE = [
     { id: "marchas", n: "25 y 26", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
   ] },
   // «Co1» es 1.º de Fundamentos de composición; el número que sigue es la unidad del cuadernillo 0. La lección `Co-1` de Armonizar es aquí Co1-2.
-  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros y el 4, con título provisional.", temas: [
-    { id: "co1-1", n: 1, titulo: "Fabordón y fórmulas con terceras superpuestas" },
-    { id: "co1-2", n: 2, titulo: "Retardos a dos voces y otros esquemas que los contienen" },
-    { id: "co1-4", n: 4, titulo: "Esquemas" },          // título de Diego, «de momento»
+  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco».", temas: [
+    { id: "co1-1", n: 1, titulo: "Terceras y sextas" },
+    { id: "co1-2", n: 2, titulo: "Retardos" },
+    { id: "co1-bajo", n: 3, titulo: "Movimientos del bajo" },
+    { id: "co1-cadencias", n: 4, titulo: "Cadencias" },
+    { id: "co1-4", n: 5, titulo: "Esquemas (Tiranno, Monte y Quiescenza)" },          // el identificador es de cuando se creía la 4
+    { id: "co1-modulacion", n: 6, titulo: "Modulación" },
+    { id: "co1-figuracion", n: 7, titulo: "Figuración" },
+    { id: "co1-elaboracion", n: 8, titulo: "Elaboración de patrones y acordes en redondas" },
   ] },
 ];
 
