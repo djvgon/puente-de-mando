@@ -1,8 +1,8 @@
 diff --git a/css/estilo.css b/css/estilo.css
-index dfd544a..c8be3cc 100644
+index 351acbc..3556f7f 100644
 --- a/css/estilo.css
 +++ b/css/estilo.css
-@@ -2172,9 +2172,17 @@ svg.reja .hueco.activa { stroke: var(--acento); stroke-width: 3.4; }
+@@ -2188,9 +2188,17 @@ svg.reja .hueco.activa { stroke: var(--acento); stroke-width: 3.4; }
  svg.reja .hueco.mal { stroke: var(--mal); stroke-width: 3.4; }
  
  /* ---------- La cuenta (`puente.js`) ----------

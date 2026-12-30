@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deja en una carpeta temporal una copia de Armonizar con el enganche puesto, y dice cuál es.
 #   preparar.sh                   con el enganche tal como se publicó: es lo que sigue abierto en algún aparato
-#   preparar.sh cuenta-recogida   la versión publicada el 29-XII-2026 con el nombre en un círculo y la novedad en la entrada
+#   preparar.sh cuenta-recogida   la versión preparada el 30-XII-2026, con el nombre en un círculo y la novedad en la entrada
 # Solo lee el repositorio de Armonizar, que es público: no escribe nunca en él.
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"
