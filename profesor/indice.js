@@ -31,6 +31,18 @@ function conLeyendas(caja) {
   addEventListener("scroll", quitar, { capture: true, passive: true });
   caja.append(globo); return caja;
 }
+// Los apartados que se pliegan (uno por curso, y el de los cuestionarios). El navegador recuerda cuáles quedaron plegados.
+const PLEGADOS = "indice-plegados";
+let plegados = new Set();
+try { plegados = new Set([].concat(JSON.parse(localStorage.getItem(PLEGADOS)) ?? [])); } catch { /* sin memoria: salen todos abiertos */ }
+function plegable(cual, titulo, resumen, ...dentro) {
+  const caja = h("details.curso", { open: !plegados.has(cual) }, h("summary", {}, h("h2", {}, titulo), resumen && h("span.suave", {}, resumen)), dentro);
+  caja.addEventListener("toggle", () => {
+    plegados[caja.open ? "delete" : "add"](cual);
+    try { localStorage.setItem(PLEGADOS, JSON.stringify([...plegados])); } catch { /* vale solo hasta recargar */ }
+  });
+  return h("section", {}, caja);
+}
 const nombreDe = (f) => f.obra || (f.procedencia === "sin" ? "Sin procedencia anotada" : PROCEDENCIAS[f.procedencia]);
 const cuenta = (lista, si) => lista.filter(si).length;
 const enPalabras = (lista) => LISTA.map((p) => [cuenta(lista, (f) => f.procedencia === p), PROCEDENCIAS[p].toLowerCase()]).filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ");
@@ -62,6 +74,10 @@ export async function pantallaTemas(direccion, almacen) {
           h("ul", {}, suyos.map((f) => h("li", {}, pieza(f.procedencia, f.estado), h("span", {}, f.estado === "publicado" && [h("a", { href: direccion(f.id), target: "_blank", rel: "noopener" }, f.id), " "], nombreDe(f), f.estado === "revisar" && " (sin revisar)"))))));
     }
 
+    const delCurso = (temas) => {
+      const suyos = todos.filter((f) => temas.some((t) => esDe(f, t.id))), n = (estado) => cuenta(suyos, (f) => f.estado === estado);
+      return [cuantos(n("publicado"), "publicado", "publicados"), n("preparado") > 0 && `${n("preparado")} sin publicar`, n("revisar") > 0 && `${n("revisar")} sin revisar`].filter(Boolean).join(" · ");
+    };
     const ejercicio = (e) => h("div.cuestionario", {}, h("span", {}, e.titulo),
       h("span.dibujo", { title: `${e.titulo}: ${cifra(e)} preguntas distintas` }, largo(h(`span.barra.${e.estado}${e.n > TOPE || (e.mas && e.n >= TOPE) ? ".sigue" : ""}`), e.n),
         e.melodias > 0 && h("span.piezas", { role: "img", ariaLabel: cuantos(e.melodias, "melodía", "melodías") }, Array.from({ length: e.melodias }, () => pieza(e.de, e.estado, [["Estado", e.estado === "publicado" ? "Publicada" : "Sin publicar"], ["Fuente", e.de === "real" ? "Melodía conocida" : "Escrita para la aplicación"]])))),
@@ -78,10 +94,10 @@ export async function pantallaTemas(direccion, almacen) {
         h("div.claves", {}, h("ul", {}, LISTA.map((p) => h("li", {}, h("b", {}, cuenta(todos, (f) => f.procedencia === p)), pieza(p, "publicado"), PROCEDENCIAS[p]))),
           h("ul", {}, POR_ESTADO.map((e) => h("li", {}, h("b", {}, de(e)), pieza("neutra", e), { publicado: "Publicado en Armonizar", preparado: "Aprobado por ti, sin publicar", revisar: "Hecho, sin que lo hayas revisado" }[e])), h("li", {}, h("b", {}, cuenta(reunido, (f) => f.estado === "reservado" && !f.aparte && f.tema)), pieza("neutra", "reservado"), "Reservado por ti para más adelante"))),
         !vivo && h("p.aviso", {}, `No se ha podido leer Armonizar ahora mismo. Lo publicado es lo que había el ${fechaCorta(mediodia(datos.al))}.`)),
-      INDICE.map(({ curso, materia = "Armonía", temas, nota }) => h("section", {}, h("h2", {}, `${materia} ${curso}`), h("ol", {}, temas.map((t) => tema(t))), h("p.explica", {}, nota))),
+      INDICE.map(({ curso, materia = "Armonía", temas, nota }) => plegable(curso, `${materia} ${curso}`, delCurso(temas), h("ol", {}, temas.map((t) => tema(t))), h("p.explica", {}, nota))),
       sueltos.length > 0 && h("section", {}, h("h2", {}, "Sin tema en el índice"), h("ol", {}, tema({ n: "", titulo: [...new Set(sueltos.map((f) => f.leccion))].join(", ") }, sueltos))),
       !conMaterial && h("section", {}, h("h2", {}, "Aparte, sin contar arriba"), h("ul", {}, preparados.aparte.map((x) => h("li", {}, h("b", {}, x.n), " ", x.texto)))),
-      h("section", {}, h("h2", {}, "Los demás cuestionarios"),
+      plegable("cuestionarios", "Los demás cuestionarios", null,
         h("p.explica", {}, `Cuántas preguntas distintas puede sacar cada ejercicio. Las prepara un programa: donde pone «más de», seguían saliendo nuevas al dejar de contar. Las barras llegan hasta ${TOPE}; las que pasan de ahí acaban en punta. Los cuadritos son melodías.`),
         h("div.claves", {}, h("ul", {}, h("li", {}, pieza("real", "publicado"), "Melodías conocidas"), h("li", {}, pieza("app", "publicado"), "Melodías escritas para la aplicación")),
           h("ul", {}, h("li", {}, pieza("neutra", "publicado"), "Relleno: publicado"), h("li", {}, pieza("neutra", "preparado"), "Hueco o a rayas: sin publicar"))),
