@@ -19,7 +19,7 @@ import { callar, preparar, tocar } from "./sonido.js";
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
 export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
 export const SENALAR = ["alienigena", ...DE_ENLACE];        // la nota alienígena, también (Diego)
-const PREGUNTAS_REPASO = 10, MEZCLAR = 3;   // MEZCLAR: repasos dentro de cada práctica
+const PREGUNTAS_REPASO = 10, MEZCLAR = 2;   // MEZCLAR: repasos dentro de cada práctica
 const VIDA = paraSuperar(PRACTICAS.jefe.total);
 const LECCION = "A-4", MODO = "Reglas de escritura";
 const TODAS_LAS_VOCES = [0, 1, 2, 3];
@@ -35,6 +35,9 @@ export function golpesDe(a) {
   return [...seguidas(a.compases.join(""), (i) => [a.notas[i].midi], 1), ...(conjunto ? seguidas(conjunto.figuras.replaceAll("-", ""), (i) => conjunto.acordes[i].filter((_, v) => v !== conjunto.voz), 0.6) : [])];
 }
 // La melodía, en negro, dentro de las cuatro voces del ejercicio; las otras tres, en gris (Diego, 26-XII-2026).
+// Solo las respuestas que pueden ser la buena en esa práctica: la suya y lo que se repasa en ella; en el monstruo, todas (Diego, 30-XII-2026).
+// Son las mismas en todas sus preguntas: si aparecieran solo en la de repaso, lo delatarían.
+export const respuestasDe = (familia, conceptos) => Object.keys(FAMILIAS[familia]).filter((t) => t === "correcto" || conceptos.some((c) => CONCEPTOS[c].tipos.includes(t)));
 const enVoces = (a, mas) => dibujarMelodia(a, { conjunto: ARMONIZADAS[a.id] ?? null, ...mas });
 const enlazados = (a, mas) => ({ XS: dibujarEnlaceXS, XN: dibujarEnlace, M: enVoces, MF: enVoces })[a.familia](a, mas);
 const dibujarCorregido = (a) => (esEnlace(a) || esMelodia(a) ? enlazados(a, { corregido: true }) : a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : a.tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
@@ -272,12 +275,13 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   // `marcadas`: las notas tendenciales, cuando ya las ha encontrado.
   function ofrecer(marcadas = []) {
     const enlace = esEnlace(acorde), respuestas = FAMILIAS[acorde.familia ?? "Y"];
+    const salen = respuestasDe(acorde.familia ?? "Y", marcadas.length ? ["tendenciales"] : [...practica.conceptos, ...practica.motor.repasos]);
     const numero = practica.motor.numero, mezcla = practica.motor.repasos;
     const aviso = mezcla.length ? `${practica.aviso.replace("Aquí solo puede", "Aquí casi siempre puede")} Ojo: también saldrá algún error de lo que ya has superado.` : practica.aviso;
     pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
       <div class="papel ${esMelodia(acorde) ? "ancho" : ""}">${dibujarPregunta(acorde, marcadas.length ? { marcadas } : undefined)}${OIR}</div>
       <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${aviso}</p>` : ""}${acorde.familia === "MF" ? '<h3 class="paso">¿Cómo de conclusivo es el final de esta soprano?</h3>' : acorde.familia === "M" ? `<h3 class="paso">Mira ${esDelBajo(acorde) ? "el bajo" : "la soprano"}, en negro. ¿Está bien?</h3>` : ""}
-        ${Object.keys(respuestas).map((t) => `<button type="button" data-respuesta="${t}"><span>${respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
+        ${salen.map((t) => `<button type="button" data-respuesta="${t}"><span>${respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
   }
 
   // Ha acertado qué falla: ahora, dónde. El acorde no se mueve de su sitio; solo cambian las respuestas.

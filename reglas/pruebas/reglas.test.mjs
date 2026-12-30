@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
-import { CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
+import { respuestasDe } from "../cuestionarios.js";
+import { FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { golpesDe } from "../cuestionarios.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
@@ -107,6 +108,16 @@ test("uno de cada tres está bien, no se repiten y lo que se falla sale más", (
   assert.ok(floja > 2 * normal, `${floja} frente a ${normal}`);
 });
 
+test("con una sola regla, la mitad está bien, y contestar siempre lo mismo no abre el candado", () => {
+  let bien = 0, todas = 0, abiertos = 0;
+  for (let i = 1; i <= 200; i++) {
+    const p = crearPractica({ ...PRACTICAS.cruce, hastaLograrlo: true, azar: azarFijo(i), ahora: () => HOY });
+    while (!p.terminada) { bien += p.siguiente().tipo === "correcto"; todas++; p.responder("cruce"); }
+    abiertos += p.faltan === 0;
+  }
+  assert.ok(bien / todas > 0.45 && bien / todas < 0.55, String(bien / todas)); assert.ok(abiertos <= 6, `abiertos por suerte: ${abiertos} de 200`);
+});
+
 test("en cada práctica entra una vez cada regla ya superada, y no al principio", () => {
   for (let i = 1; i <= 300; i++) {
     const p = crearPractica({ conceptos: ["cruce"], total: 15, repasos: ["distancia", "tesitura", "unisono"], azar: azarFijo(i), ahora: () => HOY });
@@ -138,7 +149,7 @@ test("cuentan las últimas respuestas: un mal comienzo no deja sin opciones, y n
     assert.ok(r.length <= COMO_MUCHO && (logrado || (r.length >= DESCANSAR && !r.at(-1))), `${id}: ${r.length}`);
     const bien = m.respuestas.filter((x) => x.tipo === "correcto").length / r.length;
     if (id === "reposo") assert.equal(bien, 0, "en el final no hay errores que buscar");
-    else assert.ok(bien > 0.2 && bien < 0.55, `${id}: ${bien} sin error`);
+    else assert.ok(bien > 0.2 && bien < (p.conceptos.length > 1 ? 0.55 : 0.75), `${id}: ${bien} sin error`);
   }
 });
 
@@ -194,7 +205,7 @@ test("cada enlace rompe una regla como mucho, y es la que dice; las excepciones 
   }
 });
 
-test("en las prácticas de enlaces, uno de cada tres está bien y ninguno se repite", () => {
+test("en las prácticas de enlaces, la mitad está bien con una regla y un tercio con dos, y ninguno se repite", () => {
   let correctos = 0, conExcepcion = 0, total = 0;
   for (const textura of Object.keys(TEXTURAS)) for (const conceptos of [["seguidas"], ["directas"], ["seguidas", "directas"]]) for (let i = 1; i <= 15; i++) {
     const p = crearPractica({ conceptos, textura, total: 20, repasos: conceptos[0] === "directas" ? ["seguidas"] : [], azar: azarFijo(i * 7), ahora: () => HOY });
@@ -207,7 +218,7 @@ test("en las prácticas de enlaces, uno de cada tres está bien y ninguno se rep
     const vistos = p.respuestas.map((r) => conceptoDe(r.tipo));
     assert.equal(vistos.filter((c) => c !== "correcto" && !conceptos.includes(c)).length, conceptos[0] === "directas" ? 1 : 0);
   }
-  assert.ok(correctos / total > 0.28 && correctos / total < 0.4, String(correctos / total));
+  assert.ok(correctos / total > 0.38 && correctos / total < 0.5, String(correctos / total));
   assert.ok(conExcepcion / correctos > 0.35 && conExcepcion / correctos < 0.6, String(conExcepcion / correctos));
 });
 
@@ -476,6 +487,21 @@ test("cada uno de los 14 aciertos le quita algún signo al monstruo, hasta dejar
     assert.equal(caen(monstruo("", f, true), "(?:fuera|cae)"), 0); assert.equal((monstruo("vencido", f, true).match(/class="p"/g) ?? []).length, 0, f);
   }
 });
+test("en cada práctica solo salen las respuestas que pueden ser la buena: la suya y lo que se repasa; en el monstruo, todas", () => {
+  assert.deepEqual(respuestasDe("M", ["saltos"]), ["correcto", "sin_compensar"]);
+  assert.deepEqual(respuestasDe("M", ["saltos", "culminante", "reposo"]), ["correcto", "cima", "sin_compensar"]);
+  assert.deepEqual(respuestasDe("Y", ["cruce", "unisono"]), ["correcto", "cruce", "unisono"]);
+  for (const [id, p] of Object.entries(PRACTICAS)) {
+    const repasos = p.conceptos.length > 1 ? [] : TODOS.filter((c) => c !== p.conceptos[0] && CONCEPTOS[c].familia === CONCEPTOS[p.conceptos[0]].familia).slice(0, 2);
+    const motor = crearPractica({ ...p, repasos }), familias = new Set();
+    for (let i = 0; i < p.total; i++) {
+      const a = motor.siguiente(), l = respuestasDe(a.familia ?? "Y", [...p.conceptos, ...repasos]); familias.add(a.familia ?? "Y");
+      assert.ok(l.includes(a.tipo), `${id}: ${a.tipo}`); assert.ok(l.length >= 2 && l.length <= (p.conceptos.length > 1 ? 7 : 5), `${id}: ${l}`);
+      if (p.conceptos.length > 1) assert.deepEqual(l, Object.keys(DE_FAMILIA[a.familia ?? "Y"]), id);
+      motor.responder(a.tipo);
+    }
+  }
+});
 test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar y vencer al monstruo", async () => {
   const pedir = createRequire(import.meta.url);
   let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
@@ -486,6 +512,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       p.setDefaultTimeout(15000);
       p.on("pageerror", (e) => fallos.push(e.message));
       const cabe = async () => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale por el lado");
+      await p.route("**/reglas/practica.js", async (r) => { const d = await r.fetch(); await r.fulfill({ response: d, body: (await d.text()).replace("return actual;", "return (globalThis.chuleta = actual);") }); });
       // Un enlace o un QR lleva directo a su cuestionario, y desde ahí se entra.
       await p.goto(`${sitio.origen}/reglas/ejemplo/#unisono`);
       assert.equal(await p.locator("#pagina h2").textContent(), "Unísono");
@@ -495,16 +522,18 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
 
       // Se contesta bien leyendo el acorde que se guarda: aquí basta con probar todas las respuestas.
       // `total`: cuántas preguntas son, si se sabe; si no, hasta que la página diga basta.
-      const vuelta = async (total, elegir) => {
+      // `suyas`: las respuestas que tienen que salir en todas sus preguntas, y ninguna más.
+      const vuelta = async (total, elegir, suyas) => {
         const ripios = [];
         let senaladas = 0;
         for (let i = 0; !(await p.locator(".final").count()); i++) {
-          const enlace = await p.locator('[data-respuesta="quinta_directa"]').count() > 0;
+          suyas ??= (await p.locator("[data-respuesta]").evaluateAll((l) => l.map((b) => b.dataset.respuesta))).slice(1);       // en el repaso, las de hoy
+          const enlace = suyas.includes("quinta_directa");
           const textos = await p.locator("[data-respuesta] > span").allTextContents();
           assert.ok(SIN_ERROR.includes(enlace ? textos[0].replaceAll("enlace", "acorde") : textos[0]), `${enlace}: ${textos}`); ripios.push(textos[0]);
-          assert.deepEqual(textos.slice(1), enlace ? Object.values(TIPOS_XN).slice(1).map((x) => x.respuesta) : ERRORES.map((t) => TIPOS[t].respuesta));
+          assert.deepEqual(textos.slice(1), suyas.map((t) => (TIPOS[t] ?? TIPOS_XN[t]).respuesta), "solo las que pueden salir, y las mismas en cada pregunta");
           assert.equal(await p.locator("#barra").isVisible(), false, "la barra no estorba mientras se practica");
-          await p.locator(`[data-respuesta="${elegir(i)}"]`).click();
+          await p.locator(`[data-respuesta="${elegir(i, await p.evaluate(() => chuleta.tipo))}"]`).click();
           if (await p.locator(".senalar").count()) {             // ha acertado qué falla: ahora, dónde
             assert.equal(await p.locator("[data-comprobar]").isDisabled(), true);
             if (/alienígena/.test(await p.locator(".senalar h3").textContent())) {       // solo es una
@@ -530,7 +559,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
         else { assert.ok(ripios.length >= DESCANSAR); assert.equal(await p.locator("#pagina h2").textContent(), "Descansa y vuelve luego"); }
         return senaladas;
       };
-      await p.click('[data-empezar="unisono"]'); await vuelta(null, (i) => (i % 7 === 6 ? "cruce" : "unisono"));       // «cruce» nunca es: así no se supera por suerte
+      await p.click('[data-empezar="unisono"]'); await vuelta(null, (i, es) => (i % 2 && es === "unisono" ? "correcto" : "unisono"), ["unisono"]);      // una de cada dos, mal a propósito: que no lo abra por suerte
       await p.click("[data-inicio]");
       assert.doesNotMatch(await p.locator('a[href="#unisono"]').textContent(), /Sin hacer/);
       // Solo se ve el grupo por el que se va: los seis candados y el monstruo. El de los enlaces, cerrado hasta vencerlo.
@@ -544,16 +573,16 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.locator("details.grupo").first().waitFor(); await p.waitForTimeout(100);
       await p.evaluate(() => { location.hash = "directas-coro"; }); await p.locator('[data-empezar="directas-coro"]').waitFor(); await cabe();     // como quien llega por un QR
       await p.click('[data-empezar="directas-coro"]');
-      assert.ok(await vuelta(null, () => "quinta_directa") > 0); await p.click("[data-inicio]");
+      assert.ok(await vuelta(null, (i) => (i % 2 ? "quinta_directa" : "octava_directa"), ["quinta_directa", "octava_directa"]) > 0); await p.click("[data-inicio]");
 
       await p.click("#mitad");
       assert.deepEqual(await p.locator(".barra").evaluateAll((l) => l.map((x) => x.className.split(" ")[1])), ["verde", "verde", "rojo", "ambar", "gris", "gris"]);
       assert.match(await p.locator(".repaso").textContent(), /Acorde incompleto y nota alienígena/);
-      await p.click('[data-empezar="repaso"]'); await vuelta(10, () => "incompleto"); await p.click("[data-inicio]");
+      await p.click('[data-empezar="repaso"]'); await vuelta(10, () => "correcto"); await p.click("[data-inicio]");
 
       await p.click("#seis"); await p.click('a[href="#jefe"]'); await p.click('[data-empezar="jefe"]');
       assert.match(await p.locator(".combate").textContent(), /quedan 14 vidas/);
-      await vuelta(null, (i) => ERRORES[i % 6]);
+      await vuelta(null, (i) => ERRORES[i % 6], ERRORES);
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?/);
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo").count(), 2);
       assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XS"); assert.equal(await p.locator('a[href="#jefe-xs"]').isVisible(), true); await p.getByText("Se abre al vencer al monstruo de los enlaces").waitFor();
@@ -584,7 +613,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.click('a[href="#jefe-xs"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor(); await p.click("#seis"); await p.click('a[href="#jefe-xs"]'); await p.click('[data-empezar="jefe-xs"]');
       assert.match(await p.locator(".combate").textContent(), /quedan 14 vidas/); await cabe(); await p.click("[data-salir]");
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "XN"); await cabe();
-      await p.click("#seis"); await p.click('a[href="#jefe-xn"]'); await p.click('[data-empezar="jefe-xn"]'); await vuelta(null, () => "octava_directa");
+      await p.click("#seis"); await p.click('a[href="#jefe-xn"]'); await p.click('[data-empezar="jefe-xn"]'); await vuelta(null, () => "octava_directa", Object.keys(TIPOS_XN).slice(1));
       assert.match(await p.locator(".final").textContent(), /Le quedaban? \d+ vidas?.*cabeza fresca/); await p.click("[data-inicio]");
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "M"); assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6); await cabe();
       await p.click("#seis"); await p.click('a[href="#jefe-m"]'); await p.click('[data-empezar="jefe-m"]');
