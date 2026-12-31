@@ -108,7 +108,7 @@ const cuadra = async (g) => assert.deepEqual(await mirar("profesora", `notas_que
 
 test("una ficha entera: puerta, intentos, listón, y los valores de la fila", async () => {
   const p = await abrir(await aparato(), "analisis.html" + ficha(TEMA5));
-  await p.getByText(/^Para (hacer esta ficha, entra con tu cuenta|acceder a la app)/).waitFor()
+  await p.getByText(/^Para (hacer esta ficha, entra con tu cuenta|acceder a (la app|esta aplicación))/).waitFor()
     .catch(async (e) => { throw new Error(`No ha salido la puerta. La página dice: ${await p.locator("body").innerText()}\n${p.quejas.join("\n")}`, { cause: e }); });
   assert.equal(await p.locator(".envoltorio").isVisible(), false);
   await captura(p, "puerta");
@@ -172,7 +172,7 @@ test("ordenador compartido: la ficha a medias de Ana no la ve ni la sigue Cloe",
   const id = await guardada(p);
   await comprobar(p); await seguir(p); await alDia(p);
   await salir(p);
-  await p.getByText(/^Para (hacer esta ficha, entra con tu cuenta|acceder a la app)/).waitFor();
+  await p.getByText(/^Para (hacer esta ficha, entra con tu cuenta|acceder a (la app|esta aplicación))/).waitFor();
   await entrar(p, "cloe"); await lista(p); await alDia(p);
   assert.notEqual(await guardada(p), id);
   assert.match(await p.locator("#donde-ficha").textContent(), /1 de 2/);
