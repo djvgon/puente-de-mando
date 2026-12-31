@@ -298,8 +298,10 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     boton.setAttribute("aria-expanded", conPista);
     pagina.querySelector(".pista")?.remove();
     if (!conPista) return;
-    const suyas = [...practica.conceptos, ...practica.motor.repasos], primera = fallada && suyas.includes(corregida) ? corregida : practica.conceptos[0];
-    const html = `<div class="pista" role="note">${[primera, ...suyas.filter((c) => c !== primera)].map((c, i) => `<details${i ? "" : " open"}><summary>${CONCEPTOS[c].titulo}</summary>${enPista(c)}</details>`).join("")}</div>`, globo = pagina.querySelector(".globo");
+    // Tras fallar, la abierta es la regla de esa pregunta. Las de repaso van bajo su rótulo (la frase es de Diego).
+    const { conceptos, motor: { repasos } } = practica, suyas = [...conceptos, ...repasos], abierta = fallada && suyas.includes(corregida) ? corregida : conceptos[0], globo = pagina.querySelector(".globo");
+    const una = (c) => `<details${c === abierta ? " open" : ""}><summary>${CONCEPTOS[c].titulo}</summary>${enPista(c)}</details>`, orden = TASADA() ? [abierta, ...conceptos.filter((c) => c !== abierta)] : conceptos;
+    const html = `<div class="pista" role="note">${orden.map(una).join("")}${repasos.length ? `<h4>En episodios anteriores…</h4>${repasos.map(una).join("")}` : ""}</div>`;
     if (globo) globo.querySelector("[data-seguir]").insertAdjacentHTML("beforebegin", html); else pagina.querySelector(".respuestas").insertAdjacentHTML("afterbegin", html);
   }
 

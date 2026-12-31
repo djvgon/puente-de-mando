@@ -525,7 +525,7 @@ test("la pista: las reglas que pueden salir en el cuestionario, las mismas en ca
     await p.click("#mitad"); await p.goto(`${U}#unisono`); await p.click('[data-empezar="unisono"]'); assert.equal(await p.locator("#ver-reglas").count(), 0);
     for (let i = 0; i < 5; i++) {
       assert.equal(await p.locator(".pista").count(), 0, "en cada pregunta empieza cerrada");
-      await p.click("#ver-pista"); assert.deepEqual(await titulos(), ["Unísono", "Acorde incompleto", "Nota alienígena"]); assert.deepEqual(await abiertas(), ["Unísono"]);
+      await p.click("#ver-pista"); assert.deepEqual(await titulos(), ["Unísono", "Acorde incompleto", "Nota alienígena"]); assert.deepEqual(await abiertas(), ["Unísono"]); assert.equal(await p.locator(".pista h4").textContent(), "En episodios anteriores…");
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (i % 2) { await p.click("#ver-pista"); assert.equal(await p.locator(".pista").count(), 0); }
       await una("unisono"); assert.equal(await p.locator(".globo .pista").count(), i % 2 ? 0 : 1); await p.click("[data-seguir]");
     }
@@ -533,7 +533,7 @@ test("la pista: las reglas que pueden salir en el cuestionario, las mismas en ca
     for (let i = 0, malas = 0; malas < 2 && i < 30; i++) {
       assert.equal(await p.locator("#ver-pista").isVisible(), false); await una("unisono");
       const mal = await p.locator(".globo.mal").count() > 0; assert.equal(await p.locator("#ver-pista").isVisible(), mal);
-      if (mal) { malas++; await p.click("#ver-pista"); assert.equal((await titulos()).length, 6); assert.equal((await abiertas()).length, 1); }
+      if (mal) { malas++; await p.click("#ver-pista"); assert.equal((await titulos()).length, 6); assert.equal(await p.locator(".pista h4").count(), 0); assert.equal((await abiertas()).length, 1); }
       await p.click("[data-seguir]");
     }
     assert.deepEqual(fallos, []);
