@@ -48,14 +48,16 @@ const DE_MELODIA = { ...REGLAS_MF, ...REGLAS_M };
 for (const [c, x] of Object.entries(DE_MELODIA)) PRACTICAS[c] = { titulo: x.titulo, pregunta: x.pregunta, conceptos: [c], total: PREGUNTAS, familia: "M", aviso: [c === "reposo" ? x.aviso : "Identifica el error en esta voz, si lo hay.", MIRA_LA_PISTA] };
 PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(DE_MELODIA), total: MEZCLADAS, familia: "M", aviso: ["Identifica el error en esta voz, si lo hay.", "Mira en orden: el punto culminante, los saltos, los extremos y, en menor, las alteraciones.", "Si te pregunto por el final, mira solo la última nota de la soprano."] };
 
-// Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
+// Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo.
+// El itinerario (Diego, 31-XII-2026): el acorde y la melodía, a la vez; vencer a uno de los dos monstruos abre «lo que sí»; a los dos, «lo que no».
 export const GRUPOS = {
   Y: { titulo: "El acorde", jefe: "jefe", mezcla: "acordes con las seis reglas mezcladas" },
-  XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las tres reglas mezcladas" },
-  XN: { titulo: "Al enlazar acordes, lo que no hacer", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, cruzamientos melódicos y unísonos" },
   // No son reglas para escribir melodías, sino recomendaciones para las voces de un ejercicio de armonía (Diego, 26-XII-2026).
   M: { titulo: "La melodía de cada voz", nota: "Son recomendaciones para escribir las voces de la armonía, o partes reales, que normalmente sirven de acompañamiento. No están pensadas para las melodías principales, las que se quedan en la memoria. En tus ejercicios de armonía practicarás esta escritura de voces.", jefe: "jefe-m", mezcla: "melodías con las cinco reglas mezcladas" },
+  XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las tres reglas mezcladas" },
+  XN: { titulo: "Al enlazar acordes, lo que no hacer", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, cruzamientos melódicos y unísonos" },
 };
+export const RAMAS = ["Y", "M"];
 export const grupoDe = (id) => PRACTICAS[id]?.familia ?? "Y";
 export const esJefe = (id) => Object.values(GRUPOS).some((g) => g.jefe === id);
 for (const [f, g] of Object.entries(GRUPOS)) g.candados = Object.keys(PRACTICAS).filter((id) => grupoDe(id) === f && !esJefe(id));

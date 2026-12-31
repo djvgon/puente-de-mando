@@ -1,6 +1,6 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, PALABRAS, TRIADAS, VOCES } from "./acordes.js";
-import { cabeEn, conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
+import { cabeEn, conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, RAMAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
 import "./pasos.js";
 import { casosDelUnisono, comoSeEvitan, comoSeEvitanDirectas, comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
@@ -166,14 +166,40 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       <div class="banda"><h1>${practica ? `<a href="#inicio" data-salir>‹ ${titulo}</a>` : titulo}</h1>${practica ? `<button id="ver-pista" type="button" aria-expanded="false" hidden>${BOMBILLA}Pista</button>` : cual === "inicio" && !fuera ? '<button id="ver-reglas" type="button">Las reglas</button>' : ""}</div>`;
   }
 
-  // Solo se despliega el grupo por el que se va; los demás ocupan una línea, para que no agobien tantos candados. Cada
-  // uno se abre al vencer al monstruo del anterior. Quien llega por un enlace o un QR entra en cualquier práctica, esté abierta o no.
+  // Qué está abierto. Con uno de los dos monstruos de las ramas, «lo que sí»; con los dos, «lo que no», y dentro, las directas al
+  // terminar lo demás. Lo que ya se hubiera empezado sigue abierto. Quien llega por un enlace o un QR entra en cualquier práctica.
+  const ramas = RAMAS.filter((f) => !enPreparacion.includes(f)), DIRECTAS = GRUPOS.XN.candados.filter((id) => id.startsWith("directas"));
+  const empezado = (f) => [...GRUPOS[f].candados, GRUPOS[f].jefe].some((id) => datos.marcas[id]);
+  const antesDeDirectas = () => cerrados("XN").filter((id) => !DIRECTAS.includes(id));
+  const abiertos = () => {
+    const XN = ramas.every(vencido) || empezado("XN");
+    return { ...Object.fromEntries(ramas.map((f) => [f, true])), XS: ramas.some(vencido) || empezado("XS") || XN, XN, directas: XN && (!antesDeDirectas().length || superada(GRUPOS.XN.jefe) || DIRECTAS.some((id) => datos.marcas[id])) };
+  };
+  // Solo se despliega el grupo por el que se va, para que no agobien tantos candados: el de lo último que se ha practicado o, si
+  // su monstruo ya está vencido, el más avanzado de los abiertos.
+  function porDondeVa(hay) {
+    const ultima = datos.respuestas.filter((r) => r.tipo !== "correcto").reduce((a, r) => (!a || r.cuando >= a.cuando ? r : a), null), suyo = ultima && grupoDeRegla(conceptoDe(ultima.tipo));
+    return [suyo, "XN", "XS", "Y", "M"].find((f) => f && hay[f] && !vencido(f)) ?? "XN";
+  }
+  const loQueFalta = (f) => {
+    const nombres = ramas.map((r) => suNombre(GRUPOS[r].jefe)), faltan = ramas.filter((r) => !vencido(r));
+    if (nombres.length < 2) return `Se abre al vencer al ${nombres[0]}`;
+    return f === "XS" ? `Se abre al vencer al ${nombres[0]} o al ${nombres[1].replace("monstruo ", "")}` : faltan.length > 1 ? `Se abre al vencer a los dos: al ${nombres[0]} y al ${nombres[1].replace("monstruo ", "")}` : `Ya solo te falta vencer al ${suNombre(GRUPOS[faltan[0]].jefe)}`;
+  };
   const grupo = (codigo, titulo, dice, dentro, abierto) => `<details class="grupo"${abierto ? " open" : ""}><summary>${senal(codigo)}<span><strong>${titulo}</strong><small>${dice}</small></span></summary><ul>${dentro}</ul></details>`;
-  const porAbrir = (codigo, titulo, antes) => `<div class="grupo cerrado">${senal(codigo)}<p><strong>${titulo}</strong><small>Se abre al vencer al ${suNombre(GRUPOS[antes].jefe)}</small></p>${imagen("gris")}</div>`;
-  const enObras = (codigo, titulo) => `<div class="grupo cerrado">${senal(codigo)}<p><strong>${titulo}</strong><small>En preparación</small></p>${imagen("gris")}</div>`;
+  const cerrado = (codigo, dice) => `<div class="grupo cerrado">${senal(codigo)}<p><strong>${GRUPOS[codigo].titulo}</strong><small>${dice}</small></p>${imagen("gris")}</div>`;
+  // El itinerario, dibujado: dos ramas que confluyen. En gris, lo que aún no se ha abierto.
+  function itinerario(hay) {
+    if (ramas.length < 2) return "";
+    const parada = (f, dice = "") => `<div class="parada ${f} ${vencido(f) ? "hecha" : hay[f] ? "" : "por-abrir"}">${senal(f)}${dice && `<small>${dice}</small>`}</div>`;
+    const linea = (d, abierta) => `<path d="${d}"${abierta ? "" : ' class="por-abrir"'}/>`;
+    return `<div class="itinerario" role="img" aria-label="Itinerario: empieza por el acorde o por la melodía, como prefieras. Al vencer a uno de sus monstruos se abre lo que sí hacer al enlazar acordes; al vencer a los dos, lo que no hacer.">
+      <div class="ramas">${parada("Y")}${parada("M")}</div>
+      <svg viewBox="0 0 48 100" preserveAspectRatio="none" aria-hidden="true">${linea("M2 24C26 24 20 50 46 50", vencido("Y"))}${linea("M2 76C26 76 20 50 46 50", vencido("M"))}</svg>
+      ${parada("XS", "con un monstruo")}<svg viewBox="0 0 48 100" preserveAspectRatio="none" aria-hidden="true">${linea("M2 50H46", hay.XN)}</svg>${parada("XN", "con los dos")}</div>`;
+  }
   function portada() {
-    const hoy = tocanHoy(), empezado = (f) => [...GRUPOS[f].candados, GRUPOS[f].jefe].some((id) => datos.marcas[id]);
-    const hayM = !enPreparacion.includes("M") && (vencido("XN") || empezado("M")), hayXN = hayM || vencido("XS") || vencido("XN") || empezado("XN"), hayXS = vencido("Y") || empezado("XS") || hayXN, va = hayM ? "M" : hayXN ? "XN" : hayXS ? "XS" : "Y";
+    const hoy = tocanHoy(), hay = abiertos(), va = porDondeVa(hay);
     const casilla = (t) => {
       const { nota: n, ultimas } = dominio(datos.respuestas, t), luz = luzDe(n), dice = luz === "gris" ? marca(t) : LUCES[luz];
       return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${PRACTICAS[t].titulo}</strong>${PRACTICAS[t].subtitulo ? `<small>${PRACTICAS[t].subtitulo}</small>` : ""}
@@ -181,6 +207,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     };
     // En los enlaces, cada regla lleva dos candados: con la escritura de piano y con la de coro.
     const fila = ([c, titulo, texturas]) => {
+      if (c === "directas" && !hay.directas) { const n = antesDeDirectas().length; return `<li class="doble cerrada"><div><strong>${titulo}</strong><small>Se abren al terminar las demás: ${n === 1 ? "te falta un candado" : `te faltan ${n} candados`}</small></div>${imagen("gris")}</li>`; }
       const { nota: n, ultimas } = CONCEPTOS[c] ? dominio(datos.respuestas, c) : { nota: null, ultimas: 0 }, luz = luzDe(n);
       return `<li class="doble"><div><strong>${titulo}</strong>${CONCEPTOS[c] ? puntos(ultimas, luz) : ""}${luz === "gris" ? "" : `<small>${LUCES[luz]}</small>`}</div>
         ${texturas.map((x) => `<a class="regla" href="#${c}-${x}" aria-label="${titulo}, ${x}">${candado(`${c}-${x}`)}<span>${mayuscula(x)}</span></a>`).join("")}</li>`;
@@ -191,11 +218,12 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
         <small>${dormido ? `Abre los ${EN_LETRA[suyos.length]} candados: llevas ${n}` : datos.marcas[jefe] ? marca(jefe) : "Te espera"}</small></span></a></li>`, va === f);
     };
     pagina.innerHTML = `${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} preguntas.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
+      ${itinerario(hay)}
       <div class="grupos">
         ${conJefe("Y", ERRORES.map(casilla).join(""))}
-        ${hayXS ? conJefe("XS", Object.keys(REGLAS_XS).map(casilla).join("")) : porAbrir("XS", GRUPOS.XS.titulo, "Y")}
-        ${hayXN ? conJefe("XN", FILAS_XN.map(fila).join("")) : hayXS ? porAbrir("XN", GRUPOS.XN.titulo, "XS") : ""}
-        ${hayXN && enPreparacion.includes("M") ? enObras("M", GRUPOS.M.titulo) : hayM ? conJefe("M", GRUPOS.M.candados.map(casilla).join("")) : hayXN ? porAbrir("M", GRUPOS.M.titulo, "XN") : ""}
+        ${hay.M ? conJefe("M", GRUPOS.M.candados.map(casilla).join("")) : cerrado("M", "En preparación")}
+        ${hay.XS ? conJefe("XS", Object.keys(REGLAS_XS).map(casilla).join("")) : cerrado("XS", loQueFalta("XS"))}
+        ${hay.XN ? conJefe("XN", FILAS_XN.map(fila).join("")) : cerrado("XN", loQueFalta("XN"))}
       </div>
       <p class="nota">Cada candado se abre con ${paraSuperar(PRACTICAS.cruce.total)} aciertos en tus ${PRACTICAS.cruce.total} últimas respuestas: aunque empieces mal, siempre puedes llegar. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
   }
@@ -376,19 +404,20 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   }
 
   function terminar() {
-    const { id, total, conceptos, familia, motor, ficha } = practica, r = motor.respuestas, n = mejorTramo(r.map((x) => x.bien), total), jefe = esJefe(id), f = grupoDe(id), suGrupo = GRUPOS[f], sigue = Object.values(GRUPOS)[Object.keys(GRUPOS).indexOf(f) + 1], estaba = superada(id);
+    const { id, total, conceptos, familia, motor, ficha } = practica, r = motor.respuestas, n = mejorTramo(r.map((x) => x.bien), total), jefe = esJefe(id), f = grupoDe(id), suGrupo = GRUPOS[f], estaba = superada(id), habia = abiertos();
     ficha?.terminar({ valores: { aciertos: r.filter((x) => x.bien).length, total: r.length }, hechos: r.length });
     // Una marca de cuando se pedían quince no se compara con las de ahora; pero el candado que abrió sigue abierto.
     const antes = datos.marcas[id];
     if (id !== "repaso" && (!antes || (antes.total === total ? n >= antes.mejor : !estaba || n >= paraSuperar(total)))) datos.marcas[id] = { mejor: n, total };
     guardarEnElAparato();
     const bien = n >= paraSuperar(total), estreno = bien && !estaba && id !== "repaso", despierta = estreno && !jefe && !cerrados(f).length;
+    const hay = abiertos(), nuevos = Object.keys(GRUPOS).filter((g) => hay[g] && !habia[g]), directasNuevas = estreno && !jefe && hay.directas && !habia.directas, sigue = nuevos.length > 0;
     const hecha = bien || id === "repaso";          // si no, lo que toca es descansar
     const flojas = [...new Set([...conceptos, ...motor.repasos])].filter((t) => memoria.toca(t, ahora()));
     const filas = Object.keys(TITULOS).map((t) => [t, r.filter((x) => x.tipo === t)]).filter(([, x]) => x.length), dicho = (t) => (t === "correcto" && siBien()?.replace(/\.$/, "")) || TITULOS[t];
     const texto = id === "repaso" ? (flojas.length ? "" : "Repaso hecho. Volverán a salirte más adelante, cada vez más espaciadas.")
-      : jefe ? (bien ? `<b>Has vencido al ${suNombre(id)}.</b>${estreno && sigue && !enPreparacion.includes(grupoDe(sigue.jefe)) ? ` Se ha abierto lo siguiente: ${sigue.titulo.toLowerCase()}.` : ""}` : `${motor.faltan === 1 ? "Le quedaba 1 vida" : `Le quedaban ${motor.faltan} vidas`}. Llevas ${r.length} preguntas: con la cabeza fresca caerá.`)
-        : bien ? `<b class="superada">${estreno ? "Has abierto el candado." : "Candado abierto."}</b>` : `Lo mejor que has tenido han sido ${n} aciertos de ${total} seguidas, y hacen falta ${paraSuperar(total)}. Llevas ${r.length} preguntas: con la cabeza fresca saldrá mejor.`;
+      : jefe ? (bien ? `<b>Has vencido al ${suNombre(id)}.</b>${estreno && sigue ? ` Se ha abierto lo siguiente: ${GRUPOS[nuevos[0]].titulo.toLowerCase()}.` : ""}` : `${motor.faltan === 1 ? "Le quedaba 1 vida" : `Le quedaban ${motor.faltan} vidas`}. Llevas ${r.length} preguntas: con la cabeza fresca caerá.`)
+        : bien ? `<b class="superada">${estreno ? "Has abierto el candado." : "Candado abierto."}</b>${directasNuevas ? " Y se han abierto las quintas y octavas directas." : ""}` : `Lo mejor que has tenido han sido ${n} aciertos de ${total} seguidas, y hacen falta ${paraSuperar(total)}. Llevas ${r.length} preguntas: con la cabeza fresca saldrá mejor.`;
     pagina.innerHTML = `<div class="final">${jefe ? escena(bien ? "vencido" : "", f, true, { vida: motor.faltan, total: VIDA }) : id === "repaso" ? "" : `<img class="candado grande ${estreno ? "estreno" : ""}" src="${DIBUJOS}candado-${superada(id) ? "verde" : "amarillo"}.png" alt="">`}
       <h2 tabindex="-1">${!hecha ? "Descansa y vuelve luego" : r.length <= total ? `${n} aciertos de ${r.length}` : `${n} aciertos en las ${total} últimas`}</h2>
       ${texto && `<p>${texto}</p>`}${despierta ? `<p><b>Con este van los ${EN_LETRA[suGrupo.candados.length]}. ${PRACTICAS[suGrupo.jefe].titulo} ha despertado.</b></p>` : ""}
@@ -428,7 +457,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   const trasElDibujo = (c) => [!c.evitar && c.motivo, c.tambien, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
   const enPista = (c, textura) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c, textura)}${c === "cruce_melodico" ? comoSePercibe() : ""}${trasElDibujo(CONCEPTOS[c])}`;
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> <span class="norma">${c.regla}</span>${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas || (c.casos && c.motivo) ? `<div class="ademas">${trasElDibujo(c)}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}
+    ${Object.entries(GRUPOS).filter(([f]) => !enPreparacion.includes(f)).map(([f, { titulo }]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> <span class="norma">${c.regla}</span>${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas || (c.casos && c.motivo) ? `<div class="ademas">${trasElDibujo(c)}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${TESITURAS}
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 

@@ -207,6 +207,7 @@ test("el monstruo cae a los catorce aciertos, sin esperar a las quince preguntas
   await p.click('[data-empezar="jefe"]');
   for (let i = 0; i < 14; i++) { await p.getByText(i === 13 ? "Le queda 1 vida" : `Le quedan ${14 - i} vidas`).waitFor(); await contestar(p, true); await p.click("[data-seguir]"); }
   await p.getByText("Has vencido al monstruo del acorde").waitFor(); await alDia(p);
+  await p.getByText("Se ha abierto lo siguiente: al enlazar acordes, lo que sí hacer.").waitFor();
   assert.deepEqual(guardada(correo, "jefe"), [14, true, { aciertos: 14, total: 14 }]);
   const otro = await abrir(); await entrar(otro, correo); await otro.getByText("Monstruo vencido").waitFor();
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
@@ -273,19 +274,19 @@ test("con el texto 019 pegado, el cruzamiento melódico y los unísonos se acept
   assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"cruce_melodico","marcada":"correcto"}'))`), "cruce_melodico");
 });
 
-test("vencer al monstruo de las quintas abre «La melodía de cada voz»; antes, está cerrada", async () => {
-  const correo = "clase.karen@example.com", ocupa = "clase.lucas@example.com";
-  hecha(ocupa, "jefe-xs", Array(20).fill("salto"), "1 minute");
-  const antes = await abrir({ enPreparacion: null }); await entrar(antes, ocupa);
-  await antes.locator(".grupo.cerrado", { hasText: "La melodía de cada voz" }).getByText("Se abre al vencer al monstruo de las quintas y octavas").waitFor();
-  assert.equal(await antes.getByText("En preparación").count(), 0);
-  // Vencido cuando eran veinte preguntas, con dos fallos en medio: ahora serían 13 de 15, pero sigue vencido.
-  hecha(correo, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute", [8, 13]);
-  const p = await abrir({ enPreparacion: null }); await entrar(p, correo);
-  await p.locator("details.grupo[open]", { hasText: "La melodía de cada voz" }).locator('a[href="#reposo"]').waitFor();
-  assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6);
+test("el acorde y la melodía, a la vez: un monstruo abre «lo que sí» y los dos, «lo que no»; lo ya empezado no se cierra", async () => {
+  const uno = "clase.lucas@example.com", dos = "clase.karen@example.com";
+  hecha(uno, "jefe-m", Array(15).fill("salto"), "1 minute");
+  const a = await abrir({ enPreparacion: null }); await entrar(a, uno);
+  await a.locator("details.grupo[open]", { hasText: "lo que sí hacer" }).locator('a[href="#comunes"]').waitFor();
+  assert.deepEqual(await a.locator(".grupo.cerrado small").allTextContents(), ["Ya solo te falta vencer al monstruo del acorde"]);
+  // Vencido cuando eran veinte preguntas, con dos fallos en medio: ahora serían 13 de 15, pero sigue vencido. Y sin los otros dos, no se le cierra.
+  hecha(dos, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute", [8, 13]);
+  const p = await abrir({ enPreparacion: null }); await entrar(p, dos);
+  await p.locator("details.grupo", { hasText: "lo que no hacer" }).getByText("Monstruo vencido").waitFor();
+  assert.equal(await p.locator(".grupo.cerrado").count(), 0);
   await p.goto(`${s.origen}/reglas/#saltos`); await p.click(".regla-va summary"); await p.locator("#pagina").getByText("Son recomendaciones para escribir las voces de la armonía").waitFor();
-  assert.deepEqual([...antes.fallos, ...p.fallos], []);
+  assert.deepEqual([...a.fallos, ...p.fallos], []);
 });
 
 test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los seis candados despiertan al monstruo", async () => {

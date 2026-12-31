@@ -20,12 +20,21 @@ export const TIPOS_XN = {
   octavas_seguidas: { respuesta: "Octavas seguidas.", titulo: "Octavas seguidas", hay: "octavas seguidas" },
   quinta_directa: { respuesta: "Quinta directa.", titulo: "Quinta directa", hay: "una quinta directa" },
   octava_directa: { respuesta: "Octava directa.", titulo: "Octava directa", hay: "una octava directa" },
+  // Solo en escritura de coro (Diego, 31-XII-2026): en la de piano, al mover la mano, las voces se pasan unas a otras a menudo.
   cruce_melodico: { respuesta: "Cruzamiento melódico.", titulo: "Cruzamiento melódico", hay: "un cruzamiento melódico" },
   unisono_llega: { respuesta: "Unísono mal preparado.", titulo: "Unísono mal preparado", hay: "un unísono mal preparado" },
   unisono_sale: { respuesta: "Unísono mal resuelto.", titulo: "Unísono mal resuelto", hay: "un unísono mal resuelto" },
 };
 // `casos`: cada parte de la regla, con un ejemplo en la textura del cuestionario (Diego, 31-XII-2026); el primero va tras `regla`. Todos, en do mayor.
+// En el orden en que se practican (Diego, 31-XII-2026): las directas, lo último.
 export const REGLAS_XN = {
+  cruce_melodico: { titulo: "Cruzamiento melódico", codigo: "Y4b", tipos: ["cruce_melodico"], texturas: ["coro"], pregunta: "¿Se cruzan dos voces al enlazar?",
+    regla: "Cuando dos voces vecinas suben o bajan a la vez, ninguna debe pasar de la nota que acaba de dejar la otra.",
+    salvo: '<span class="porque"><b>¿Por qué se evita?</b> El oído puede confundir las dos melodías (sobre todo si tienen el mismo timbre): toma la nota nueva por la continuación de la voz vecina.</span>' },
+  // Se ve si hay un unísono en cuanto sale el enlace: por eso no se mezcla con otras reglas en sus prácticas (`aparte`), y con el monstruo sale también bien llevado.
+  unisonos: { titulo: "Unísonos al enlazar", codigo: "Y5a y Y5b", tipos: ["unisono_llega", "unisono_sale"], texturas: ["coro"], aparte: true, pregunta: "¿Está bien llevado el unísono?",
+    regla: "Hay una manera de llegar al unísono y dos de salir de él.",      // cada caso, con su dibujo, en `casosDelUnisono`
+    aviso: "En todos hay un unísono. ¿Cómo llegan a él las dos voces, o cómo salen?" },
   seguidas: { titulo: "Quintas y octavas seguidas", codigo: "XN1", tipos: ["quintas_seguidas", "octavas_seguidas"], pregunta: "¿Hay quintas u octavas seguidas?",
     regla: "Si dos voces hacen una quinta y en el acorde siguiente vuelven a hacerla, son quintas seguidas, y no se escriben apenas en el estilo que estudiamos –el de la música clásica occidental de los siglos XVI a XIX‑XX–.",
     casos: [["", { piano: "72-69-60-53·71-67-62-55", coro: "72-64-55-48·72-64-52-45" }],
@@ -46,14 +55,6 @@ export const REGLAS_XN = {
     evitar: { coro: ["76-67-60-48·77-69-60-41", "76-67-60-48·69-65-60-45", "76-67-60-48·77-65-60-45", "76-67-60-48·77-69-60-53", "72-67-60-52·74-67-59-43", "72-67-60-52·76-64-60-57", "72-67-60-52·72-64-60-57"],
       piano: ["72-67-60-52·69-65-60-57", "72-67-60-52·69-65-60-45", "72-67-60-52·72-65-60-45", "76-72-67-48·77-72-69-53", "72-67-64-48·71-67-62-55", "72-67-64-48·72-69-60-41", "72-67-64-48·72-69-65-41"] },
     motivo: '<span class="porque"><b>¿Por qué se evitan?</b> Por lo mismo que las seguidas: queremos que cada voz se oiga independiente. En la quinta y en la octava, dos voces se confunden con facilidad en una sola, y más si llegan moviéndose en el mismo sentido.</span>' },
-  // Solo en escritura de coro (Diego, 31-XII-2026): en la de piano, al mover la mano, las voces se pasan unas a otras a menudo.
-  cruce_melodico: { titulo: "Cruzamiento melódico", codigo: "Y4b", tipos: ["cruce_melodico"], texturas: ["coro"], pregunta: "¿Se cruzan dos voces al enlazar?",
-    regla: "Cuando dos voces vecinas suben o bajan a la vez, ninguna debe pasar de la nota que acaba de dejar la otra.",
-    salvo: '<span class="porque"><b>¿Por qué se evita?</b> El oído puede confundir las dos melodías (sobre todo si tienen el mismo timbre): toma la nota nueva por la continuación de la voz vecina.</span>' },
-  // Se ve si hay un unísono en cuanto sale el enlace: por eso no se mezcla con otras reglas en sus prácticas (`aparte`), y con el monstruo sale también bien llevado.
-  unisonos: { titulo: "Unísonos al enlazar", codigo: "Y5a y Y5b", tipos: ["unisono_llega", "unisono_sale"], texturas: ["coro"], aparte: true, pregunta: "¿Está bien llevado el unísono?",
-    regla: "Hay una manera de llegar al unísono y dos de salir de él.",      // cada caso, con su dibujo, en `casosDelUnisono`
-    aviso: "En todos hay un unísono. ¿Cómo llegan a él las dos voces, o cómo salen?" },
 };
 
 // Lo que parece un error y se admite, con los códigos de la pauta.
