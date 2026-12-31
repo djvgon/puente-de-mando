@@ -35,7 +35,7 @@ PRACTICAS.alienigena.pregunta = "¿Todas las notas son del acorde?";
 Object.assign(PRACTICAS.unisono, { titulo: "Cazafantasmas", subtitulo: "Unísonos", enRegistro: TIPOS.unisono.titulo, lema: "Dos voces se funden en la misma nota y una parece desaparecer: es un unísono." });
 PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: [PIDE, "Puede ser cualquiera de los seis que ya conoces."] };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las tres.
-for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, pregunta: x.pregunta, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.siBien ? [x.pregunta, x.aviso] : [EN_ENLACE, MIRA_LA_PISTA] };
+for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, pregunta: x.pregunta, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.siBien ? [x.pide ?? x.pregunta, x.aviso] : [EN_ENLACE, MIRA_LA_PISTA] };
 PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: ["Di qué pasa en este enlace.", "Mira en orden: notas comunes, movimientos pequeños y notas tendenciales."] };
 
 const DEL_ENLACE = Object.keys(REGLAS_XN);

@@ -8,7 +8,7 @@ import { EJEMPLOS, respuestasDe } from "../cuestionarios.js";
 import { cabeEn, FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, REGLAS_XN, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { golpesDe } from "../cuestionarios.js";
-import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
+import { analizarXS, cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { ARMONIZADAS } from "../armonizadas.js";
 import { accidentales, dibujarMelodia } from "../dibujo-melodia.js";
 import { delFinal, descartarMelodia, enfocarMelodia, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, resolucion, TIPOS_M, TIPOS_MF } from "../melodia.js";
@@ -279,9 +279,15 @@ test("los ejemplos de cada caso de las quintas y octavas son lo que dicen, en la
   const debe = { seguidas: ["quintas_seguidas", "octavas_seguidas", "XN1e"], directas: ["quinta_directa", "octava_directa", "XN2e", "XN3e", "XNe1"] };
   for (const [c, son] of Object.entries(debe)) for (const textura of ["piano", "coro"])
     assert.deepEqual(REGLAS_XN[c].casos.map(([, en]) => { const e = reconstruirEnlace(`XN·${textura}·DoM·${en[textura]}`); return e.admitida?.codigo ?? e.tipo; }), son, `${c} ${textura}`);
-  // El pequeño vídeo: el mismo primer acorde, con una octava entre soprano y bajo, bien enlazado y con octavas seguidas.
-  const [bien, mal] = REGLAS_XN.seguidas.evitar.map((x) => reconstruirEnlace(`XN·coro·DoM·${x}`));
-  assert.deepEqual([bien.tipo, bien.admitida, mal.tipo, mal.voces], ["correcto", null, "octavas_seguidas", [0, 3]]); assert.deepEqual(bien.acordes[0], mal.acordes[0]);
+  // Los pequeños vídeos: cada enlace es lo que se dice de él, y cada grupo (la octava o la quinta) sale del mismo acorde. «Bien» es sin nada que admitir.
+  const guion = { seguidas: ["bien", "octavas_seguidas", "bien", "bien", "quintas_seguidas", "bien"], directas: ["bien", "octava_directa", "bien", "XN2e", "bien", "quinta_directa", "bien"] };
+  for (const [c, son] of Object.entries(guion)) for (const textura of ["piano", "coro"]) {
+    const v = REGLAS_XN[c].evitar[textura].map((x) => reconstruirEnlace(`XN·${textura}·DoM·${x}`)), k = v.length - 3;
+    assert.deepEqual(v.map((e) => e.admitida?.codigo ?? (e.tipo === "correcto" ? "bien" : e.tipo)), son, `${c} ${textura}`);
+    for (const [uno, ...otros] of [v.slice(0, 3), v.slice(k)]) for (const e of otros) assert.deepEqual(e.acordes[0], uno.acordes[0]);
+    // Las dos voces que se siguen llegan (en las directas) o salen (en las seguidas) de su octava o su quinta, y al arreglarlo ya no hay movimiento directo a ella.
+    for (const [bien, mal, , justo] of [[v[0], v[1], v[2], 0], [v[k], v[k + 1], v[k + 2], 7]]) { const [i, j] = mal.voces, x = bien.acordes[c === "directas" ? 1 : 0]; assert.equal((x[i].midi - x[j].midi) % 12, justo, `${c} ${textura}`); }
+  }
 });
 
 test("todos los acordes de los enlaces van cifrados: el grado y su inversión, también el VII con la sensible en menor", () => {
@@ -386,8 +392,20 @@ test("las preguntas de las notas comunes y de los movimientos solo tienen una re
     const e = generarEnlaceXS({ tipo, foco, azar }), [a, b] = e.acordes, comunes = [...new Set(a.map(clase))].filter((c) => b.some((n) => clase(n) === c));
     const todas = comunes.every((c) => ARRIBA.some((v) => clase(a[v]) === c && a[v].midi === b[v].midi)), lejos = ARRIBA.filter((v) => Math.abs(a[v].paso - b[v].paso) > 2);
     if (foco === "comunes") assert.ok(comunes.length && todas, e.id);
-    if (tipo === "comun_perdida") assert.ok(!todas, e.id);
+    if (tipo === "comun_perdida") { assert.ok(!todas, e.id); assert.ok(clase(a[e.voces[0]]) !== clase(a[3]) || clase(b[3]) !== clase(a[3]), `${e.id}: si el bajo la guarda, aunque sea en otra octava, no está perdida`); }
+    // Lo que se propone es el acorde entero, bien escrito, y es el mismo al volver a la pregunta.
+    if (e.debia) { const c = e.debia.acorde, x = analizarXS(e.tono, a, c), midis = (n) => n.map((m) => m.midi); assert.deepEqual([x.errores, x.dudoso, c[e.debia.v].midi], [[], false, e.debia.nota.midi], e.id);
+      assert.deepEqual([...new Set(c.map(clase))].sort(), [...new Set(b.map(clase))].sort()); assert.deepEqual(midis(reconstruirEnlaceXS(e.id, e.debia.nota.midi).debia.acorde), midis(c)); }
     assert.equal(lejos.length, tipo === "salto" ? 1 : 0, e.id);
+    // ¿Alguna voz se podría mover menos? Si está bien, ninguna: todas van ya a la nota del acorde que les queda más cerca. Si no, al menos la que salta.
+    if (foco === "cercanas" || tipo === "salto") for (const v of foco ? ARRIBA : e.voces) { const cerca = Math.min(...[-3, -2, -1, 0, 1, 2, 3].filter((d) => b.some((n) => (n.paso - a[v].paso - d + 70) % 7 === 0)).map(Math.abs)); assert.equal(Math.abs(b[v].paso - a[v].paso) > cerca, tipo === "salto", `${e.id} ${v}`); }
+  }
+});
+test("en las prácticas de las XS se alternan la escritura para coro y la de piano", () => {
+  for (const c of ["comunes", "cercanas", "tendenciales"]) for (let i = 1; i <= 8; i++) {
+    const p = crearPractica({ conceptos: [c], total: 10, azar: azarFijo(i), ahora: () => HOY }), son = [];
+    while (!p.terminada) { son.push(p.siguiente().textura); p.responder("correcto"); }
+    assert.ok(son.every((t, k) => !k || t !== son[k - 1]), `${c}: ${son}`);
   }
 });
 test("los acordes de las XS van cifrados como en clase", () => {

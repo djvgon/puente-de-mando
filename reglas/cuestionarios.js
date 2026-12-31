@@ -3,7 +3,7 @@ import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, not
 import { cabeEn, conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
 import "./pasos.js";
-import { casosDelUnisono, comoSeEvitan, comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
+import { casosDelUnisono, comoSeEvitan, comoSeEvitanDirectas, comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
 import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS } from "./enlaces.js";
 import { cuadricula } from "./fichas.js";
@@ -364,7 +364,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     const titular = tipo === "fin_otra" ? `${bien ? "Eso es: no" : "No"} es conclusivo.` : acorde.familia === "MF" ? `${bien ? "Eso es:" : "No, es"} ${suTitulo}.` : perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" && siBien() ? `${bien ? "Eso es" : "No"}: ${minuscula(siBien())}` : FAMILIAS[acorde.familia ?? "Y"][tipo].consejo && senaladas ? `${bien ? "Eso es" : "No"}: ${suTitulo}.` : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (tipo === "incompleto" ? "Falta una, pero no es esa." : tipo === "alienigena" ? "Hay una, pero no es esa." : acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
     const dibujo = dibujarCorregido(acorde);
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
-      <div class="papel ${["tesitura", "distancia", "cruce_melodico"].includes(tipo) || esMelodia(acorde) || (enlace && dibujo.includes("hilo")) ? "ancho" : ""}">${dibujo}${OIR}</div>
+      <div class="papel ${["tesitura", "distancia", "cruce_melodico"].includes(tipo) || esMelodia(acorde) || (enlace && /hilo|con-arreglo/.test(dibujo)) ? "ancho" : ""}">${dibujo}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
         <h3>${titular}</h3>
         <p>${tipo === "correcto" && marcada !== tipo ? (DESCARTAR[acorde.familia] ?? descartar)(acorde, marcada) : decir(acorde)}</p>
@@ -421,7 +421,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   const enDibujo = (t) => (["distancia", "cruce", "unisono"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   // Un caso de las XS o de la melodía: lo que está bien, mirando la regla de la que se habla.
   const deUnCaso = (c, id, debia, foco) => { const a = reconstruir(debia ? [id, debia] : id), e = a.tipo === "correcto" || c === "reposo" ? { ...a, foco: foco ?? c } : a; return id.startsWith("XS") ? dibujarEnlaceXS(e, { corregido: true, grados: c === "tendenciales" }) : dibujarMelodia(c === "reposo" ? delFinal(e) : e, { corregido: true }); };
-  const conCasos = (c, textura) => `<div class="con-casos">${CONCEPTOS[c].casos.map(([dice, en, debia, foco]) => (dice ? `<p>${dice}</p>` : "") + (typeof en === "string" ? deUnCaso(c, en, debia, foco) : dibujarEnlace(reconstruir(`XN·${textura}·DoM·${en[textura]}`), { corregido: true }))).join("")}${CONCEPTOS[c].evitar ? `<p>${CONCEPTOS[c].motivo}</p>` + comoSeEvitan(...CONCEPTOS[c].evitar.map((x) => reconstruir(`XN·coro·DoM·${x}`))) : ""}</div>`;
+  const conCasos = (c, textura) => `<div class="con-casos">${CONCEPTOS[c].casos.map(([dice, en, debia, foco]) => (dice ? `<p>${dice}</p>` : "") + (typeof en === "string" ? deUnCaso(c, en, debia, foco) : dibujarEnlace(reconstruir(`XN·${textura}·DoM·${en[textura]}`), { corregido: true }))).join("")}${CONCEPTOS[c].evitar ? `<p>${CONCEPTOS[c].motivo}</p>` + (c === "directas" ? comoSeEvitanDirectas : comoSeEvitan)(...CONCEPTOS[c].evitar[textura].map((x) => reconstruir(`XN·${textura}·DoM·${x}`))) : ""}</div>`;
   const reglaEnDibujo = (t, textura = "piano") => { if (t === "unisonos") return casosDelUnisono(); if (CONCEPTOS[t].casos) return conCasos(t, textura); const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-${CONCEPTOS[t].texturas?.[0] ?? "piano"}`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
   const trasElDibujo = (c) => [!c.evitar && c.motivo, c.tambien, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
