@@ -49,7 +49,9 @@ export const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 
 // (Diego, 31-XII-2026). En estado fundamental, nada. Devuelve también cómo se leen. Las XS sí llevan tonalidad y grados: van de la sensible y la dominante.
 function cifras(e) {
   const c = e.acordes.map((x) => cifrar(e.tono, x).cifra), una = (t, i, yy) => `<text class="cifra suelta" text-anchor="middle" x="${X[i] + CABEZA / 2}" y="${yy}">${t}</text>`;
-  return { s: c.map((t, i) => (t === "64" ? una("6", i, 303) + una("4", i, 319) : t ? una(t, i, 308) : "")).join(""), dice: `cifrados: ${c.map((t) => ({ "": "estado fundamental", 64: "6/4" }[t] ?? t)).join(", ")}` };
+  // Pegadas al bajo, y los dos acordes a la misma altura: que se vea a qué acorde cifran (Diego).
+  const suelo = Math.max(FA, ...e.acordes.map((x) => y(3, x[3].paso) + (e.textura === "piano" && x[3].paso < 15 ? 5 : PLICA))) + 19;
+  return { s: c.map((t, i) => (t === "64" ? una("6", i, suelo) + una("4", i, suelo + 16) : t ? una(t, i, suelo) : "")).join(""), dice: `cifrados: ${c.map((t) => ({ "": "estado fundamental", 64: "6/4" }[t] ?? t)).join(", ")}` };
 }
 
 // La tonalidad va debajo de la clave de fa, delante de los acordes cifrados, y nunca encima del pentagrama (Diego).
@@ -193,5 +195,5 @@ export function dibujarEnlace(e, { corregido = false, tocables = false, titulo =
     encima = `<g class="${color}">${encima}</g>`;
   }
   const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + encima + a.toques + b.toques;
-  return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${cifras(e).dice}">${total}${cifras(e).s}</svg>`;
+  return `<svg class="partitura con-cifras" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${cifras(e).dice}">${total}${cifras(e).s}</svg>`;
 }

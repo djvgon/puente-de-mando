@@ -47,7 +47,9 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .partitura .rotulo.escalon { font-weight: 600; stroke: none; }
 .partitura .rotulo.escalon.subida { font-size: 17px; font-weight: 700; }
 .partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada, .central) .rotulo { font-weight: 600; }
-.papel:not(.ancho):has(.grado) button { bottom: auto; top: .4rem; }
+.papel:not(.ancho):has(.grado, .con-cifras) button { bottom: auto; top: .4rem; }
+/* En los móviles más estrechos, encima de la partitura, para no tapar la soprano. */
+@media (max-width: 24rem) { .papel:not(.ancho):has(.con-cifras) button { position: static; display: block; margin: .15rem 0 .2rem auto; } }
 /* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
 .papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; } .papel.ancho .partitura:has(.hilo) { max-width: 29.2rem; }
 .papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }
