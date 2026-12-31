@@ -588,10 +588,16 @@ test("la novedad de la entrada enciende el paso en que se está y deja de salir 
     const p = await abrir(c);
     await p.evaluate(() => { document.body.innerHTML = '<div id="nueva"></div>';
       puente.ponerPuerta(document.querySelector("#nueva"), { aspecto: "armonizar", novedad: { hasta: "2027-01-17", texto: "esto cambia.", guia: "sigue los pasos:", pasos: ["Uno", "Dos", "Tres"] } }); });
-    await p.getByText("Para acceder a la app").waitFor();
-    assert.equal(await p.getByText("esto cambia.").count(), +sale); assert.equal(await p.getByText("Para acceder a la app, sigue los pasos:").count(), +sale);
-    assert.equal(await p.getByText("Para acceder a la app, entra con tu cuenta.").count(), +!sale);
-    if (sale) assert.equal(await p.locator("[aria-current=step]").textContent(), "1Uno");
+    await p.getByText("Para acceder a esta aplicación").waitFor();
+    assert.equal(await p.getByText("esto cambia.").count(), +sale); assert.equal(await p.getByText("Para acceder a esta aplicación, sigue los pasos:").count(), +sale);
+    assert.equal(await p.getByText("Para acceder a esta aplicación, entra con tu cuenta.").count(), +!sale);
+    if (sale) {
+      assert.equal(await p.locator("[aria-current=step]").textContent(), "1Uno");
+      const letra = () => p.locator("input").evaluate((i) => parseFloat(getComputedStyle(i).fontSize));   // con menos de 16, el iPhone amplía la página al tocarlo y no vuelve
+      assert.ok(await letra() >= 16);
+      await p.getByLabel("Tu correo de estudiante").fill("ana@example.com"); await p.getByRole("button", { name: "Enviarme un código" }).click();
+      await p.locator("[name=codigo]").waitFor(); assert.ok(await letra() >= 16); assert.equal(await p.locator("[aria-current=step]").textContent(), "3Tres");
+    }
     await c.close();
   }
 });
