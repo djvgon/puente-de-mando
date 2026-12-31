@@ -50,7 +50,7 @@ const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const enLista = (cosas) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
 
 // Un ejemplo fijo de cada error, para su primera pantalla.
-const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "Lam·76-72-72-57",
+export const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "DoM·76-67-67-48",
   comunes: "XS·coro·DoM·76-72-69-57·74-69-65-62", cercanas: ["XS·piano·DoM·69-64-57-48·71-67-62-43", 59], tendenciales: ["XS·coro·SolM·78-69-60-50·76-71-59-55", 79],
   "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41",
   reposo: "M·DoM·1111-211-4·64-65-67-69-67-65-64-62", culminante: "M·FaM·211-211-22-4·69-70-72-74-77-74-77-76-77", menor: "M·Lam·22-1111-4·64-72-71-64-65-68-69", saltos: "M·ReM·1111-211-4·69-71-69-67-66-74-76-78", extremas: "M·DoM·1111-1111-4·67-65-67-69-71-69-67-65-64" };
