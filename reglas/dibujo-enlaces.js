@@ -83,6 +83,12 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
   return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="tonalidad" x="13" y="316">${nombre}</text>${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
 }
 
+// Una flecha de una cabeza a otra; `antes` y `despues`, lo que se aparta de cada una.
+function flechaDe(de, hasta, antes, despues = 3) {
+  const x1 = de.x + CABEZA + despues, x2 = hasta.x - antes, y2 = de.y + ((hasta.y - de.y) * (x2 - x1)) / (hasta.x - x1), giro = Math.atan2(y2 - de.y, x2 - x1);
+  return linea(x1, de.y, x2, y2, 2) + `<path d="M${x2 - 8 * Math.cos(giro - 0.5)} ${y2 - 8 * Math.sin(giro - 0.5)}L${x2} ${y2}L${x2 - 8 * Math.cos(giro + 0.5)} ${y2 - 8 * Math.sin(giro + 0.5)}" fill="none" stroke-width="2"/>`;
+}
+
 // Un cruzamiento melódico: en rojo, la voz que pasa, de una nota a otra; en morado, la nota que tenía su vecina, repetida junto a la nueva y a su
 // misma altura, para que se vea cuál queda por encima. Si la vecina está en el otro pentagrama, se repite en el de la voz que pasa.
 function dibujarCruceMelodico(e, titulo) {
@@ -96,9 +102,7 @@ function dibujarCruceMelodico(e, titulo) {
   // Los dos nombres, a la derecha, en el orden en que suenan.
   const medio = (alto + llega.y) / 2, rotulo = (clase, voz, n, yy, de_, x) => `<g class="${clase}"><g class="hilo">${linea(x, de_, FIN + 8, yy, 1, 'stroke-dasharray="1.5 3"')}</g><text class="rotulo" x="${FIN + 12}" y="${yy + 4}">${VOCES[voz]} <tspan class="su-nota">${n.nombre}</tspan></text></g>`;
   const arriba = medio - 10, abajo = medio + 10;
-  const x1 = sale.x + CABEZA + 3, x2 = llega.x - (conSuSigno(e.tono, nueva) ? 18 : 4), y2 = sale.y + ((llega.y - sale.y) * (x2 - x1)) / (llega.x - x1), giro = Math.atan2(y2 - sale.y, x2 - x1);
-  const flecha = `<g class="marcada">${linea(x1, sale.y, x2, y2, 2)}<path d="M${x2 - 8 * Math.cos(giro - 0.5)} ${y2 - 8 * Math.sin(giro - 0.5)}L${x2} ${y2}L${x2 - 8 * Math.cos(giro + 0.5)} ${y2 - 8 * Math.sin(giro + 0.5)}" fill="none" stroke-width="2"/></g>`;
-  const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + flecha + `<g class="fuera">${copia}</g>`
+  const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + `<g class="marcada">${flechaDe(sale, llega, conSuSigno(e.tono, nueva) ? 18 : 4)}</g><g class="fuera">${copia}</g>`
     + rotulo("marcada", pasa, nueva, sube ? arriba : abajo, llega.y, llega.x + CABEZA + 4) + rotulo("fuera", vecina, suya, sube ? abajo : arriba, alto, llega.x + CABEZA + 4);
   return `<svg class="partitura" viewBox="0 0 366 304" role="img" aria-label="${titulo}: ${VOCES[pasa]} pasa de la nota que tenía ${VOCES[vecina]}">${total}</svg>`;
 }
@@ -109,7 +113,13 @@ export function dibujarEnlace(e, { corregido = false, tocables = false, titulo =
   const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = corregido ? Object.fromEntries(e.voces.map((v) => [v, color])) : {};
   const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { tono: e.tono, clase, tocables }));
   let encima = "";
-  if (corregido && e.voces.length) {
+  // El unísono, en un círculo, y una flecha para cada una de sus dos voces, hacia él o desde él.
+  if (corregido && e.unisono) {
+    const donde = (e.unisono.tipo === "unisono_llega" ? b : a).cabezas;
+    for (const v of e.voces) encima += flechaDe(a.cabezas[v], b.cabezas[v], (conSuSigno(e.tono, e.acordes[1][v]) ? 18 : 6) + (donde === b.cabezas ? 3 : 0), donde === a.cabezas ? 5 : 3);
+    for (const [x, yy] of new Map(e.voces.map((v) => [donde[v].y, [donde[v].x, donde[v].y]])).values()) encima += `<circle cx="${x + CABEZA / 2}" cy="${yy}" r="10.5" fill="none" stroke-width="1.8"/>`;
+    encima = `<g class="${color}">${encima}</g>`;
+  } else if (corregido && e.voces.length) {
     const directa = e.tipo.endsWith("directa") || (e.admitida && e.admitida.codigo !== "XN1e");
     const cual = e.admitida && e.tipo === "correcto" ? e.admitida.llega : e.tipo.startsWith("quinta") ? "5ª" : "8ª";
     for (const v of e.voces) {

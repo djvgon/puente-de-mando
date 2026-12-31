@@ -265,9 +265,11 @@ test("con el texto 013 pegado, la página antigua sigue guardando: una respuesta
   assert.deepEqual([vale(1, "cruce"), vale(1, "final"), vale(1, "fin_otra"), vale(2, "cruce"), vale(2, "final"), vale(2, "fin_otra")], [true, true, false, true, false, true]);
 });
 
-test("con el texto 019 pegado, el cruzamiento melódico se acepta en la versión 3 y no en las de antes", () => {
+test("con el texto 019 pegado, el cruzamiento melódico y los unísonos se aceptan en la versión 3 y no en las de antes", () => {
   const vale = (version) => json(`select to_json(extensions.jsonb_matches_schema(esquema, '{"acorde":"XN·coro·DoM·67-64-60-48·74-69-57-41","tipo":"cruce_melodico","marcada":"cruce_melodico"}')) from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = ${version}`);
   assert.deepEqual([vale(1), vale(2), vale(3)], [false, false, true]);
+  assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"unisono_sale","marcada":"unisono_sale"}'))`), "unisonos");
+  assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"fin_otra","marcada":"fin_tonica"}'))`), "reposo");
   assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"cruce_melodico","marcada":"correcto"}'))`), "cruce_melodico");
 });
 

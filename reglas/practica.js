@@ -87,7 +87,9 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     const suyas = tipo === "correcto" ? null : CONCEPTOS[conceptoDe(tipo)].texturas;       // el cruzamiento melódico, solo en coro
     const pedido = { tipo, amplio: tipo === "correcto" && conceptos.includes("cruce_melodico") && azar() < 0.7, textura: textura ?? suyas?.[0] ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
     const posibles = conceptos.flatMap((c) => EXCEPCIONES[c] ?? []);
-    const excepcion = tipo === "correcto" && azar() < CON_EXCEPCION ? alguno(posibles, azar) : null;
+    const solo = conceptos.length === 1 && conceptos[0] === "unisonos";         // ahí todos llevan un unísono: si no, se vería cuál está bien
+    const excepcion = tipo === "correcto" && posibles.length && (solo || azar() < CON_EXCEPCION) ? alguno(posibles, azar) : null;
+    if (excepcion?.startsWith("Y5")) pedido.textura = "coro";
     return generarEnlace({ ...pedido, excepcion }) ?? generarEnlace(pedido);       // de alguna excepción hay pocos: si se acaban, uno normal
   }
 

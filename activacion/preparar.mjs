@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco", "018-menos-preguntas", "019-cruce-melodico"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco", "018-menos-preguntas", "019-cruces-y-unisonos"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -83,8 +83,9 @@ select case when privado.tramo_de('cruce') = 10 and privado.tramo_de('jefe') = 1
 `);
 
 // Para el proyecto que ya las tenía antes de que existiera 019.
-dejar("19-cruce-melodico-REAL.txt", `${leer("base-de-datos/019-cruce-melodico.sql")}
-select case when exists (select from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = 3 and esquema::jsonb #> '{properties,tipo,enum}' ? 'cruce_melodico') then 'LISTO' else 'FALTA' end as resultado;
+dejar("19-cruces-y-unisonos-REAL.txt", `${leer("base-de-datos/019-cruces-y-unisonos.sql")}
+select case when exists (select from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = 3 and esquema::jsonb #> '{properties,tipo,enum}' ? 'unisono_sale')
+             and privado.concepto_de('{"tipo":"unisono_llega","marcada":"correcto"}') = 'unisonos' then 'LISTO' else 'FALTA' end as resultado;
 `);
 
 if (direccion) {

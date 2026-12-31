@@ -18,7 +18,8 @@ import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./re
 import { callar, preparar, tocar } from "./sonido.js";
 
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
-export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
+export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1).filter((t) => !t.startsWith("unisono")),       // el unísono se ve: no hay nada que señalar
+  ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
 export const SENALAR = ["alienigena", ...DE_ENLACE];        // la nota alienígena, también (Diego)
 const PREGUNTAS_REPASO = 10, MEZCLAR = 2;   // MEZCLAR: repasos dentro de cada práctica
 const VIDA = paraSuperar(PRACTICAS.jefe.total);
@@ -55,7 +56,7 @@ const conOjo = (r) => (r?.ojo ? [r.ojo[0], r.ojo[1] + onceLineas(), r.ojo[2]] : 
 // Un ejemplo fijo de cada error, para su primera pantalla.
 export const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "DoM·76-67-67-48",
   comunes: "XS·coro·DoM·76-72-69-57·74-69-65-62", cercanas: ["XS·piano·DoM·69-64-57-48·71-67-62-43", 59], tendenciales: ["XS·coro·SolM·78-69-60-50·76-71-59-55", 79],
-  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41", "cruce_melodico-coro": "XN·coro·DoM·67-64-60-48·74-69-57-41",
+  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41", "cruce_melodico-coro": "XN·coro·DoM·67-64-60-48·74-69-57-41", "unisonos-coro": "XN·coro·DoM·72-69-60-53·67-67-60-52",
   reposo: "M·DoM·1111-211-4·64-65-67-69-67-65-64-62", culminante: "M·FaM·211-211-22-4·69-70-72-74-77-74-77-76-77", menor: "M·Lam·22-1111-4·64-72-71-64-65-68-69", saltos: "M·ReM·1111-211-4·69-71-69-67-66-74-76-78", extremas: "M·DoM·1111-1111-4·67-65-67-69-71-69-67-65-64" };
 function reconstruir(id) {
   if (Array.isArray(id) || id.startsWith("XS")) return reconstruirEnlaceXS(...[id].flat());
@@ -243,7 +244,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     const p = id === "repaso" ? { titulo: "Repaso de hoy", conceptos: hoy, total: PREGUNTAS_REPASO, aviso: `Hoy: ${enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase()))}.` } : PRACTICAS[id];
     if (!p.conceptos.length) return abrir();
     // Dentro de cada regla, algún caso de las ya superadas de su misma familia, con las mismas respuestas: antes las que tocan, y luego las que tocarán antes.
-    const repasos = p.conceptos.length > 1 || id === "repaso" ? [] : superadas().filter((t) => t !== p.conceptos[0] && familiaDe(t) === familiaDe(p.conceptos[0]) && cabeEn(t, p.textura)).sort((a, b) => memoria.reglas[a].vence - memoria.reglas[b].vence).slice(0, MEZCLAR);
+    const repasos = p.conceptos.length > 1 || id === "repaso" || CONCEPTOS[p.conceptos[0]].aparte ? [] : superadas().filter((t) => t !== p.conceptos[0] && familiaDe(t) === familiaDe(p.conceptos[0]) && cabeEn(t, p.textura)).sort((a, b) => memoria.reglas[a].vence - memoria.reglas[b].vence).slice(0, MEZCLAR);
     const ficha = puente?.abrirFicha({ repartida: false, modo: MODO, titulo: `${MODO} · ${p.enRegistro ?? p.titulo}`, lecciones: [LECCION], filtro: { practica: id },
       fragmentos: Array.from({ length: id === "repaso" ? p.total : COMO_MUCHO }, (_, i) => String(i + 1)) });
     practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, hastaLograrlo: id !== "repaso", minimo: esJefe(id) ? 0 : p.total, repasos, memoria, ahora }) };

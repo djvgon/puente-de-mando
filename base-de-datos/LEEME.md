@@ -12,7 +12,7 @@
 | `012-anotaciones.sql` | Los ejercicios escritos que el profesor corrige en clase, y su paso a la hoja |
 | `013-melodia.sql` | Las tres respuestas del final de la melodía, en los cuestionarios de reglas |
 | `018-menos-preguntas.sql` | Los candados, con 9 de 10; los monstruos, con 14 de 15 |
-| `019-cruce-melodico.sql` | La respuesta «Cruzamiento melódico», en los cuestionarios de enlaces |
+| `019-cruces-y-unisonos.sql` | Las respuestas de cruzamiento melódico y de unísonos, en los cuestionarios de enlaces |
 | `014-banco.sql` | Los fragmentos del banco de Armonizar que el profesor envía desde el Configurador para que se publiquen |
 | `016-material.sql` | Las partituras sin publicar y las correcciones del índice de temas, solo para el profesor |
 | `correo/codigo.html` | El correo que recibe quien pide un código |

@@ -12,7 +12,7 @@ export const CONCEPTOS = Object.fromEntries([...ERRORES.map((t) => [t, { ...TIPO
   ...Object.entries(REGLAS_XS).map(([c, x]) => [c, { ...x, familia: "XS" }]), ...Object.entries(REGLAS_XN).map(([c, x]) => [c, { ...x, familia: "XN" }]), ...Object.entries(REGLAS_MF).map(([c, x]) => [c, { ...x, familia: "MF" }]), ...Object.entries(REGLAS_M).map(([c, x]) => [c, { ...x, familia: "M" }])]);
 export const TODOS = Object.keys(CONCEPTOS);
 // ¿Puede repasarse esa regla en una práctica de esa textura? El cruzamiento melódico, entre enlaces de piano, delataría la respuesta.
-export const cabeEn = (c, textura) => !textura || (CONCEPTOS[c].texturas ?? [textura]).includes(textura);
+export const cabeEn = (c, textura) => !CONCEPTOS[c].aparte && (!textura || (CONCEPTOS[c].texturas ?? [textura]).includes(textura));
 
 const DE_TIPO = Object.fromEntries(TODOS.flatMap((c) => CONCEPTOS[c].tipos.map((t) => [t, c])));
 export const conceptoDe = (tipo) => DE_TIPO[tipo] ?? tipo;
@@ -43,7 +43,7 @@ const texturasDe = (c) => REGLAS_XN[c].texturas ?? Object.keys(TEXTURAS);
 // Cada fila de la portada, con su candado de piano y su candado de coro (`seguidas-piano`, `directas-coro`…), o con uno solo.
 export const FILAS_XN = DEL_ENLACE.map((c) => [c, REGLAS_XN[c].titulo, texturasDe(c)]);
 for (const [c, titulo, texturas] of FILAS_XN) for (const textura of texturas) PRACTICAS[`${c}-${textura}`] = { titulo: texturas.length > 1 ? `${titulo} (${textura})` : titulo, pregunta: REGLAS_XN[c].pregunta, conceptos: [c], total: PREGUNTAS, familia: "XN", textura, aviso: REGLAS_XN[c].aviso };
-PRACTICAS["jefe-xn"] = { titulo: "El monstruo de las quintas y octavas", conceptos: DEL_ENLACE, total: MEZCLADAS, familia: "XN", aviso: "Puede haber quintas u octavas, seguidas o directas, o un cruzamiento melódico. Compara las voces de dos en dos." };
+PRACTICAS["jefe-xn"] = { titulo: "El monstruo de las quintas y octavas", conceptos: DEL_ENLACE, total: MEZCLADAS, familia: "XN", aviso: "Puede haber quintas u octavas, seguidas o directas, un cruzamiento melódico o un unísono mal llevado. Compara las voces de dos en dos." };
 const DE_MELODIA = { ...REGLAS_MF, ...REGLAS_M };
 for (const [c, x] of Object.entries(DE_MELODIA)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "M", aviso: x.aviso };
 PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(DE_MELODIA), total: MEZCLADAS, familia: "M", aviso: "Mira en orden: el punto culminante, los saltos, los extremos y, en menor, las alteraciones. Otras veces te preguntaré por el final: ahí, mira solo la última nota de la soprano." };
@@ -52,7 +52,7 @@ PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.
 export const GRUPOS = {
   Y: { titulo: "El acorde", jefe: "jefe", mezcla: "acordes con las seis reglas mezcladas" },
   XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las tres reglas mezcladas" },
-  XN: { titulo: "Al enlazar acordes, lo que no hacer", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, y cruzamientos melódicos" },
+  XN: { titulo: "Al enlazar acordes, lo que no hacer", jefe: "jefe-xn", mezcla: "enlaces con quintas y octavas, seguidas y directas, cruzamientos melódicos y unísonos" },
   // No son reglas para escribir melodías, sino recomendaciones para las voces de un ejercicio de armonía (Diego, 26-XII-2026).
   M: { titulo: "La melodía de cada voz", nota: "Son recomendaciones para escribir las voces de la armonía, o partes reales, que normalmente sirven de acompañamiento. No están pensadas para las melodías principales, las que se quedan en la memoria. En tus ejercicios de armonía practicarás esta escritura de voces.", jefe: "jefe-m", mezcla: "melodías con las cinco reglas mezcladas" },
 };
