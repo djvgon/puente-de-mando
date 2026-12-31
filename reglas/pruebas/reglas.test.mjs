@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
-import { respuestasDe } from "../cuestionarios.js";
+import { EJEMPLOS, respuestasDe } from "../cuestionarios.js";
 import { FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { golpesDe } from "../cuestionarios.js";
@@ -63,11 +63,28 @@ test("en la solución se ven en color las voces culpables, y solo esas", () => {
     assert.deepEqual(conColor.sort(), a.voces, tipo);
   }
 });
+test("en la solución de «distancia», las cuatro voces con su nota y los tres intervalos: en rojo, solo el que se pasa, y sin pisarse", () => {
+  for (const a of banco().distancia) {
+    const s = dibujarConDistancia(a), [mal] = a.voces, alturas = [...s.matchAll(/<text class="rotulo[^>]* y="([\d.]+)"/g)].map((m) => Number(m[1]));
+    const verdes = [...s.matchAll(/class="practicable">.*?<text[^>]*>([^<]*)</g)].map((m) => m[1]), entre = [0, 1, 2].map((v) => a.notas[v].paso - a.notas[v + 1].paso + 1), dice = (n) => (n > 8 ? `8ª+${n - 7}ª` : `${n}ª`);
+    assert.equal((s.match(/Más de una octava/g) ?? []).length, 1); assert.ok(s.includes(`(${dice(entre[mal])}) 💥`)); assert.ok(entre[mal] > 8);
+    assert.deepEqual(verdes, entre.filter((_, v) => v !== mal).map(dice), a.id);
+    for (const [v, n] of a.notas.entries()) assert.ok(s.includes(`${VOCES[v]} <tspan class="su-nota">${n.nombre}<`));
+    alturas.slice(1).forEach((yy, v) => assert.ok(yy - alturas[v] > (v === mal ? 51 : 39), a.id)); assert.ok(alturas[0] > 12 && alturas[3] < 300, a.id);
+    assert.ok(explicar(a).endsWith(`hay más de una octava (${dice(entre[mal])}).`));
+  }
+});
 test("entre tenor y bajo puede haber más de una octava, o de dos", () => {
   assert.deepEqual(clasificar(triada("DoM"), alturas("mi4 do4 sol3 do1")).map((f) => f.tipo), ["tesitura"]);
   assert.deepEqual(clasificar(triada("SolM"), alturas("re4 si3 sol3 sol1")).map((f) => f.tipo), []);
 });
 
+test("el ejemplo de cada regla del acorde tiene ese error y ningún otro", () => {
+  for (const t of ERRORES) {
+    const [nombre, alturas] = EJEMPLOS[t].split("·");
+    assert.deepEqual(clasificar(TRIADAS.find((x) => x.id === nombre), alturas.split("-").map(Number)).map((f) => f.tipo), [t]);
+  }
+});
 test("una nota alienígena no forma otro acorde conocido", () => {
   const conocidos = [];
   for (let r = 0; r < 12; r++) for (const f of [[0, 4, 7], [0, 3, 7], [0, 3, 6], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 6, 9]]) conocidos.push(f.map((i) => (r + i) % 12).sort((a, b) => a - b).join());

@@ -1,6 +1,6 @@
 // Dibuja un acorde en escritura para coro: dos pentagramas, dos voces en cada uno, con las plicas contrarias.
 // El marco es siempre el mismo, para que la partitura no baile de una pregunta a otra. Un espacio mide 10.
-import { nombrePaso, TEXTO_TESITURA, VOCES, ZONAS } from "./acordes.js";
+import { enOctavas, nombrePaso, TEXTO_TESITURA, VOCES, ZONAS } from "./acordes.js";
 
 const DE_LA_VOZ = ["de la soprano", "de la contralto", "del tenor", "del bajo"];
 const ANCHO = 266, ALTO = 304;
@@ -123,12 +123,21 @@ export function dibujarTesitura(v) {
   return `<svg class="partitura" viewBox="0 ${arriba} ${ancho} ${barra + 26 - arriba}" role="img" aria-label="Tesitura ${DE_LA_VOZ[v]}: ${TEXTO_TESITURA[v]}">${s}${escala(v, 50, 21, barra, barra + 20)}</svg>`;
 }
 
-// Dos voces demasiado lejos: una flecha de una nota a la otra dice cuánto (Diego: los nombres de las notas no aportan).
+// Dos voces demasiado lejos: a la derecha, las cuatro voces por su nombre y, entre una y otra, una flecha con su intervalo: en rojo el
+// que se pasa de la octava, dicho como suma (8ª+3ª, no 10ª), y en verde los demás (Diego, 31-XII-2026). Con las voces muy juntas los
+// nombres se apartan para que quepan las flechas; una línea de puntos une cada uno con su nota.
 export function dibujarConDistancia(acorde) {
-  const [v, w] = acorde.voces, x = X + CABEZA + 16, de = y(v, acorde.notas[v].paso), a = y(w, acorde.notas[w].paso), medio = (de + a) / 2;
-  const punta = (yy, s) => `<path d="M${x - 4.5} ${yy + 8 * s}L${x} ${yy}L${x + 4.5} ${yy + 8 * s}" fill="none" stroke-width="2"/>`;
-  const texto = ["más de", "una octava"].map((t, i) => `<text class="rotulo marcada" x="176" y="${medio - 3 + i * 14}">${t}</text>`).join("");
-  return dibujar(acorde, { marcar: [v, w], encima: `<g class="marcada">${linea(x, de + 1, x, a - 1, 2)}${punta(de, 1)}${punta(a, -1)}</g>${texto}`, titulo: `Acorde a cuatro voces: entre ${VOCES[v]} y ${VOCES[w]} hay más de una octava` });
+  const [mal] = acorde.voces, alto = acorde.notas.map((n, v) => y(v, n.paso)), sitio = [...alto], hueco = (v) => (v === mal ? 52 : 40);
+  for (let k = 0; k < 200; k++) for (let v = 0; v < 3; v++) { const falta = hueco(v) - (sitio[v + 1] - sitio[v]); if (falta > 0) { sitio[v] -= falta / 2; sitio[v + 1] += falta / 2; } }
+  let s = "";
+  for (let v = 0; v < 4; v++) s += `<g class="hilo">${linea(X + CABEZA + 5, alto[v], 184, sitio[v], 1, 'stroke-dasharray="1.5 3"')}</g><text class="rotulo ${acorde.voces.includes(v) ? "marcada" : ""}" x="188" y="${sitio[v] + 4}">${VOCES[v]} <tspan class="su-nota">${acorde.notas[v].nombre}</tspan></text>`;
+  for (let v = 0; v < 3; v++) {
+    const de = sitio[v] + 9, a = sitio[v + 1] - 9, medio = (de + a) / 2, x = 200, cuanto = enOctavas(acorde, v), grueso = v === mal ? 2.4 : 1.6;
+    const punta = (yy, d) => `M${x - 4.2} ${yy + d}L${x} ${yy}L${x + 4.2} ${yy + d}`;
+    s += `<g class="${v === mal ? "marcada" : "practicable"}">${linea(x, de, x, a, grueso)}<path d="${punta(de, 7)}${punta(a, -7)}" fill="none" stroke-width="${grueso}"/>${v === mal
+      ? `<text class="intervalo" x="210" y="${medio - 4}">Más de una octava</text><text class="intervalo" x="210" y="${medio + 13}">(${cuanto}) 💥</text>` : `<text class="intervalo" x="210" y="${medio + 5}">${cuanto}</text>`}</g>`;
+  }
+  return dibujar(acorde, { marcar: acorde.voces, ancho: 338, encima: s, titulo: `Acorde a cuatro voces: entre ${VOCES[mal]} y ${VOCES[mal + 1]} hay más de una octava, ${enOctavas(acorde, mal)}` });
 }
 
 // Dos voces cruzadas: sus nombres, a la derecha, en el orden en que deberían estar, y una línea de cada nombre a su nota.

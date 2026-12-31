@@ -40,7 +40,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .partitura .tonalidad { font: 15px Georgia, "Times New Roman", serif; }
 .partitura .grado { font: 700 22px Georgia, "Times New Roman", serif; } .partitura .cifra { font: 700 15.5px Georgia, "Times New Roman", serif; }
 .partitura .quinta { fill: #fff; font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-.partitura .intervalo { font-size: 15px; font-weight: 700; } .partitura .marcada { color: var(--mal); font-weight: 700; }
+.partitura .intervalo { font-size: 15px; font-weight: 700; } .partitura .marcada { color: var(--mal); font-weight: 700; } .partitura .marcada .intervalo { font-size: 13.5px; } .partitura:has(.hilo) .intervalo { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .partitura .hilo { color: #8a8393; } .partitura .su-nota { font-weight: 700; } .partitura .rotulo.marcada { font-weight: 400; }
 
 /* Las zonas de la tesitura */
 .extrema { color: #c62318; } .practicable { color: #1b7f43; } .central { color: #1d57c9; } .partitura .fuera { color: var(--marca); }
@@ -49,7 +49,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada) .rotulo { font-weight: 600; }
 .papel:not(.ancho):has(.grado) button { bottom: auto; top: .4rem; }
 /* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
-.papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; }
+.papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; } .papel.ancho .partitura:has(.hilo) { max-width: 29.2rem; }
 .papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }
 .superada { color: var(--bien); }
 .zonas { list-style: none; padding: 0; margin-top: .4rem; font-size: .9rem; }
@@ -160,7 +160,7 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 
 dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 12px; padding: 1.25rem; color: inherit; background: var(--papel); }
 dialog::backdrop { background: rgb(36 22 48 / .6); }
-dialog li { margin-top: .9rem; } dialog li:has(.partitura) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: center; gap: 0 1rem; } dialog li .partitura { max-width: 14rem; } dialog ul { list-style: none; padding: 0; }
+dialog li { margin-top: .9rem; } dialog li:has(.partitura) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: center; gap: 0 1rem; } dialog li .partitura { max-width: 14rem; } dialog li .partitura:has(.hilo) { max-width: 19rem; } dialog ul { list-style: none; padding: 0; }
 dialog small { color: var(--suave); white-space: nowrap; }
 dialog h3 { margin-top: 1.25rem; }
 dialog button { margin-top: 1rem; width: 100%; }
