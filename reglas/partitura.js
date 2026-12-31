@@ -66,8 +66,8 @@ export function acordeDeCoro(notas, x0, { tono, clase = {}, tocables = false }) 
 
 // `marcar`: voces destacadas, en rojo si no se da otra `clase` (una, o una para cada voz). `nombres`: las voces que llevan al
 // lado su nombre y su nota. `tocables`: cada nota lleva encima un círculo que se puede pulsar.
-// `ancho`, `debajo` y `encima` dejan sitio y dibujo para la tesitura.
-export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", ancho = ANCHO, debajo = "", encima = "", titulo = "Acorde a cuatro voces", tocables = false } = {}) {
+// `ancho`, `alto`, `debajo` y `encima` dejan sitio y dibujo para la tesitura.
+export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", ancho = ANCHO, alto = ALTO, debajo = "", encima = "", titulo = "Acorde a cuatro voces", tocables = false } = {}) {
   const color = Object.fromEntries(marcar.map((v) => [v, typeof clase === "string" ? clase : clase[v]]));
   const { s, toques, cabezas } = acordeDeCoro(acorde.notas, X, { tono: acorde.triada, clase: color, tocables });
   let hasta = -99, rotulos = "";
@@ -75,7 +75,7 @@ export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", 
     hasta = Math.max(cabezas[v].y + 4, hasta + 14);
     rotulos += `<text class="rotulo ${color[v] ?? ""}" x="176" y="${hasta}">${VOCES[v]} ${acorde.notas[v].nombre}</text>`;
   }
-  return `<svg class="partitura" viewBox="0 0 ${ancho} ${ALTO}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${debajo}${marco(168, acorde.triada)}${s}${rotulos}${encima}${toques}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 ${ancho} ${alto}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${debajo}${marco(168, acorde.triada)}${s}${rotulos}${encima}${toques}</svg>`;
 }
 
 // La tesitura de una voz, nota a nota, con sus tres zonas en color. Junto a la escala, una barra más gruesa cuanto más
@@ -98,19 +98,19 @@ function escala(v, x0, separacion, barra, rotulos) {
   return s;
 }
 
-// Un acorde con una voz fuera de su tesitura: la escala de esa voz sigue en su mismo pentagrama, y una línea de puntos
-// lleva hasta ella la altura de la nota que se ha salido.
+// Un acorde con una voz fuera de su tesitura: la escala de esa voz sigue en su mismo pentagrama, y una línea de puntos lleva hasta ella la
+// altura de la nota que se ha salido. Todo se dice en la partitura (Diego, 31-XII-2026): qué nota es y para qué voz, de quién es la tesitura y
+// qué quiere decir cada color. Las demás voces no llevan nombre: aquí estorban.
 export function dibujarConTesitura(acorde) {
-  const v = acorde.voces[0], n = acorde.notas[v], base = v < 2 ? SOL : FA, yy = y(v, n.paso), FIN = 376;
+  const v = acorde.voces[0], n = acorde.notas[v], base = v < 2 ? SOL : FA, yy = y(v, n.paso), FIN = 376, INICIO = 183, sube = n.paso > ZONAS[v].extremas[1];
   let s = "";
   for (let i = 0; i < 5; i++) s += linea(168, base - i * 10, FIN, base - i * 10, 1);
-  // La contralto lleva la barra encima, porque debajo están los nombres del tenor y el bajo.
-  const barra = v === 1 ? Math.min(48, yy - 14) : Math.max(base + 14, y(v, Math.min(ZONAS[v].extremas[0], n.paso)) + 14);
-  s += escala(v, 183, 14.4, barra, v === 1 ? barra - 11 : barra + 20);
-  s += `<g class="fuera">${linea(X + CABEZA + 6, yy, FIN, yy, 1.4, 'stroke-dasharray="2 4"')}</g>`;
-  const encima = `<text class="rotulo fuera" text-anchor="end" x="${X - 8}" y="${yy + 4}">${n.nombre}</text>`;
-  const otras = v < 2 ? [2, 3] : [0, 1];
-  return dibujar(acorde, { marcar: [v], clase: "fuera", nombres: otras, ancho: FIN + 4, debajo: s, encima, titulo: `Acorde a cuatro voces, con la tesitura ${DE_LA_VOZ[v]}: ${TEXTO_TESITURA[v]}` });
+  const dice = sube ? yy - 6 : Math.max(yy, base) + 14, barra = sube ? Math.max(base, y(v, ZONAS[v].extremas[0])) + 14 : dice + 16, titulo = barra + 38, colores = barra + 55;
+  s += escala(v, INICIO, 14.4, barra, barra + 20);
+  s += `<g class="fuera">${linea(X + CABEZA + 6, yy, FIN, yy, 1.4, 'stroke-dasharray="2 4"')}<text class="rotulo" x="${INICIO}" y="${dice}">${n.nombre}: muy ${sube ? "agudo" : "grave"} para ${v < 2 ? "la" : "el"} ${VOCES[v]}</text></g>`;
+  s += `<text class="rotulo de-quien" x="${INICIO}" y="${titulo}">Tesitura ${DE_LA_VOZ[v]}</text>`;
+  s += `<text class="colores" x="${INICIO}" y="${colores}"><tspan class="extrema">extremas</tspan><tspan class="practicable" dx="8">practicable</tspan><tspan class="central" dx="8">registro ducha</tspan></text>`;
+  return dibujar(acorde, { marcar: [v], clase: "fuera", ancho: FIN + 4, alto: Math.max(ALTO, colores + 8), debajo: s, titulo: `Acorde a cuatro voces: ${n.nombre} es muy ${sube ? "agudo" : "grave"} para ${v < 2 ? "la" : "el"} ${VOCES[v]}, que canta de ${TEXTO_TESITURA[v].replace("–", " a ")}` });
 }
 
 // La tesitura de una voz sola, para el cuadro de las reglas.

@@ -24,7 +24,11 @@ const PIDE = "Identifica el error en este acorde, si lo hay.";
 export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: [PIDE, "Pulsa «Pista» para ver qué errores pueden salir en este cuestionario."] }]));
 // En la entrada, lo que se pregunta en cada una; si no lo dice, «¿Está bien este acorde?» (Diego: mejor, cuanto más concreto).
 PRACTICAS.incompleto.pregunta = "¿Le falta alguna nota?";
-PRACTICAS.alienigena.pregunta = "¿Se ha colado alguna nota?";
+PRACTICAS.tesitura.pregunta = "¿Todas las voces en su tesitura?";
+PRACTICAS.distancia.pregunta = "¿Hay voces demasiado separadas?";
+PRACTICAS.cruce.pregunta = "¿Se cruzan dos voces?";
+PRACTICAS.unisono.pregunta = "¿Ha desaparecido alguna voz?";
+PRACTICAS.alienigena.pregunta = "¿Todas las notas son del acorde?";
 // De dos voces, una desaparece (Diego). El registro y el profesor lo siguen viendo como «Unísono».
 Object.assign(PRACTICAS.unisono, { titulo: "Cazafantasmas", subtitulo: "Unísonos", enRegistro: TIPOS.unisono.titulo, lema: "Dos voces se funden en la misma nota y una parece desaparecer: es un unísono." });
 PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: [PIDE, "Puede ser cualquiera de los seis que ya conoces."] };

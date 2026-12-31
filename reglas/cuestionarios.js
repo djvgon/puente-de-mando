@@ -65,7 +65,6 @@ function reconstruir(id) {
 
 const OIR = '<button type="button" data-oir>Escuchar</button>';
 // Los tres colores: en el globo, solo los nombres; en «Las seis reglas», con lo que Diego explica en clase.
-const COLORES = `<ul class="zonas breve"><li class="extrema"><strong>Extremas</strong></li><li class="practicable"><strong>Practicable</strong></li><li class="central"><strong>Registro ducha</strong></li></ul>`;
 const LEYENDA = `<ul class="zonas"><li class="extrema"><strong>Notas extremas</strong>: de vez en cuando, y llegando por grado conjunto, nunca por salto.</li>
   <li class="practicable"><strong>Tesitura practicable</strong>.</li>
   <li class="central"><strong>Registro central, o registro ducha</strong>: una quinta, donde la voz se siente más cómoda.</li></ul>`;
@@ -361,7 +360,6 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
         <h3>${titular}</h3>
         <p>${tipo === "correcto" && marcada !== tipo ? (DESCARTAR[acorde.familia] ?? descartar)(acorde, marcada) : decir(acorde)}</p>
-        ${tipo === "tesitura" ? COLORES : ""}
         <button type="button" class="principal" data-seguir>${practica.motor.terminada ? "Ver el resultado" : "Siguiente"}</button></div></div>`;
     corregida = conceptoDe(tipo === "correcto" ? marcada : tipo); ponerPista();
     pagina.querySelector("[data-seguir]").focus({ preventScroll: true });
