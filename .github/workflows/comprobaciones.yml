@@ -11,6 +11,7 @@ jobs:
       - run: base-de-datos/pruebas/levantar.sh
       - run: base-de-datos/pruebas/levantar.sh base-de-datos/pruebas/profesor.test.mjs
       - run: base-de-datos/pruebas/levantar.sh base-de-datos/pruebas/banco.test.mjs
+      - run: base-de-datos/pruebas/levantar.sh base-de-datos/pruebas/lanzar.test.mjs
       - run: base-de-datos/pruebas/levantar.sh base-de-datos/pruebas/material.test.mjs
       - run: base-de-datos/pruebas/levantar.sh puente/pruebas/puente.test.mjs
   pieza:

@@ -55,7 +55,9 @@ sql < 013-melodia.sql
 sql < 013-melodia.sql
 sql < 014-banco.sql
 sql < 014-banco.sql 2>/dev/null
-sql < 016-material.sql         # 015 está en otra rama
+sql < 015-lanzar-banco.sql 2>/dev/null
+sql < 015-lanzar-banco.sql 2>/dev/null
+sql < 016-material.sql
 sql < 016-material.sql 2>/dev/null
 sql < 018-menos-preguntas.sql
 sql < 018-menos-preguntas.sql

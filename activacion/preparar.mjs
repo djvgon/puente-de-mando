@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco", "018-menos-preguntas"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco", "015-lanzar-banco", "018-menos-preguntas"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -75,6 +75,11 @@ select case when exists (select from privado.formatos where aplicacion = 'reglas
 // Para el proyecto que ya las tenía antes de que existiera 014.
 dejar("14-banco-REAL.txt", `${leer("base-de-datos/014-banco.sql")}
 select case when to_regclass('privado.banco_enviado') is not null and to_regprocedure('public.enviar_banco(uuid, json)') is not null then 'LISTO' else 'FALTA' end as resultado;
+`);
+
+// Para el proyecto que ya las tenía antes de que existiera 015.
+dejar("15-lanzar-banco-REAL.txt", `${leer("base-de-datos/015-lanzar-banco.sql")}
+select case when not exists (select from pg_trigger where tgname = 'lanzar_banco') then 'FALTA' when exists (select from vault.secrets where name = 'github_armonizar') then 'LISTO' else 'LISTO, FALTA LA LLAVE' end as resultado;
 `);
 
 // Para el proyecto que ya las tenía antes de que existiera 018.
