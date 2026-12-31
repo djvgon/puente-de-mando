@@ -107,6 +107,19 @@ function dibujarCruceMelodico(e, titulo) {
   return `<svg class="partitura" viewBox="0 0 366 304" role="img" aria-label="${titulo}: ${VOCES[pasa]} pasa de la nota que tenía ${VOCES[vecina]}">${total}</svg>`;
 }
 
+// Lo que suele oírse en un cruzamiento melódico, en tres voces y en clave de sol (Diego, 31-XII-2026): la nota más aguda parece una voz nueva, que
+// estaba callada (en azul); la soprano parece seguir en la nota de la contralto, y la contralto, callarse. Es el del ejemplo de la pista (sol3-re4 y mi3-la3).
+export function comoSePercibe() {
+  const [x1, x2] = X, alto = (paso) => y(0, paso), plica = (x, yy, sube) => (sube ? linea(x + CABEZA - 0.6, yy - 1.7, x + CABEZA - 0.6, yy - PLICA, 1.2) : linea(x + 0.6, yy + 1.7, x + 0.6, yy + PLICA, 1.2));
+  const nota = (x, paso, sube) => signo(x, alto(paso), G.blanca) + plica(x, alto(paso), sube), silencio = (x, yy) => `${linea(x - 4, yy, x + CABEZA + 4, yy, 1.2)}<rect x="${x}" y="${yy - 5}" width="${CABEZA}" height="5" fill="currentColor" stroke="none"/>`;
+  const rotulo = (clase, yy, de, texto) => `<g class="${clase}"><g class="hilo">${linea(de, yy, FIN + 8, yy, 1, 'stroke-dasharray="1.5 3"')}</g><text class="rotulo" x="${FIN + 12}" y="${yy + 4}">${texto}</text></g>`;
+  let s = linea(22, SOL - 40, 22, SOL, 1.6) + linea(BARRA, SOL - 40, BARRA, SOL, 1.2) + linea(FIN, SOL - 40, FIN, SOL, 1.6) + signo(29, SOL - 10, G.sol);
+  for (let i = 0; i < 5; i++) s += linea(22, SOL - i * 10, FIN, SOL - i * 10, 1);
+  s += `<g class="central">${silencio(x1, SOL - 50)}${nota(x2 + CABEZA + 3, 29, true)}</g><g class="fuera">${nota(x1, 25, true)}${nota(x2, 26, true)}${flecha(x1 + CABEZA + 4, alto(25), x2 - 5, alto(26))}</g><g class="marcada">${nota(x1, 23, false)}${silencio(x2, SOL + 10)}</g>`;
+  s += rotulo("central", alto(29), x2 + 2 * CABEZA + 8, "¿voz nueva?") + rotulo("fuera", alto(26), x2 + CABEZA + 5, "¿soprano?") + rotulo("marcada", SOL + 8, x2 + CABEZA + 8, "¿se calla?");
+  return `<p><b>Así suele percibirse:</b></p><svg class="partitura" viewBox="0 34 366 112" role="img" aria-label="Así suele percibirse: la soprano parece ir de sol3 a la3; el re4 parece una voz nueva, que antes callaba, y la voz del mi3 parece callarse">${s}</svg>`;
+}
+
 // `corregido`: une las dos voces culpables y dice qué intervalo forman. En verde, si parecía un error y se admite.
 export function dibujarEnlace(e, { corregido = false, tocables = false, titulo = `Dos acordes enlazados, en ${e.textura === "piano" ? "escritura de piano" : "escritura para coro"}` } = {}) {
   if (corregido && e.tipo === "cruce_melodico") return dibujarCruceMelodico(e, titulo);
