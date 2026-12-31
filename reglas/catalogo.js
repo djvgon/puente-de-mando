@@ -19,8 +19,12 @@ export const grupoDeRegla = (c) => CONCEPTOS[c].grupo ?? CONCEPTOS[c].familia;
 export const familiaDe = (tipo) => CONCEPTOS[conceptoDe(tipo)].familia;
 
 const PREGUNTAS = 10, MEZCLADAS = 15;          // Diego, 26-XII-2026: antes, 15 y 20; insistir el mismo día aporta poco, y para fijarlo está el repaso
-export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: TIPOS[t].aviso }]));
-PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: "Pueden fallar las seis reglas. Mira en orden: notas del acorde, tesitura, distancia, cruces, unísonos." };
+// Lo que se pide al empezar, con las palabras de Diego. En su renglón, dónde mirar qué puede salir.
+const PIDE = "Identifica el error en este acorde, si lo hay.";
+export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: [PIDE, "Pulsa «Pista» para ver qué errores pueden salir en este cuestionario."] }]));
+// De dos voces, una desaparece (Diego). El registro y el profesor lo siguen viendo como «Unísono».
+Object.assign(PRACTICAS.unisono, { titulo: "Cazafantasmas", enRegistro: TIPOS.unisono.titulo, lema: "Dos voces se funden en la misma nota y una parece desaparecer: es un unísono." });
+PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: [PIDE, "Puede ser cualquiera de los seis que ya conoces."] };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las tres.
 for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.aviso };
 PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las tres reglas. Mira en orden: nota común, saltos y notas tendenciales." };

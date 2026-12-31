@@ -585,7 +585,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       await p.route("**/reglas/practica.js", async (r) => { const d = await r.fetch(); await r.fulfill({ response: d, body: (await d.text()).replace("return actual;", "return (globalThis.chuleta = actual);") }); });
       // Un enlace o un QR lleva directo a su cuestionario, y desde ahí se entra.
       await p.goto(`${sitio.origen}/reglas/ejemplo/#unisono`);
-      assert.equal(await p.locator("#pagina h2").textContent(), "Unísono");
+      assert.equal(await p.locator("#pagina h2").textContent(), "Cazafantasmas");
       await p.click("#barra form button"); await p.locator("[name=codigo]").waitFor(); await p.click("#barra form button");
       await p.getByText("Practicas como").waitFor();
       await p.click("#ver-reglas"); await p.click("[data-cerrar]"); await cabe();
