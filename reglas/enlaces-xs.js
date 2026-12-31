@@ -19,7 +19,7 @@ export const REGLAS_XS = {
     regla: "Cada voz va a la nota que tenga más cerca: por grado conjunto o, como mucho, de tercera. El bajo sí puede saltar.",
     aviso: "Aquí solo puede haber una voz que salta más de lo necesario. Mira la soprano, la contralto y el tenor; el bajo sí puede saltar." },
   tendenciales: { titulo: "Notas tendenciales", codigo: "XS4", tipos: ["sin_resolver", "duplicada"],
-    regla: "La sensible y la séptima del acorde de dominante tienen movimiento melódico obligado: la sensible sube a la tónica y la séptima baja una segunda. No se duplican nunca.",
+    regla: 'La sensible y la séptima del acorde de dominante tienen movimiento melódico obligado: la sensible sube a la tónica y la séptima baja una segunda. No se duplican nunca.<span class="porque"><b>¿Por qué no se duplica la sensible?</b> Su afinación es móvil: si la llevan dos, tienen que escucharse y ajustarse entre sí para que el acorde suene afinado. Si la lleva una sola voz, es más fácil.</span>',
     aviso: "Aquí solo pueden fallar las notas tendenciales. ¿Hay alguna duplicada? ¿Resuelven?" },
 };
 
