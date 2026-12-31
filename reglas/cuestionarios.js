@@ -2,7 +2,8 @@
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, PALABRAS, TRIADAS, VOCES } from "./acordes.js";
 import { cabeEn, conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
-import { casosDelUnisono, comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
+import "./pasos.js";
+import { casosDelUnisono, comoSeEvitan, comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
 import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS } from "./enlaces.js";
 import { cuadricula } from "./fichas.js";
@@ -414,7 +415,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
 
   // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
   const enDibujo = (t) => (["distancia", "cruce", "unisono"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
-  const conCasos = (c, textura) => `<div class="con-casos">${CONCEPTOS[c].casos.map(([dice, en]) => (dice ? `<p>${dice}</p>` : "") + dibujarEnlace(reconstruir(`XN·${textura}·DoM·${en[textura]}`), { corregido: true })).join("")}</div>`;
+  const conCasos = (c, textura) => `<div class="con-casos">${CONCEPTOS[c].casos.map(([dice, en]) => (dice ? `<p>${dice}</p>` : "") + dibujarEnlace(reconstruir(`XN·${textura}·DoM·${en[textura]}`), { corregido: true })).join("")}${CONCEPTOS[c].evitar ? comoSeEvitan(...CONCEPTOS[c].evitar.map((x) => reconstruir(`XN·coro·DoM·${x}`))) : ""}</div>`;
   const reglaEnDibujo = (t, textura = "piano") => { if (t === "unisonos") return casosDelUnisono(); if (CONCEPTOS[t].casos) return conCasos(t, textura); const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-${CONCEPTOS[t].texturas?.[0] ?? "piano"}`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
   const trasElDibujo = (c) => [c.motivo, c.tambien, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");

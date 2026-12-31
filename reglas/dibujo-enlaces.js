@@ -122,6 +122,24 @@ export function comoSePercibe() {
   return `<p><b>Así suele percibirse:</b></p><svg class="partitura" viewBox="0 34 366 112" role="img" aria-label="Así suele percibirse: la soprano parece ir de sol3 a la3; el re4 parece una voz nueva, que antes callaba, y la voz del mi3 parece callarse">${s}</svg>`;
 }
 
+// Cómo se evitan las octavas seguidas, en cuatro escenas (Diego, 31-XII-2026): se mira si hay una octava en el primer acorde y adónde van esas dos
+// voces. El mismo primer acorde, dos veces: bien enlazado y con octavas seguidas. `bien` y `mal`: los dos enlaces.
+export function comoSeEvitan(bien, mal) {
+  const VAN = [0, 3], cuanto = (x) => { const n = x[VAN[0]].paso - x[VAN[1]].paso; return `${n && n % 7 === 0 ? 8 : (n % 7) + 1}ª`; };
+  const escena = (e, segundo, leyenda) => {
+    const falla = e.tipo !== "correcto", color = segundo && falla ? "marcada" : "practicable", de = (que) => Object.fromEntries(VAN.map((v) => [v, que]));
+    const [a, b] = e.acordes.map((notas, i) => acordeDeCoro(notas, X[i], { tono: e.tono, clase: i ? (segundo ? de(color) : {}) : de("practicable") }));
+    const corchete = ({ cabezas }, texto, extra) => { const [y1, y2] = VAN.map((v) => cabezas[v].y), x = Math.max(...cabezas.map((q) => q.x)) + CABEZA + 7; return `<g class="${extra}"><path d="M${x - 4} ${y1}H${x}V${y2}H${x - 4}" fill="none" stroke-width="1.8"/><text class="rotulo intervalo" x="${x + 4}" y="${(y1 + y2) / 2 + 5}">${texto}</text></g>`; };
+    const pregunta = (i, n, texto) => `<text class="pregunta-paso" text-anchor="middle" x="${X[i] + CABEZA / 2}" y="24">${n} ${texto}</text>`;
+    const flechas = VAN.map((v) => flechaDe(a.cabezas[v], b.cabezas[v], 5, 10)).join("");
+    const { s: abajo, dice } = cifras(e);
+    return `<figure data-paso class="${falla ? "mal" : "bien"}"><svg class="partitura" viewBox="0 6 284 318" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
+      <g class="practicable">${corchete(a, cuanto(e.acordes[0]), segundo ? "" : "sale")}</g><g class="${color}">${segundo ? `<g class="sale">${flechas}</g>${corchete(b, `${cuanto(e.acordes[1])} ${falla ? "✗" : "✓"}`, "sale luego")}` : ""}</g>
+      ${pregunta(0, "①", "¿8ª o 5ª?")}${segundo ? pregunta(1, "②", "¿Adónde van?") : ""}${abajo}</svg><figcaption>${leyenda}</figcaption></figure>`;
+  };
+  return `<p><b>¿Cómo se evitan al escribir a 4 voces?</b></p><pasos-de-partitura>${escena(bien, false, "<b>1.</b> Mira si hay una octava o una quinta en el primer acorde. Seguimos la octava. Es normal que la haya: son tres sonidos para cuatro voces.")}${escena(bien, true, `<b>2.</b> Mira adónde va cada una de esas dos voces. Ahora forman una ${cuanto(bien.acordes[1])}: <b>está bien</b>.`)}${escena(mal, false, "<b>1.</b> Otro enlace desde el mismo acorde: la misma octava, entre soprano y bajo.")}${escena(mal, true, "<b>2.</b> Mira adónde van: las dos llegan a otra octava. <b>Son octavas seguidas:</b> lleva una de las dos a otra nota.")}</pasos-de-partitura>`;
+}
+
 // Los casos del unísono, cada uno con su guion y su dibujo (Diego, 31-XII-2026): soprano y contralto, siempre con el unísono en sol3.
 const CASOS = [
   ["Para llegar al unísono", "practicable", [["<b>Por movimiento contrario:</b> una voz baja y la otra sube.", [27, 23], [25, 25]]]],

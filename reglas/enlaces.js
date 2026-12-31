@@ -31,6 +31,7 @@ export const REGLAS_XN = {
     casos: [["", { piano: "72-69-60-53·71-67-62-55", coro: "72-64-55-48·72-64-52-45" }],
       ["Con las octavas pasa lo mismo.", { piano: "72-69-65-53·72-67-64-52", coro: "76-67-60-52·77-69-60-53" }],
       ["<b>Excepción:</b> Se admite que la segunda quinta sea disminuida, si no la hace el bajo.", { piano: "79-76-72-48·77-74-71-50", coro: "67-64-60-48·65-62-59-50" }]],
+    evitar: ["72-64-55-48·72-64-57-45", "72-64-55-48·69-64-60-45"],      // bien y mal, desde el mismo acorde, a cuatro voces
     aviso: "Aquí solo puede haber dos quintas o dos octavas seguidas. Compara las voces de dos en dos: ¿qué intervalo forman en cada acorde?" },
   directas: { titulo: "Quintas y octavas directas", codigo: "XN2 y XN3", tipos: ["quinta_directa", "octava_directa"],
     regla: "Si dos voces suben o bajan a la vez, no deben llegar a una quinta.",

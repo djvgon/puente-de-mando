@@ -279,6 +279,9 @@ test("los ejemplos de cada caso de las quintas y octavas son lo que dicen, en la
   const debe = { seguidas: ["quintas_seguidas", "octavas_seguidas", "XN1e"], directas: ["quinta_directa", "octava_directa", "XN2e", "XN3e", "XNe1"] };
   for (const [c, son] of Object.entries(debe)) for (const textura of ["piano", "coro"])
     assert.deepEqual(REGLAS_XN[c].casos.map(([, en]) => { const e = reconstruirEnlace(`XN·${textura}·DoM·${en[textura]}`); return e.admitida?.codigo ?? e.tipo; }), son, `${c} ${textura}`);
+  // El pequeño vídeo: el mismo primer acorde, con una octava entre soprano y bajo, bien enlazado y con octavas seguidas.
+  const [bien, mal] = REGLAS_XN.seguidas.evitar.map((x) => reconstruirEnlace(`XN·coro·DoM·${x}`));
+  assert.deepEqual([bien.tipo, bien.admitida, mal.tipo, mal.voces], ["correcto", null, "octavas_seguidas", [0, 3]]); assert.deepEqual(bien.acordes[0], mal.acordes[0]);
 });
 
 test("todos los acordes de los enlaces van cifrados: el grado y su inversión, también el VII con la sensible en menor", () => {
