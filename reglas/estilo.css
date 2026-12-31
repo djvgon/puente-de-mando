@@ -122,7 +122,7 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .papel button { position: absolute; right: .4rem; bottom: .4rem; font-size: .9rem; padding: .35rem .7rem; }
 /* Un borde solo no se entiende como algo que se pulsa (Diego, por lo que ve en clase): los botones van rellenos y con canto. Las respuestas, todas iguales. */
 .papel button[data-oir] { border: 0; background: var(--lila); color: var(--marca); font-weight: 600; box-shadow: 0 3px 0 #d3bfe2; }
-.respuestas > button:not(.principal), .voces button { border-color: #d3bfe2; box-shadow: 0 3px 0 #d3bfe2; } :is(.respuestas > button:not(.principal), .voces button, .papel button[data-oir]):active { transform: translateY(2px); box-shadow: 0 1px 0 #d3bfe2; }
+.respuestas > button:not(.principal), .voces button { box-shadow: 0 3px 0 #d3bfe2; } :is(.respuestas > button:not(.principal), .voces button, .papel button[data-oir]):active { transform: translateY(2px); box-shadow: 0 1px 0 #d3bfe2; }
 .respuestas { display: grid; gap: .55rem; align-content: start; }
 .respuestas .avisos { grid-column: 1 / -1; margin-bottom: 1rem; } .avisos p { margin: 0; } .avisos p + p { margin-top: .35rem; }
 .respuestas .aviso, .respuestas .paso { grid-column: 1 / -1; } .respuestas .paso { margin-top: .3rem; font-size: 1.15rem; line-height: 1.3; }
