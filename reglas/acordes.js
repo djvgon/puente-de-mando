@@ -34,6 +34,11 @@ export function notasQueFaltan({ grados }) {
 }
 
 // Los siete tipos, en el orden de las respuestas. Las reglas, en palabras de adolescente (Diego). No se barajan nunca (decisión de Diego).
+// Las palabras que se pueden pulsar dentro de una regla (Diego, 31-XII-2026).
+export const PALABRAS = {
+  equilibrado: "<b>Equilibrado:</b> todas las voces se oyen con una intensidad parecida; ninguna tapa a las demás.",
+  empastado: "<b>Empastado:</b> los sonidos se funden y se oyen como uno solo, no como notas sueltas.",
+};
 export const TIPOS = {
   correcto: { respuesta: null },
   incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1",
@@ -44,10 +49,10 @@ export const TIPOS = {
     regla: "La tesitura son las notas que puede cantar una persona o tocar un instrumento: las que tiene disponibles para hacer música.",
     salvo: "Estas son las tesituras generales de las voces. Más allá solo suelen llegar los virtuosos o las voces muy entrenadas. Mantente dentro de estos límites y cualquiera podrá cantar tu ejercicio." },
   distancia: { hay: "demasiada distancia", respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
-    regla: 'Entre soprano y contralto, y entre contralto y tenor, no suele haber más de una octava.<span class="porque"><b>¿Por qué?</b> Con más distancia, las voces no suenan equilibradas y el acorde no empasta, es decir, sus sonidos no se funden en una única sonoridad.</span>',
+    regla: 'Entre soprano y contralto, y entre contralto y tenor, no suele haber más de una octava.<span class="porque"><b>¿Por qué?</b> Con más distancia, las voces no suenan <button type="button" class="palabra" aria-expanded="false" data-palabra="equilibrado">equilibradas</button> y el acorde no empasta, es decir, sus sonidos no se funden en una única sonoridad.</span>',
     salvo: 'Entre tenor y bajo sí puede haber más de una octava de distancia.<span class="porque"><b>¿Por qué?</b> Los armónicos de la nota del bajo rellenan la distancia entre esas voces.</span>' },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
-    regla: "Para que un acorde suene equilibrado y empastado, lo más fácil es respetar el orden de las tesituras de las voces armónicas: lo agudo, por encima de lo grave.",
+    regla: "Para que un acorde suene <button type='button' class='palabra' aria-expanded='false' data-palabra='equilibrado'>equilibrado</button> y <button type='button' class='palabra' aria-expanded='false' data-palabra='empastado'>empastado</button>, lo más fácil es respetar el orden de las tesituras de las voces armónicas: lo agudo, por encima de lo grave.",
     salvo: '<b>En las voces.</b> El orden del coro, de aguda a grave, es soprano, contralto, tenor y bajo. Si una voz canta más grave que la siguiente, se han cruzado.<span class="porque"><b>¿Por qué se evita?</b> El oído confunde las dos melodías: ya no se distingue cuál es de cada voz.</span>',
     ademas: '<b>En los instrumentos.</b> Están cruzados cuando el más agudo toca por debajo del más grave.<span class="porque"><b>¿Por qué se evita?</b> Cada instrumento suena más suave o más intenso según toque en su parte grave o en la aguda, y en su orden es más fácil equilibrarlos. La flauta grave suena suave; el oboe o el clarinete, en esas mismas notas, bastante más intensos.</span>' },
   unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",

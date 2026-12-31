@@ -568,6 +568,11 @@ test("la pista: las reglas que pueden salir en el cuestionario, las mismas en ca
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (i % 2) { await p.click("#ver-pista"); assert.equal(await p.locator(".pista").count(), 0); }
       await una("unisono"); assert.equal(await p.locator(".globo .pista").count(), i % 2 ? 0 : 1); await p.click("[data-seguir]");
     }
+    // Las palabras que se pulsan: una explicación cada vez, y el mismo toque la quita.
+    await p.goto(`${U}#cruce`); await p.click("[data-empezar]"); await p.click("#ver-pista");
+    const dice = () => p.locator(".pista .significa").allTextContents(), pulsar = (cual) => p.click(`.pista [data-palabra="${cual}"]`);
+    await pulsar("equilibrado"); assert.match((await dice()).join("|"), /^Equilibrado:[^|]+$/); await pulsar("empastado"); assert.match((await dice()).join("|"), /^Empastado:[^|]+$/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await pulsar("empastado"); assert.deepEqual(await dice(), []);
     await p.goto(U); await p.click("#seis"); await p.goto(`${U}#jefe`); await p.click('[data-empezar="jefe"]');
     for (let i = 0, malas = 0; malas < 2 && i < 30; i++) {
       assert.equal(await p.locator("#ver-pista").isVisible(), false); await una("unisono");

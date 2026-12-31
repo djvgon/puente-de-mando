@@ -1,5 +1,5 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
-import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, TRIADAS, VOCES } from "./acordes.js";
+import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, PALABRAS, TRIADAS, VOCES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
 import { dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
@@ -415,9 +415,17 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
   const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}${CONCEPTOS[c].ademas ? `<p>${CONCEPTOS[c].ademas}</p>` : ""}`;
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla}${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas ? `<div class="ademas">${c.ademas}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}
+    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> <span class="norma">${c.regla}</span>${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas ? `<div class="ademas">${c.ademas}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${TESITURAS}
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
+
+  // La explicación de una palabra sale debajo de su párrafo, sin tapar nada; otro toque la quita, y otra palabra la cambia.
+  function significado(b) {
+    const parrafo = b.closest(".porque, .norma, p"), abierta = b.getAttribute("aria-expanded") === "true";
+    parrafo.querySelector(".significa")?.remove();
+    for (const o of parrafo.querySelectorAll("[data-palabra]")) o.setAttribute("aria-expanded", String(o === b && !abierta));
+    if (!abierta) parrafo.insertAdjacentHTML("beforeend", `<span class="significa" role="status">${PALABRAS[b.dataset.palabra]}</span>`);
+  }
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -427,6 +435,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     if (b.id === "ver-reglas") reglas.showModal();
     else if (b.id === "ver-pista") { conPista = !conPista; ponerPista(); }
     else if ("cerrar" in b.dataset) reglas.close();
+    else if (b.dataset.palabra) significado(b);
     else if (b.dataset.empezar) empezar(b.dataset.empezar, b);
     else if (b.dataset.respuesta) responder(b.dataset.respuesta);
     else if (b.dataset.falta) corregir("incompleto", notasQueFaltan(acorde.triada).some((n) => n.bien && n.nombre === b.dataset.falta));
