@@ -44,12 +44,13 @@ export const TIPOS = {
     regla: "La tesitura son las notas que puede cantar una persona o tocar un instrumento: las que tiene disponibles para hacer música.",
     salvo: "Estas son las tesituras generales de las voces. Más allá solo suelen llegar los virtuosos o las voces muy entrenadas. Mantente dentro de estos límites y cualquiera podrá cantar tu ejercicio." },
   distancia: { hay: "demasiada distancia", respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
-    regla: 'Entre soprano y contralto, y entre contralto y tenor, no suele haber más de una octava.<span class="porque"><b>¿Por qué?</b> Las voces no suenan equilibradas y el acorde no empasta, es decir, sus sonidos no se funden en una única sonoridad.</span>',
+    regla: 'Entre soprano y contralto, y entre contralto y tenor, no suele haber más de una octava.<span class="porque"><b>¿Por qué?</b> Con más distancia, las voces no suenan equilibradas y el acorde no empasta, es decir, sus sonidos no se funden en una única sonoridad.</span>',
     salvo: 'Entre tenor y bajo sí puede haber más de una octava de distancia.<span class="porque"><b>¿Por qué?</b> Los armónicos de la nota del bajo rellenan la distancia entre esas voces.</span>' },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
-    regla: "De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la que va después, se han cruzado. Por ejemplo, si la contralto tiene sol2 y el tenor si2, el tenor suena más agudo que la contralto." },
+    regla: 'De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la siguiente, se han cruzado.<span class="porque"><b>¿Por qué se evita?</b> El oído confunde las dos melodías: ya no se distingue cuál es de cada voz.</span>' },
   unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",
-    regla: "Hay unísono cuando dos voces cantan exactamente la misma nota. No está prohibido, pero hay que prepararlo y resolverlo de una manera concreta. Por ahora, mejor no usarlo; y si te sale uno, que sea dándote cuenta." },
+    regla: 'Hay unísono cuando dos voces cantan exactamente la misma nota.<span class="porque"><b>¿Por qué se evita?</b> Las dos voces se funden en una: parece que la otra ha desaparecido y el acorde pierde cuerpo.</span>',
+    salvo: "No está prohibido, pero hay que prepararlo y resolverlo de una manera concreta. Por ahora, mejor no usarlo; y si te sale uno, que sea dándote cuenta." },
 };
 export const ERRORES = Object.keys(TIPOS).slice(1);
 
