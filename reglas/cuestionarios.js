@@ -216,7 +216,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     // Casi sin texto, como en «Escalas y acordes»: la música arriba, el juego abajo y la regla, plegada (Diego).
     const a = jefe ? null : ejemploDe(id), familia = a && (a.familia ?? familiaDe(p.conceptos[0])), tipo = id === "unisono" ? id : a?.tipo, suyo = a && FAMILIAS[familia]?.[tipo], dice = suyo && (familia === "MF" ? suyo.titulo : suyo.respuesta);
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>${entrada({
-      clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
+      clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : p.pregunta ?? PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
       muestra: jefe ? suMonstruo(id, "", true) : dibujarCorregido(a), contestado: dice ? [dice.replace(/\.$/, "")] : [],
       regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo, suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
       juego: faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
