@@ -167,3 +167,16 @@ export function dibujarConCruce(acorde) {
   const encima = `<g class="marcada">${hilo(v, xAlta, alta, medio - 22)}</g><g class="fuera">${copia}${hilo(w, xBaja, baja, medio + 22)}</g>`;
   return dibujar(acorde, { marcar: [v, w], clase: { [v]: "marcada", [w]: "fuera" }, encima, titulo: `Acorde a cuatro voces: ${VOCES[v]} y ${VOCES[w]} están cruzadas` });
 }
+
+// Las mismas dos notas, contralto re3 y tenor fa3, en las once líneas y en la partitura (Diego, 31-XII-2026): ahí el tenor parece el más grave.
+export function onceLineas() {
+  const pauta = (x, abajo) => [0, 1, 2, 3, 4].map((i) => linea(x, abajo - i * 10, x + 98, abajo - i * 10, 1)).join("");
+  const nota = (clase, voz, x, yy, xr, yr, lineas = []) => `<g class="${clase}">${lineas.map((l) => linea(x - 4, l, x + CABEZA + 4, l, 1.3)).join("")}${signo(x, yy, "\ue0a4")}<text class="rotulo" x="${xr}" y="${yr}">${voz}</text></g>`;
+  const dice = (x, yy, clase, t) => `<text class="${clase}" x="${x}" y="${yy}">${t}</text>`;
+  return `<svg class="partitura once-lineas" viewBox="0 0 328 230" role="img" aria-label="La contralto canta re3 y el tenor, fa3. En el pentagrama de once líneas se ve que el tenor está más agudo. En la partitura, escrito en el pentagrama de abajo con líneas adicionales, parece más grave.">
+    ${dice(4, 14, "cabecera", "Once líneas")}${pauta(4, 108)}${pauta(4, 168)}<g class="central">${linea(4, 118, 102, 118, 1.8, 'stroke-dasharray="5 3"')}<text class="rotulo" x="106" y="131">do3</text></g>
+    ${signo(8, 98, G.sol)}${signo(8, 138, G.fa)}${nota("fuera", "tenor", 52, 103, 106, 100)}${nota("marcada", "contralto", 72, 113, 106, 115.5)}
+    ${dice(172, 14, "cabecera", "En la partitura")}${pauta(172, 78)}${pauta(172, 198)}${signo(176, 68, G.sol)}${signo(176, 168, G.fa)}
+    ${nota("marcada", "contralto", 230, 83, 274, 91)}${nota("fuera", "tenor", 230, 133, 274, 137, [138, 148])}
+    ${dice(4, 224, "leyenda-va", "El tenor está más agudo")}${dice(172, 224, "leyenda-va", "El tenor parece más grave")}</svg>`;
+}

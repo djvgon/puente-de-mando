@@ -10,7 +10,7 @@ import { ARMONIZADAS } from "./armonizadas.js";
 import { dibujarMelodia } from "./dibujo-melodia.js";
 import { delFinal, descartarMelodia, enfocarMelodia, esDelBajo, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, TIPOS_M } from "./melodia.js";
 import { combate, escena, monstruo } from "./monstruo.js";
-import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura, parentesco } from "./partitura.js";
+import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura, onceLineas, parentesco } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
 import { COMO_MUCHO, crearPractica, faltan as faltarian, mejorTramo, paraSuperar } from "./practica.js";
 import { vigilarRaton } from "./raton.js";
@@ -50,6 +50,8 @@ const LUCES = { verde: "La dominas", ambar: "A veces se te escapa", rojo: "Todav
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const enLista = (cosas) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
 
+// Un aviso dentro de una regla, con el dibujo de las once líneas detrás de su segundo párrafo.
+const conOjo = (r) => (r?.ojo ? [r.ojo[0], r.ojo[1] + onceLineas(), r.ojo[2]] : []);
 // Un ejemplo fijo de cada error, para su primera pantalla.
 export const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "DoM·76-67-67-48",
   comunes: "XS·coro·DoM·76-72-69-57·74-69-65-62", cercanas: ["XS·piano·DoM·69-64-57-48·71-67-62-43", 59], tendenciales: ["XS·coro·SolM·78-69-60-50·76-71-59-55", 79],
@@ -217,7 +219,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>${entrada({
       clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : p.pregunta ?? PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
       muestra: jefe ? suMonstruo(id, "", true) : dibujarCorregido(a), contestado: dice ? [dice.replace(/\.$/, "")] : [],
-      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo, regla?.ademas, id === "tesitura" && parentesco(), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
+      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo && regla.salvo + (regla.motivo ?? ""), ...conOjo(regla), regla?.ademas, id === "tesitura" && parentesco(), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
       juego: faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
         : jefe ? vidas(VIDA, `Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.`)
         : camino(p.total, paraSuperar(p.total), imagen("amarillo") + imagen("verde"), `Son ${p.total} preguntas. El candado se abre con ${paraSuperar(p.total)} aciertos en las ${p.total} últimas.`),
@@ -413,9 +415,10 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   const enDibujo = (t) => (["distancia", "cruce", "unisono"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   const reglaEnDibujo = (t) => { const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
-  const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}${CONCEPTOS[c].ademas ? `<p>${CONCEPTOS[c].ademas}</p>` : ""}`;
+  const trasElDibujo = (c) => [c.motivo, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
+  const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}${trasElDibujo(CONCEPTOS[c])}`;
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> <span class="norma">${c.regla}</span>${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas ? `<div class="ademas">${c.ademas}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}
+    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> <span class="norma">${c.regla}</span>${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas ? `<div class="ademas">${trasElDibujo(c)}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${TESITURAS}
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 
