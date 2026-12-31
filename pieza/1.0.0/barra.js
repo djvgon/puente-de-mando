@@ -11,7 +11,7 @@ const ESTILO = `
   p { margin: 0; flex: 1 1 14rem; overflow-wrap: anywhere; }
   small { display: block; font-size: .9rem; }
   form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; } form p { flex: 1 1 100%; }
-  label { font-size: .9rem; } input { display: block; font: inherit; padding: .4rem; width: 17rem; max-width: 100%; box-sizing: border-box; }
+  label { font-size: .9rem; } input { display: block; font: inherit; font-size: max(1rem, 16px); padding: .4rem; width: 17rem; max-width: 100%; box-sizing: border-box; }
   button { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 0; border-radius: .4rem; color: #fff; background: #1f4e9c; cursor: pointer; }
   button.leve { color: #1f4e9c; background: none; padding: .5rem .3rem; text-decoration: underline; }
   button:disabled { opacity: .6; } button:focus-visible, input:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }

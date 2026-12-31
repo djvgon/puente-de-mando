@@ -593,8 +593,10 @@ test("la novedad de la entrada enciende el paso en que se está y deja de salir 
     assert.equal(await p.getByText("Para acceder a esta aplicación, entra con tu cuenta.").count(), +!sale);
     if (sale) {
       assert.equal(await p.locator("[aria-current=step]").textContent(), "1Uno");
+      const letra = () => p.locator("input").evaluate((i) => parseFloat(getComputedStyle(i).fontSize));   // con menos de 16, el iPhone amplía la página al tocarlo y no vuelve
+      assert.ok(await letra() >= 16);
       await p.getByLabel("Tu correo de estudiante").fill("ana@example.com"); await p.getByRole("button", { name: "Enviarme un código" }).click();
-      await p.locator("[name=codigo]").waitFor(); assert.equal(await p.locator("[aria-current=step]").textContent(), "3Tres");
+      await p.locator("[name=codigo]").waitFor(); assert.ok(await letra() >= 16); assert.equal(await p.locator("[aria-current=step]").textContent(), "3Tres");
     }
     await c.close();
   }
