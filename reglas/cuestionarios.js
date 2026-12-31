@@ -17,6 +17,7 @@ import { COMO_MUCHO, crearPractica, faltan as faltarian, mejorTramo, paraSuperar
 import { vigilarRaton } from "./raton.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
 import { callar, preparar, tocar } from "./sonido.js";
+import { senal } from "./simbolos.js";
 
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
 export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1).filter((t) => !t.startsWith("unisono")),       // el unísono se ve: no hay nada que señalar
@@ -167,9 +168,9 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
 
   // Solo se despliega el grupo por el que se va; los demás ocupan una línea, para que no agobien tantos candados. Cada
   // uno se abre al vencer al monstruo del anterior. Quien llega por un enlace o un QR entra en cualquier práctica, esté abierta o no.
-  const grupo = (codigo, titulo, dice, dentro, abierto) => `<details class="grupo"${abierto ? " open" : ""}><summary><b>${codigo}</b><span><strong>${titulo}</strong><small>${dice}</small></span></summary><ul>${dentro}</ul></details>`;
-  const porAbrir = (titulo, antes) => `<div class="grupo cerrado">${imagen("gris")}<p><strong>${titulo}</strong><small>Se abre al vencer al ${suNombre(GRUPOS[antes].jefe)}</small></p></div>`;
-  const enObras = (titulo) => `<div class="grupo cerrado">${imagen("gris")}<p><strong>${titulo}</strong><small>En preparación</small></p></div>`;
+  const grupo = (codigo, titulo, dice, dentro, abierto) => `<details class="grupo"${abierto ? " open" : ""}><summary>${senal(codigo)}<span><strong>${titulo}</strong><small>${dice}</small></span></summary><ul>${dentro}</ul></details>`;
+  const porAbrir = (codigo, titulo, antes) => `<div class="grupo cerrado">${senal(codigo)}<p><strong>${titulo}</strong><small>Se abre al vencer al ${suNombre(GRUPOS[antes].jefe)}</small></p>${imagen("gris")}</div>`;
+  const enObras = (codigo, titulo) => `<div class="grupo cerrado">${senal(codigo)}<p><strong>${titulo}</strong><small>En preparación</small></p>${imagen("gris")}</div>`;
   function portada() {
     const hoy = tocanHoy(), empezado = (f) => [...GRUPOS[f].candados, GRUPOS[f].jefe].some((id) => datos.marcas[id]);
     const hayM = !enPreparacion.includes("M") && (vencido("XN") || empezado("M")), hayXN = hayM || vencido("XS") || vencido("XN") || empezado("XN"), hayXS = vencido("Y") || empezado("XS") || hayXN, va = hayM ? "M" : hayXN ? "XN" : hayXS ? "XS" : "Y";
@@ -192,9 +193,9 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.innerHTML = `${hoy.length ? `<div class="repaso"><p><strong>Hoy te toca repasar</strong><small>${mayuscula(enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase())))}. Son ${PREGUNTAS_REPASO} preguntas.</small></p><button type="button" class="principal" data-empezar="repaso">Repasar</button></div>` : ""}
       <div class="grupos">
         ${conJefe("Y", ERRORES.map(casilla).join(""))}
-        ${hayXS ? conJefe("XS", Object.keys(REGLAS_XS).map(casilla).join("")) : porAbrir("Al enlazar acordes", "Y")}
-        ${hayXN ? conJefe("XN", FILAS_XN.map(fila).join("")) : hayXS ? porAbrir(GRUPOS.XN.titulo, "XS") : ""}
-        ${hayXN && enPreparacion.includes("M") ? enObras(GRUPOS.M.titulo) : hayM ? conJefe("M", GRUPOS.M.candados.map(casilla).join("")) : hayXN ? porAbrir(GRUPOS.M.titulo, "XN") : ""}
+        ${hayXS ? conJefe("XS", Object.keys(REGLAS_XS).map(casilla).join("")) : porAbrir("XS", GRUPOS.XS.titulo, "Y")}
+        ${hayXN ? conJefe("XN", FILAS_XN.map(fila).join("")) : hayXS ? porAbrir("XN", GRUPOS.XN.titulo, "XS") : ""}
+        ${hayXN && enPreparacion.includes("M") ? enObras("M", GRUPOS.M.titulo) : hayM ? conJefe("M", GRUPOS.M.candados.map(casilla).join("")) : hayXN ? porAbrir("M", GRUPOS.M.titulo, "XN") : ""}
       </div>
       <p class="nota">Cada candado se abre con ${paraSuperar(PRACTICAS.cruce.total)} aciertos en tus ${PRACTICAS.cruce.total} últimas respuestas: aunque empieces mal, siempre puedes llegar. Los diez puntos son tus diez últimas respuestas de esa regla: los llenos, las que has acertado.</p>`;
   }

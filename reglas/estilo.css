@@ -74,10 +74,11 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .grupo { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .4rem .6rem; }
 .grupo summary { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .2rem .3rem; cursor: pointer; list-style: none; border-radius: 8px; } .grupo summary::-webkit-details-marker { display: none; } .grupo summary:hover { background: var(--lila); }
 .grupo summary::after { content: ""; width: .5rem; height: .5rem; margin: 0 .4rem 0 auto; border: solid var(--marca); border-width: 0 2px 2px 0; transform: rotate(45deg); } .grupo[open] summary::after { transform: rotate(225deg); }
-.grupo summary b { min-width: 2.4rem; padding: .1rem .45rem; border-radius: 6px; background: var(--marca); color: #fff; text-align: center; }
+.senal { flex: none; display: grid; justify-items: center; width: 3rem; } .senal svg { display: block; width: 100%; height: auto; }
+.senal b { margin-top: .15rem; min-width: 2rem; padding: 0 .35rem; border: 1.5px solid var(--tinta); border-radius: 4px; background: #fff; color: var(--tinta); font: 700 .8rem/1.25 system-ui, sans-serif; text-align: center; }
 .grupo summary strong, .grupo.cerrado strong { display: block; font: 700 1.05rem/1.25 Georgia, "Times New Roman", serif; } .grupo summary small, .grupo.cerrado small { color: var(--suave); font-size: .85rem; }
 .grupo ul { list-style: none; margin-top: .3rem; padding: 0 0 .2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .5rem; } .grupo li:has(.jefe), .grupo .doble { grid-column: 1 / -1; }
-.grupo.cerrado { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; background: none; border-style: dashed; } .grupo.cerrado .candado { width: 1.6rem; height: 2.2rem; }
+.grupo.cerrado { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; background: none; border-style: dashed; } .grupo.cerrado p { flex: 1; } .grupo.cerrado .candado { width: 1.6rem; height: 2.2rem; }
 .grupos + .nota { max-width: 52rem; margin-inline: auto; } .grupos .nota { margin-top: 0; }
 .mas { margin-top: .8rem; } .fichas.corta { display: block; max-width: 34rem; }
 .regla { display: flex; align-items: center; gap: .5rem; height: 100%; min-height: 44px; padding: .35rem .3rem; color: inherit; text-decoration: none; border-radius: 8px; } a.regla:hover { background: var(--lila); }
