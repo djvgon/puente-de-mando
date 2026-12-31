@@ -26,8 +26,8 @@ const ARMONIZAR = `
   .puerta { background: #fff; padding: 1.2rem 1.3rem; } .puerta input { border: 1px solid #9e94ab; border-radius: 6px; padding: .55rem .6rem; }
   label { max-width: 100%; } h2 { margin: 0; font: 400 1.4rem/1.25 Georgia, "Times New Roman", serif; }
   .puerta .novedad { font: 1rem/1.45 Georgia, "Times New Roman", serif; background: #f1e9f6; border-left: 4px solid #b026ff; padding: .6rem .8rem; border-radius: 0 6px 6px 0; }
-  .pasos { list-style: none; display: flex; gap: .5rem; width: 100%; max-width: 30rem; margin: .3rem 0; padding: 0; font-size: .84rem; line-height: 1.25; text-align: center; color: #6b6474; }
-  .pasos li { flex: 1; } .pasos b { display: grid; place-content: center; width: 1.9rem; height: 1.9rem; margin: 0 auto .3rem; border-radius: 50%; background: #e2dce8; color: #1b1720; font-size: 1rem; }
+  .pasos { list-style: none; width: 100%; margin: .3rem 0; padding: 0; line-height: 1.25; color: #6b6474; }
+  .pasos li { display: flex; align-items: center; gap: .7rem; margin: .45rem 0; } .pasos b { display: grid; place-content: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: #e2dce8; color: #1b1720; font-size: 1rem; }
   .pasos [aria-current] { color: #1b1720; font-weight: 600; } .pasos [aria-current] b { background: #b026ff; color: #fff; }
   .raya { display: block; flex: 1 1 100%; margin: .4rem 0 -.3rem; } .raya::before { content: ""; display: block; width: 4rem; border-top: 1px solid #b3a9c0; }
   .cuenta { position: relative; } .cuenta > button { display: block; position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: .72rem; line-height: 28px; box-shadow: 0 0 0 2px #b3a9c0; }
@@ -65,14 +65,14 @@ function recinto(elemento, aspecto) {
   return hueco;
 }
 
-function botonEntrar(puente) {
+function botonEntrar(puente, aspecto) {
   const { texto, boton, campos, otras } = puente.formulario;
   const b = crear("button", { type: "submit", textContent: boton });
   const entradas = campos.map((c) => crear("input", { name: c.nombre, type: c.tipo, autocomplete: c.autocompletar,
     inputMode: c.teclado ?? "", placeholder: c.ejemplo ?? "", value: c.valor ?? "", required: true }));
   const botones = [b, ...otras.map((o) => crear("button", { type: "button", className: "leve", textContent: o.texto, alPulsar: () => mandar(o.accion) }))];
   const conRaya = botones.flatMap((x, i) => (otras[i - 1]?.aparte ? [crear("span", { className: "raya" }), x] : [x]));   // lo que no es para el alumno, separado
-  const f = crear("form", {}, texto && crear("p", { role: "status", textContent: texto }), ...entradas.map((i, n) => crear("label", {}, campos[n].rotulo, i)), ...conRaya);
+  const f = crear("form", {}, texto && crear("p", { role: "status", textContent: texto }), ...entradas.map((i, n) => crear("label", {}, aspecto === "armonizar" && campos[n].nombre === "correo" ? "Tu correo de estudiante" : campos[n].rotulo, i)), ...conRaya);
   async function mandar(accion) {
     const raiz = f.getRootNode();
     for (const x of botones) x.disabled = true;
@@ -143,7 +143,7 @@ export function ponerBarra(puente, elemento, { aspecto } = {}) {
     if (!e.dentro) {
       caja = crear("div", { className: "caja aviso" },
         crear("p", {}, crear("strong", { textContent: "No has iniciado sesión: lo que practiques no se guarda." }), !e.enPuerta && porQue(e)),
-        !e.enPuerta && botonEntrar(puente));   // con la puerta delante, se entra por ella
+        !e.enPuerta && botonEntrar(puente, aspecto));   // con la puerta delante, se entra por ella
     } else if (preguntando) {
       caja = crear("div", { className: "caja aviso", role: "alert" },
         crear("p", { textContent: `Queda por enviar ${cosas(preguntando)} de ${e.nombre}. Si sales, se queda en este aparato y se enviará cuando vuelvas a entrar en él con tu cuenta.` }),
@@ -155,7 +155,7 @@ export function ponerBarra(puente, elemento, { aspecto } = {}) {
       const apartado = e.apartados ? ` No se ha podido guardar ${cosas(e.apartados)}: avisa a tu profesor.` : "";
       caja = crear("div", { className: `caja ${e.guardado === "sin_sitio" || e.apartados ? "mal" : ["caducada", "sin_conexion"].includes(e.guardado) ? "aviso" : ""}` },
         crear("p", {}, "Practicas como ", crear("strong", { textContent: e.nombre }), crear("small", { role: "status", textContent: (guarda + apartado).trim() }), e.guardado === "caducada" && porQue(e)),
-        e.guardado === "caducada" && botonEntrar(puente),
+        e.guardado === "caducada" && botonEntrar(puente, aspecto),
         crear("button", { type: "button", className: "leve", textContent: "¿No eres tú?", alPulsar: () => salir() }),
         crear("button", { type: "button", textContent: "Salir", alPulsar: () => salir() }));
     }
@@ -167,10 +167,10 @@ export function ponerBarra(puente, elemento, { aspecto } = {}) {
 
 // Algo nuevo que contar a quien entra, hasta un día (incluido) en que deja de salir solo: { hasta: "2027-01-17", texto, guia, pasos }.
 // Devuelve lo que va antes del título, cómo sigue el título y los pasos.
-// De `pasos` se enciende el primero y, si la entrada va por el código, el segundo.
+// De `pasos` se enciende el primero y, cuando ya se ha enviado el código, el último.
 function contar(novedad, e) {
   if (!novedad || new Date().toLocaleDateString("sv") > novedad.hasta) return [];
-  const aqui = e.paso?.startsWith("codigo") ? 1 : 0;
+  const aqui = e.paso?.startsWith("codigo") ? novedad.pasos.length - 1 : 0;
   const pasos = crear("ol", { className: "pasos" }, ...novedad.pasos.map((p, i) => crear("li", {}, crear("b", { textContent: i + 1 }), p)));
   pasos.children[aqui]?.setAttribute("aria-current", "step");
   return [crear("p", { className: "novedad" }, crear("strong", { textContent: "Novedad: " }), novedad.texto), novedad.guia, pasos];
@@ -185,10 +185,10 @@ export function ponerPuerta(puente, elemento, { aspecto, novedad } = {}) {
       if (e.dentro) return cerrar("dentro");
       const sinEntrada = e.motivo === "fallo" || e.motivo === "a_medias";
       const [antes, guia = "entra con tu cuenta.", pasos] = contar(novedad, e);
-      const titulo = `${aspecto === "armonizar" ? "Para acceder a la app" : "Para hacer esta ficha"}, ${guia}`;
+      const titulo = `${aspecto === "armonizar" ? "Para acceder a esta aplicación" : "Para hacer esta ficha"}, ${guia}`;
       hueco.replaceChildren(crear("div", { className: "caja puerta" },
         antes, ...(aspecto === "armonizar" ? [crear("h2", { textContent: titulo }), pasos, porQue(e)] : [crear("p", {}, crear("strong", { textContent: titulo }), porQue(e)), pasos]),
-        botonEntrar(puente),
+        botonEntrar(puente, aspecto),
         sinEntrada && crear("p", { textContent: "Si no consigues entrar, puedes practicar como visitante: esta práctica no se guardará." }),
         sinEntrada && crear("button", { type: "button", className: "leve", textContent: "Practicar sin guardar", alPulsar: () => cerrar("sin_guardar") })));
     }

@@ -1,58 +1,13 @@
-diff --git a/css/estilo.css b/css/estilo.css
-index 351acbc..3556f7f 100644
---- a/css/estilo.css
-+++ b/css/estilo.css
-@@ -2188,9 +2188,17 @@ svg.reja .hueco.activa { stroke: var(--acento); stroke-width: 3.4; }
- svg.reja .hueco.mal { stroke: var(--mal); stroke-width: 3.4; }
- 
- /* ---------- La cuenta (`puente.js`) ----------
--   La barra y la puerta traen su propio aspecto, el mismo en todas las aplicaciones. Aquí solo
--   se colocan, y se esconde el ejercicio mientras no se sepa quién va a hacerlo. */
-+   La barra y la puerta traen su propio aspecto. Aquí solo se colocan, y se esconde el ejercicio
-+   mientras no se sepa quién va a hacerlo. Mientras todo va bien, la cuenta es un círculo que va
-+   en la franja oscura, a la derecha (Diego, 29/12/2026); un aviso ocupa su propio sitio. */
- #puente-barra, #puente-puerta, #puente-aviso { max-width: 1068px; margin: 8px auto; padding: 0 16px; }
- #puente-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-family: var(--fuente-ui); }
- #puente-aviso p { margin: 0; }
-+body.en-la-puerta .barra-app a { display: none; }
-+body:not(.sin-entrar) #puente-puerta { margin-block: 0; }
-+#puente-barra[data-forma="cuenta"] { position: absolute; top: 0; right: 20px; margin: 0; padding: 0;
-+  height: 43px; display: flex; align-items: center; }
-+.barra-app:has(a[hidden]) ~ #puente-barra[data-forma="cuenta"] { height: var(--alto-barra); }   /* la franja sin menú de las fichas */
-+.barra-app:has(~ #puente-barra[data-forma="cuenta"]) { padding-right: 60px; }                  /* que el menú no se meta debajo */
-+@media (max-width: 719px), (max-height: 559px) { #puente-barra[data-forma="cuenta"] { right: 10px; } .barra-app:has(~ #puente-barra[data-forma="cuenta"]) { padding-right: 46px; } }
- body.sin-entrar .cabecera, body.sin-entrar .envoltorio { display: none; }
 diff --git a/js/puente.js b/js/puente.js
-index c62ca94..c18699c 100644
+index c18699c..48af509 100644
 --- a/js/puente.js
 +++ b/js/puente.js
-@@ -27,6 +27,14 @@ window.Puente = (() => {
-   // La misma web que Armonizar: djvgon.github.io/puente-de-mando. El número es la versión.
-   const PIEZA = new URL('../puente-de-mando/pieza/1.0.0/puente.js', location.href).href;
-   const ESPERA_MS = 8000;
-+  const ASPECTO = { aspecto: 'armonizar' };   // los colores de la casa, y el nombre recogido en un círculo
-+
-+  /* Lo que ha cambiado, contado en la entrada de las fichas (Diego, 29/12/2026). Pasado ese día deja
-+     de salir solo: no hay que tocar nada. */
-+  const NOVEDAD = { hasta: '2027-01-17',
-+    texto: 'tus fichas se guardan solas. Ya no hay que enviar nada.',
-+    guia: 'sigue estos tres pasos:',
-+    pasos: ['Tu correo', 'El código que te llega', 'La ficha'] };
+@@ -34,7 +34,7 @@ window.Puente = (() => {
+   const NOVEDAD = { hasta: '2027-01-17',
+     texto: 'tus fichas se guardan solas. Ya no hay que enviar nada.',
+     guia: 'sigue estos tres pasos:',
+-    pasos: ['Tu correo', 'El código que te llega', 'La ficha'] };
++    pasos: ['Escribe tu correo de estudiante.', 'Recibes un código en ese correo.', 'Con el código, accedes a la ficha.'] };
  
    let puente = null;       // la pieza, o null si no ha cargado
    let abrirla = null;      // cómo se abre la pasada de ahora: en la práctica libre, al primer uso
-@@ -75,8 +83,12 @@ window.Puente = (() => {
-       recuadro('Ahora mismo no se puede entrar con tu cuenta: lo que practiques no se guarda.',
-         'Volver a intentarlo', () => location.reload());
-     } else {
--      puente.ponerBarra(caja('puente-barra'));
--      if (repartida()) await puente.ponerPuerta(caja('puente-puerta'));
-+      puente.ponerBarra(caja('puente-barra'), ASPECTO);
-+      if (repartida()) {
-+        document.body.classList.add('en-la-puerta');      // sin menú, como dentro de la ficha
-+        await puente.ponerPuerta(caja('puente-puerta'), { ...ASPECTO, novedad: NOVEDAD });
-+        document.body.classList.remove('en-la-puerta');
-+      }
-       puente.alCambiar(haCambiado);
-       puente.alCambiar(refrescar);
-     }
