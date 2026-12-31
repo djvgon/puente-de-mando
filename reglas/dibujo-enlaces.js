@@ -145,53 +145,62 @@ export function comoSePercibe() {
   return `<p><b>Así suele percibirse:</b></p><svg class="partitura" viewBox="0 34 366 112" role="img" aria-label="Así suele percibirse: la soprano parece ir de sol3 a la3; el re4 parece una voz nueva, que antes callaba, y la voz del mi3 parece callarse">${s}</svg>`;
 }
 
-// Cómo se evitan las octavas seguidas, como un vídeo de cinco escenas (Diego, 31-XII-2026): se mira si hay una octava en el primer acorde y se sigue
-// el movimiento de esas dos voces. El mismo primer acorde, bien enlazado, con octavas seguidas y arreglado. Nada aparece de golpe: cada frase sale con su
-// parte del dibujo. `--d` es el segundo en que empieza cada cosa. Cada escena arranca con lo último que se veía en la anterior, sin corte.
-export function comoSeEvitan(bien, mal, arreglado) {
-  const VAN = [0, 3], cuanto = (x) => { const n = x[VAN[0]].paso - x[VAN[1]].paso; return `${n && n % 7 === 0 ? 8 : (n % 7) + 1}ª`; };
+// Cómo se evitan las quintas y octavas seguidas, como un vídeo (guion de Diego, 31-XII-2026): en el primer acorde hay una octava y una quinta; primero se
+// sigue la octava y luego la quinta, cada una bien, mal y arreglada, siempre desde el mismo acorde. Nada aparece de golpe: cada frase sale con su parte del
+// dibujo. `--d` es el segundo en que empieza cada cosa. La octava, en morado, y la quinta, en azul, como en las tesituras; el resultado, en verde o en rojo.
+const LA_8A = { voces: [0, 3], color: "fuera", nombre: "octava" }, LA_5A = { voces: [2, 3], color: "central", nombre: "quinta", izquierda: true };
+export function comoSeEvitan(octavaBien, octavaMal, octavaArreglada, quintaBien, quintaMal, quintaArreglada) {
+  const cuanto = (x, [v, w]) => { const n = x[v].paso - x[w].paso; return `${n && n % 7 === 0 ? 8 : (n % 7) + 1}ª`; }, di = (n) => n.nombre.replace(/\d/g, "");
   const en = (d, que, dentro, mas = "") => `<g class="${que}" style="--d:${d}s${mas}">${dentro}</g>`, frases = (n, ...l) => `<b class='disco'>${n}</b> ${l.map(([d, t]) => `<span class="aparece" style="--d:${d}s">${t}</span>`).join(" ")}`;
   const raya = (d, m, dura = 0.7) => `<path class="traza" pathLength="1" style="--d:${d}s;--dura:${dura}s" d="${m}" fill="none" stroke-width="2"/>`;
-  const acorde = (e, i, clase = {}) => acordeDeCoro(e.acordes[i], X[i], { tono: e.tono, clase }), suyas = (color) => Object.fromEntries(VAN.map((v) => [v, color]));
-  const corchete = ({ cabezas }, texto, d) => {
-    const [y1, y2] = VAN.map((v) => cabezas[v].y), x = Math.max(...cabezas.map((q) => q.x)) + CABEZA + 7;
-    return raya(d, `M${x - 4} ${y1}H${x}V${y2}H${x - 4}`, 0.9) + en(d + 0.8, "salta", `<text class="rotulo intervalo late" x="${x + 4}" y="${(y1 + y2) / 2 + 5}">${texto}</text>`);
+  const acorde = (e, i, voces = [], color = "") => acordeDeCoro(e.acordes[i], X[i], { tono: e.tono, clase: Object.fromEntries(voces.map((v) => [v, color])) });
+  const corchete = ({ cabezas }, voces, texto, d, izquierda = false) => {
+    const [y1, y2] = voces.map((v) => cabezas[v].y), x = izquierda ? Math.min(...cabezas.map((q) => q.x)) - 8 : Math.max(...cabezas.map((q) => q.x)) + CABEZA + 7, punta = izquierda ? x + 4 : x - 4;
+    return raya(d, `M${punta} ${y1}H${x}V${y2}H${punta}`, 0.9) + en(d + 0.8, "salta", `<text class="rotulo intervalo late"${izquierda ? ' text-anchor="end"' : ""} x="${izquierda ? x - 4 : x + 4}" y="${(y1 + y2) / 2 + 5}">${texto}</text>`);
   };
+  const parrafo = (d, clase, x, yy, ...l) => en(d, `aparece ${clase}`, l.map((t, k) => `<text class="rotulo en-el-dibujo" x="${x}" y="${yy + k * 15}">${t}</text>`).join(""));
   // El número, en un disco de color delante de su pregunta, en el mismo renglón; el del paso en el que se está, relleno (Diego).
   const pregunta = (i, n, texto, d) => { const x = [74, 172][i]; return en(d ?? 0, d === null ? "" : "salta", `<g class="numero-paso${d === null ? "" : " va"}"><circle cx="${x}" cy="27" r="9.5"/><text text-anchor="middle" x="${x}" y="31.8">${n}</text></g><text class="pregunta-paso" x="${x + 14}" y="31.8">${texto}</text>`); };
   const flechas = (a, b, voces, d) => voces.map((v, k) => {
-    const p = a.cabezas[v], q = b.cabezas[v], largo = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / largo, uy = (q.y - p.y) / largo, x1 = p.x + CABEZA + 5, y1 = p.y + uy * 5, x2 = q.x - 5, y2 = q.y - uy * 5, t = d + k * 1.1, pata = (g) => `${x2 - 8 * Math.cos(g)} ${y2 - 8 * Math.sin(g)}`, g = Math.atan2(y2 - y1, x2 - x1);
+    const p = a.cabezas[v], q = b.cabezas[v], largo = Math.hypot(q.x - p.x, q.y - p.y), uy = (q.y - p.y) / largo, x1 = p.x + CABEZA + 5, y1 = p.y + uy * 5, x2 = q.x - 5, y2 = q.y - uy * 5, t = d + k * 1.1, g = Math.atan2(y2 - y1, x2 - x1), pata = (h) => `${x2 - 8 * Math.cos(h)} ${y2 - 8 * Math.sin(h)}`;
     return raya(t, `M${x1} ${y1}L${x2} ${y2}`, 0.9) + en(t + 0.8, "aparece", `<path d="M${pata(g - 0.5)}L${x2} ${y2}L${pata(g + 0.5)}" fill="none" stroke-width="2"/>`) + en(t, "viaja", signo(q.x, q.y, G.blanca), `;--dx:${p.x - q.x}px;--dy:${p.y - q.y}px`);
   }).join("");
   const escena = (e, dura, leyenda, dentro) => {
     const { s: abajo, dice } = cifras(e);
     return `<figure data-paso style="--escena:${dura}s"><figcaption>${leyenda}</figcaption><svg class="partitura" viewBox="0 14 284 272" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${dentro}${abajo}</svg></figure>`;
   };
-  // Se busca la octava: el acorde, sus notas, y la línea que se dibuja de una voz a la otra.
-  const buscar = (e, dura, leyenda, { nombres, antes }) => {
-    const a = acorde(e, 0), verde = acorde(e, 0, suyas("practicable")), b = acorde(e, 1), d = nombres ? 1.6 : 0.6;
-    const nombre = (v, k) => en(4.6 + k * 0.45, "salta", `<text class="rotulo intervalo${VAN.includes(v) ? " practicable" : ""}" text-anchor="end" x="${a.cabezas[v].x - 5}" y="${a.cabezas[v].y + 5}">${e.acordes[0][v].nombre.replace(/\d/g, "")}</text>`);
-    return escena(e, dura, leyenda, (nombres ? en(0.1, "aparece", a.s) : a.s) + en(d, "aparece", verde.s) + (antes ? en(0, "se-va", acorde(antes, 1).s) : "") + en(0.4, "aparece", `<g class="apagado">${b.s}</g>`)
-      + `<g class="practicable">${corchete(a, cuanto(e.acordes[0]), d + 0.2)}</g>` + (nombres ? [3, 2, 1, 0].map(nombre).join("") : "") + pregunta(0, 1, "¿8ª o 5ª?", 0.2));
+  // 1. El primer acorde: su octava, con los nombres de las notas, y su quinta. Lo que es normal se lee dentro del dibujo, en el compás que aún está vacío.
+  const buscar = (e, dura) => {
+    const a = acorde(e, 0), [o, q] = [LA_8A, LA_5A].map((x) => acorde(e, 0, x.voces, x.color)), medio = SOL + 15;
+    const nombre = (v, k) => en(5 + k * 0.4, "salta", `<text class="rotulo intervalo${LA_8A.voces.includes(v) ? " fuera" : ""}" text-anchor="end" x="${a.cabezas[v].x - 5}" y="${a.cabezas[v].y + 5}">${di(e.acordes[0][v])}</text>`);
+    return escena(e, dura, frases(1, [0.2, "Mira si hay una octava o una quinta en el primer acorde."], [2.4, "Hay una octava"], [9.2, "y también una quinta."]),
+      en(0.1, "aparece", a.s) + en(2.4, "aparece", en(9.2, "queda-gris", o.s)) + en(9.2, "aparece", q.s) + en(9, "se-va-luego", [3, 2, 1, 0].map(nombre).join(""))
+      + `<g class="fuera">${corchete(a, LA_8A.voces, "8ª", 2.6)}</g>` + parrafo(4.2, "fuera", 171, medio, "Es normal:", "tres sonidos", "para 4 voces.")
+      + `<g class="central">${corchete(a, LA_5A.voces, "5ª", 9.6, true)}</g>` + parrafo(11, "central", 171, medio + 50, "Es normal. Si se", "quita, el acorde", "suena igual.") + pregunta(0, 1, "¿8ª o 5ª?", 0.2));
   };
-  // Se siguen las dos voces: la nota viaja por su flecha, primero la de arriba y después la de abajo, y al llegar se mide.
-  const seguir = (e, dura, leyenda) => {
-    const falla = e.tipo !== "correcto", color = falla ? "marcada" : "practicable", a = acorde(e, 0, suyas("practicable")), b = acorde(e, 1), final = acorde(e, 1, suyas(color));
-    return escena(e, dura, leyenda, a.s + en(3, "se-va", `<g class="apagado">${b.s}</g>`) + en(3, "aparece", final.s) + `<g class="practicable quieta">${corchete(a, cuanto(e.acordes[0]), 0)}</g>`
-      + `<g class="${color}">${flechas(a, b, VAN, 0.8)}${en(0, falla ? "tiembla" : "", corchete(b, `${cuanto(e.acordes[1])} ${falla ? "✗" : "✓"}`, 3.2))}</g>` + pregunta(0, 1, "¿8ª o 5ª?", null) + pregunta(1, 2, "¿Adónde van?", 0.1));
+  const yaEsta = (que, e, a) => `<g class="${que.color} quieta">${corchete(a, que.voces, cuanto(e.acordes[0], que.voces), 0, que.izquierda)}</g>`;
+  // 2 y 3. Se siguen las dos voces: la nota viaja por su flecha, primero la de arriba y después la de abajo, y al llegar se mide.
+  const seguir = (que, n, e, dura, leyenda, d = 0.8) => {
+    const falla = e.tipo !== "correcto", color = falla ? "marcada" : "practicable", a = acorde(e, 0, que.voces, que.color), b = acorde(e, 1), llegan = d + 2.2;
+    return escena(e, dura, leyenda, a.s + en(0.1, "aparece", en(llegan, "se-va-luego", `<g class="apagado">${b.s}</g>`)) + en(llegan, "aparece", acorde(e, 1, que.voces, color).s) + yaEsta(que, e, a) + `<g class="${que.color}">${en(llegan, "se-va-luego", flechas(a, b, que.voces, d))}</g><g class="${color} ">${en(llegan, "aparece", flechasQuietas(a, b, que.voces))}`
+      + en(llegan + 1, falla ? "tiembla" : "", corchete(b, que.voces, `${cuanto(e.acordes[1], que.voces)} ${falla ? "✗" : "✓"}`, llegan + 0.2)) + "</g>" + pregunta(0, 1, "¿8ª o 5ª?", null) + pregunta(1, n, "¿Adónde van?", 0.1));
   };
-  // Se arregla: la soprano sube de la nota mala a la buena.
-  const arreglar = (e, dura, leyenda) => {
-    const a = acorde(e, 0, suyas("practicable")), malo = acorde(mal, 1, suyas("marcada")), b = acorde(e, 1, suyas("practicable")), [p, q] = [malo, b].map((x) => x.cabezas[0]);
-    return escena(e, dura, leyenda, a.s + en(2, "se-va", malo.s) + en(2, "aparece", b.s) + `<g class="practicable quieta">${corchete(a, cuanto(e.acordes[0]), 0)}</g>` + en(0.3, "se-va", `<g class="marcada quieta">${corchete(malo, "8ª ✗", 0)}</g>`)
-      + `<g class="practicable">${en(1.2, "viaja", signo(q.x, q.y, G.blanca), `;--dx:0px;--dy:${p.y - q.y}px`)}${flechas(a, b, VAN, 2.3)}${corchete(b, `${cuanto(e.acordes[1])} ✓`, 4.3)}</g>` + pregunta(0, 1, "¿8ª o 5ª?", null) + pregunta(1, 3, "Otra nota", 0.1));
+  const flechasQuietas = (a, b, voces) => voces.map((v) => flechaDe(a.cabezas[v], b.cabezas[v], 5, 5)).join("");
+  // Se arregla: una de las dos voces pasa de la nota mala a la buena.
+  const arreglar = (que, n, mal, e, dura, leyenda) => {
+    const v = que.voces[0], a = acorde(e, 0, que.voces, que.color), malo = acorde(mal, 1, que.voces, "marcada"), b = acorde(e, 1, que.voces, "practicable"), [p, q] = [malo, b].map((x) => x.cabezas[v]);
+    return escena(e, dura, leyenda, a.s + en(2, "se-va", malo.s) + en(2, "aparece", b.s) + yaEsta(que, e, a) + en(0.3, "se-va", `<g class="marcada quieta">${corchete(malo, que.voces, `${cuanto(mal.acordes[1], que.voces)} ✗`, 0)}</g>`)
+      + `<g class="practicable">${en(1.2, "viaja", signo(q.x, q.y, G.blanca), `;--dx:0px;--dy:${p.y - q.y}px`)}${flechas(a, b, que.voces, 2.3)}${corchete(b, que.voces, `${cuanto(e.acordes[1], que.voces)} ✓`, 4.3)}</g>` + pregunta(0, 1, "¿8ª o 5ª?", null) + pregunta(1, n, "Otra nota", 0.1));
   };
+  const bien = (e, que) => `Aquí llegan a una ${cuanto(e.acordes[1], que.voces)}: <b>está bien</b>.`;
   return `<p><b>¿Cómo se evitan al escribir a 4 voces?</b></p><pasos-de-partitura>${[
-    buscar(bien, 9, frases(1, [0.2, "Mira si hay una octava o una quinta en el primer acorde."], [4, "Es normal que la haya: son tres sonidos para cuatro voces."]), { nombres: true }),
-    seguir(bien, 7.5, frases(2, [0.2, "Seguimos el movimiento de cada voz que forma esa octava o esa quinta."], [3.4, `Aquí llegan a una ${cuanto(bien.acordes[1])}: <b>está bien</b>.`])),
-    buscar(mal, 4.5, frases(1, [0.2, "Otro enlace desde el mismo acorde:"], [1.2, "la misma octava, entre soprano y bajo."]), { antes: bien }),
-    seguir(mal, 13, frases(2, [0.2, "Seguimos el movimiento de las mismas voces:"], [2.8, "llegan a otra octava."], [4.8, "<b>Son octavas seguidas:</b>"], [8.4, "lleva una de las dos a otra nota."])),
-    arreglar(arreglado, 8, frases(3, [0.2, `Aquí, la soprano se queda en el ${arreglado.acordes[1][0].nombre.replace(/\d/g, "")}.`], [4.4, `Ahora forman una ${cuanto(arreglado.acordes[1])}: <b>está bien</b>.`])),
+    buscar(octavaBien, 15.5),
+    seguir(LA_8A, 2, octavaBien, 9, frases(2, [0.2, "<b>Primero, la octava.</b>"], [1, "Seguimos el movimiento de cada voz que la forma."], [4.6, bien(octavaBien, LA_8A)]), 1.6),
+    seguir(LA_8A, 2, octavaMal, 13, frases(2, [0.2, "Otro enlace desde el mismo acorde:"], [2.8, "aquí llegan a otra octava."], [4.8, "<b>Son octavas seguidas:</b>"], [8.4, "lleva una de las dos a otra nota."])),
+    arreglar(LA_8A, 2, octavaMal, octavaArreglada, 8, frases(2, [0.2, `La soprano se queda en el ${di(octavaArreglada.acordes[1][0])}.`], [4.4, `Ahora forman una ${cuanto(octavaArreglada.acordes[1], LA_8A.voces)}: <b>está bien</b>.`])),
+    seguir(LA_5A, 3, quintaBien, 9, frases(3, [0.2, "<b>Vamos con la quinta.</b>"], [1, "Seguimos el movimiento de cada voz que la forma."], [4.6, bien(quintaBien, LA_5A)]), 1.6),
+    seguir(LA_5A, 3, quintaMal, 13, frases(3, [0.2, "Otro enlace desde el mismo acorde:"], [2.8, "aquí llegan a otra quinta."], [4.8, "<b>Son quintas seguidas:</b>"], [8.4, "lleva una de las dos a otra nota."])),
+    arreglar(LA_5A, 3, quintaMal, quintaArreglada, 8, frases(3, [0.2, `El tenor sube al ${di(quintaArreglada.acordes[1][2])}.`], [4.4, `Ahora forman una ${cuanto(quintaArreglada.acordes[1], LA_5A.voces)}: <b>está bien</b>.`])),
   ].join("")}</pasos-de-partitura>`;
 }
 
@@ -223,7 +232,7 @@ export function dibujarEnlace(e, { corregido = false, tocables = false, titulo =
   if (corregido && e.tipo === "cruce_melodico") return dibujarCruceMelodico(e, titulo);
   const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = corregido ? Object.fromEntries(e.voces.map((v) => [v, color])) : {};
   const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { tono: e.tono, clase, tocables }));
-  let encima = "";
+  let encima = "", ancho = 284;
   // El unísono, en un círculo, y una flecha para cada una de sus dos voces, hacia él o desde él.
   if (corregido && e.unisono) {
     const donde = (e.unisono.tipo === "unisono_llega" ? b : a).cabezas;
@@ -243,8 +252,13 @@ export function dibujarEnlace(e, { corregido = false, tocables = false, titulo =
       const [y1, y2] = e.voces.map((v) => cabezas[v].y), x = Math.max(...cabezas.map((c) => c.x)) + CABEZA + 7, nombre = i || !e.admitida || e.tipo !== "correcto" ? cual : "5ª";
       encima += `<path d="M${x - 4} ${y1}H${x}V${y2}H${x - 4}" fill="none" stroke-width="1.8"/><text class="rotulo intervalo" x="${x + 4}" y="${(y1 + y2) / 2 + 5}">${nombre}</text>`;
     });
-    encima = `<g class="${color}">${encima}</g>`;
+    // Adónde va cada una de las dos voces, a la derecha, como en las demás correcciones.
+    const aire = e.admitida?.codigo === "XN1e" ? 25 : 12;      // «5ª dis.» ocupa más
+    const dicen = e.voces.map((v) => { const p = e.acordes[1][v].paso - e.acordes[0][v].paso; return { y: b.cabezas[v].y, x: b.cabezas[v].x + CABEZA + 4, texto: `${VOCES[v]} ${p > 0 ? "sube" : p ? "baja" : "se queda"}` }; }).sort((p, q) => p.y - q.y);
+    dicen.forEach((d, i) => { d.a = Math.max(d.y, i ? dicen[i - 1].a + 16 : 0); });
+    encima = `<g class="${color}">${encima}${dicen.map((d) => `<g class="hilo">${linea(d.x, d.y, FIN + aire - 4, d.a, 1, 'stroke-dasharray="1.5 3"')}</g><text class="rotulo de-voz" x="${FIN + aire}" y="${d.a + 4.5}">${d.texto}</text>`).join("")}</g>`;
+    ancho = 382 + aire;
   }
   const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + encima + a.toques + b.toques;
-  return `<svg class="partitura con-cifras" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${cifras(e).dice}">${total}${cifras(e).s}</svg>`;
+  return `<svg class="partitura con-cifras" viewBox="0 0 ${ancho} 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${cifras(e).dice}">${total}${cifras(e).s}</svg>`;
 }

@@ -295,7 +295,7 @@ test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los
   await p.locator(".repaso").getByText("Acorde incompleto").waitFor();
   assert.equal(await p.locator('a[href="#incompleto"] .candado[src*="verde"]').count(), 1);
   await p.click('a[href="#cruce"]'); await p.click('[data-empezar="cruce"]');
-  assert.deepEqual(await p.locator(".aviso").allTextContents(), ["Identifica el error en este acorde, si lo hay.", "Pulsa «Pista» para ver qué errores pueden salir en este cuestionario."]);
+  assert.deepEqual(await p.locator(".aviso").allTextContents(), ["Identifica el error en este acorde, si lo hay.", "Pulsa «Pista» para ver qué puede salir en este cuestionario."]);
   await vuelta(p, fallando("cruce"));
   await alDia(p);
   assert.equal(fotosDe(BRUNO).slice(15).filter((f) => f.datos.tipo === "incompleto").length, 1, "un acorde de la regla superada");

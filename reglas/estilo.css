@@ -257,14 +257,14 @@ pasos-de-partitura figcaption { position: relative; padding: .3rem .2rem .2rem 2
 .mandos { display: flex; align-items: center; gap: .4rem; } .mandos button, dialog .mandos button { position: static; flex: none; width: auto; margin: 0; text-align: center; min-width: 44px; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 8px; background: #ece2f7; color: var(--marca); font: 700 1rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow: 0 3px 0 #cfb9e8; cursor: pointer; }
 /* El tiempo, como en las historias de Instagram: un tramo por escena, que se llena. Al llenarse, pasa a la siguiente (pasos.js). */
 .van { grid-row: 1; display: flex; gap: .25rem; padding: 0 .1rem .3rem; } .van i { flex: 1; height: 5px; border-radius: 3px; background: #ddd3e8; overflow: hidden; } .van i::after { content: ""; display: block; height: 100%; background: var(--marca); transform: scaleX(0); transform-origin: left; } .van i.vista::after { transform: none; }
-.partitura .se-va, .partitura .viaja { opacity: 0; } .traza { stroke-dasharray: 1; } .partitura :is(.salta, .late) { transform-box: fill-box; transform-origin: center; }
+.partitura :is(.se-va, .se-va-luego, .queda-gris, .viaja) { opacity: 0; } .partitura .en-el-dibujo { font-size: 12px; font-weight: 600; } .traza { stroke-dasharray: 1; } .partitura :is(.salta, .late) { transform-box: fill-box; transform-origin: center; }
 .mandos svg { width: 1em; height: 1em; margin-right: .4em; vertical-align: -.1em; fill: currentColor; }
 @media (prefers-reduced-motion: reduce) { .van i.va::after { transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .van i.va::after { animation: correr var(--escena, 6s) linear both; }
-  .ahora .aparece { animation: aparece .45s var(--d) ease-out both; } .ahora .se-va { animation: se-va .35s var(--d) ease-in both; }
+  .ahora .aparece { animation: aparece .45s var(--d) ease-out both; } .ahora :is(.se-va, .se-va-luego) { animation: se-va .35s var(--d) ease-in both; }
   .ahora .salta { animation: salta .5s var(--d) cubic-bezier(.3, 1.6, .5, 1) both; } .ahora .traza { animation: trazar var(--dura) var(--d) ease-in-out both; }
-  .ahora .viaja { animation: viajar 1s var(--d) ease-in-out forwards; } .ahora .late { animation: latir 1.5s var(--d) ease-in-out infinite; } .ahora .tiembla { animation: golpe .5s 4.2s; }
+  .ahora .queda-gris { animation: se-va .35s var(--d) ease-in both; } .ahora .viaja { animation: viajar 1s var(--d) ease-in-out forwards; } .ahora .late { animation: latir 1.5s var(--d) ease-in-out infinite; } .ahora .tiembla { animation: golpe .5s var(--d); }
   .ahora .quieta :is(.traza, .salta) { animation: none; }
   .quieto *, .quieto *::after { animation-play-state: paused !important; }
 }
