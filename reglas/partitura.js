@@ -3,7 +3,7 @@
 import { enOctavas, nombrePaso, TEXTO_TESITURA, TRIADAS, VOCES, ZONAS } from "./acordes.js";
 
 const DE_LA_VOZ = ["de la soprano", "de la contralto", "del tenor", "del bajo"];
-const ANCHO = 266, ALTO = 324;
+const ANCHO = 266, ALTO = 304;
 export const SOL = 105, FA = 245;        // SOL y FA: la línea de abajo de cada pentagrama
 const X = 120;
 export const CABEZA = 11.8, PLICA = 30;
@@ -84,9 +84,7 @@ export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", 
     hasta = Math.max(cabezas[v].y + 4, hasta + 14);
     rotulos += `<text class="rotulo ${color[v] ?? ""}" x="176" y="${hasta}">${VOCES[v]} ${acorde.notas[v].nombre}</text>`;
   }
-  // Estos acordes son siempre la tónica de la armadura, en estado fundamental: con su grado se sabe qué notas le tocan.
-  const abajo = `<text class="tonalidad" x="13" y="316">${nombreTono(acorde.triada)}</text>${cifrado({ grado: "I", cifra: "" }, X - 1)}`;
-  return `<svg class="partitura" viewBox="0 0 ${ancho} ${alto}" role="${tocables ? "group" : "img"}" aria-label="${titulo}. ${nombreTono(acorde.triada)}: I">${debajo}${marco(168, acorde.triada)}${s}${abajo}${rotulos}${encima}${toques}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 ${ancho} ${alto}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${debajo}${marco(168, acorde.triada)}${s}${rotulos}${encima}${toques}</svg>`;
 }
 
 // La tesitura de una voz, nota a nota, con sus tres zonas en color. Junto a la escala, una barra más gruesa cuanto más

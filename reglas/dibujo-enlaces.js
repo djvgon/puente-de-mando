@@ -45,11 +45,11 @@ function acordeDePiano(notas, x0, { tono, clase = {}, tocables = false }) {
 const DONDE = [", primer acorde", ", segundo acorde"];
 export const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };
 
-// En todo fragmento, los acordes van cifrados (Diego, 31-XII-2026). Devuelve también cómo se leen.
+// En todo fragmento, los acordes llevan su cifrado interválico (6, 6/4…), sin tonalidad ni grados: no hay cadencia que la establezca, y aquí serían ruido
+// (Diego, 31-XII-2026). En estado fundamental, nada. Devuelve también cómo se leen. Las XS sí llevan tonalidad y grados: van de la sensible y la dominante.
 function cifras(e) {
-  const c = e.acordes.map((x) => cifrar(e.tono, x));
-  return { s: `<text class="tonalidad" x="13" y="316">${nombreTono(e.tono)}</text>${c.map((x, i) => cifrado(x, X[i] - 1)).join("")}`,
-    dice: `en ${nombreTono(e.tono)}: ${c.map((x) => `${x.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[x.cifra] ?? x.cifra}`.trim()).join(", ")}` };
+  const c = e.acordes.map((x) => cifrar(e.tono, x).cifra), una = (t, i, yy) => `<text class="cifra suelta" text-anchor="middle" x="${X[i] + CABEZA / 2}" y="${yy}">${t}</text>`;
+  return { s: c.map((t, i) => (t === "64" ? una("6", i, 303) + una("4", i, 319) : t ? una(t, i, 308) : "")).join(""), dice: `cifrados: ${c.map((t) => ({ "": "estado fundamental", 64: "6/4" }[t] ?? t)).join(", ")}` };
 }
 
 // La tonalidad va debajo de la clave de fa, delante de los acordes cifrados, y nunca encima del pentagrama (Diego).
@@ -81,7 +81,8 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
     for (let l = base - 50; l >= yy; l -= 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     s += `<g class="practicable">${t}</g>`;
   }
-  const { s: abajo, dice } = cifras(e);
+  const suyas = e.acordes.map((x) => cifrar(e.tono, x)), nombre = nombreTono(e.tono), abajo = `<text class="tonalidad" x="13" y="316">${nombre}</text>${suyas.map((x, i) => cifrado(x, X[i] - 1)).join("")}`;
+  const dice = `en ${nombre}: ${suyas.map((x) => `${x.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[x.cifra] ?? x.cifra}`.trim()).join(", ")}`;
   return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${abajo}${toques}</svg>`;
 }
 
@@ -133,7 +134,7 @@ export function comoSeEvitan(bien, mal) {
     const pregunta = (i, n, texto) => `<text class="pregunta-paso" text-anchor="middle" x="${X[i] + CABEZA / 2}" y="24">${n} ${texto}</text>`;
     const flechas = VAN.map((v) => flechaDe(a.cabezas[v], b.cabezas[v], 5, 10)).join("");
     const { s: abajo, dice } = cifras(e);
-    return `<figure data-paso class="${falla ? "mal" : "bien"}"><svg class="partitura" viewBox="0 6 284 318" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
+    return `<figure data-paso class="${falla ? "mal" : "bien"}"><svg class="partitura" viewBox="0 6 284 288" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
       <g class="practicable">${corchete(a, cuanto(e.acordes[0]), segundo ? "" : "sale")}</g><g class="${color}">${segundo ? `<g class="sale">${flechas}</g>${corchete(b, `${cuanto(e.acordes[1])} ${falla ? "✗" : "✓"}`, "sale luego")}` : ""}</g>
       ${pregunta(0, "①", "¿8ª o 5ª?")}${segundo ? pregunta(1, "②", "¿Adónde van?") : ""}${abajo}</svg><figcaption>${leyenda}</figcaption></figure>`;
   };

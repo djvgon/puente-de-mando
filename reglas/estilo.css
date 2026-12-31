@@ -38,7 +38,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .senalar :is(h3, p, button) { grid-column: 1 / -1; } .respuestas.senalar button { text-align: center; } .voces { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; } .respuestas.senalar .voces button { grid-column: auto; padding-inline: .2rem; font-size: .93rem; } .voces [aria-pressed="true"] { background: var(--lila); border-color: var(--viva); box-shadow: inset 0 0 0 1px var(--viva); font-weight: 700; }
 .senalar button:disabled { opacity: .45; cursor: default; }
 .partitura .tonalidad { font: 15px Georgia, "Times New Roman", serif; }
-.partitura .grado { font: 700 22px Georgia, "Times New Roman", serif; } .partitura .cifra { font: 700 15.5px Georgia, "Times New Roman", serif; }
+.partitura .grado { font: 700 22px Georgia, "Times New Roman", serif; } .partitura .cifra { font: 700 15.5px Georgia, "Times New Roman", serif; } .partitura .cifra.suelta { font-size: 18px; }
 .partitura .quinta { fill: #fff; font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 .partitura .intervalo { font-size: 15px; font-weight: 700; } .partitura .marcada { color: var(--mal); font-weight: 700; } .partitura .marcada .intervalo { font-size: 13.5px; } .partitura:has(.hilo) .intervalo { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .partitura .hilo { color: #8a8393; } .partitura .su-nota { font-weight: 700; } .partitura .rotulo.marcada { font-weight: 400; }
 
