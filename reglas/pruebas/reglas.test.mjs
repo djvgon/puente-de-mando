@@ -513,6 +513,32 @@ test("en cada práctica solo salen las respuestas que pueden ser la buena: la su
     }
   }
 });
+test("la pista: las reglas que pueden salir en el cuestionario, las mismas en cada pregunta; con el monstruo, solo tras fallar", async () => {
+  const pedir = createRequire(import.meta.url);
+  let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
+  const sitio = await servir({}), navegador = await pw[process.env.NAVEGADOR ?? "chromium"].launch();
+  try {
+    const p = await navegador.newPage({ viewport: { width: 390, height: 800 } }), fallos = [], U = `${sitio.origen}/reglas/ejemplo/`;
+    p.setDefaultTimeout(15000); p.on("pageerror", (e) => fallos.push(e.message));
+    const titulos = () => p.locator(".pista summary").allTextContents(), abiertas = () => p.locator(".pista details[open] summary").allTextContents(), una = async (r) => { await p.click(`[data-respuesta="${r}"]`); if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); } };
+    await p.goto(U); assert.equal(await p.locator("#ver-reglas").count(), 1); assert.equal(await p.locator("#ver-pista").count(), 0);
+    await p.click("#mitad"); await p.goto(`${U}#unisono`); await p.click('[data-empezar="unisono"]'); assert.equal(await p.locator("#ver-reglas").count(), 0);
+    for (let i = 0; i < 5; i++) {
+      assert.equal(await p.locator(".pista").count(), 0, "en cada pregunta empieza cerrada");
+      await p.click("#ver-pista"); assert.deepEqual(await titulos(), ["Unísono", "Acorde incompleto", "Nota alienígena"]); assert.deepEqual(await abiertas(), ["Unísono"]);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); if (i % 2) { await p.click("#ver-pista"); assert.equal(await p.locator(".pista").count(), 0); }
+      await una("unisono"); assert.equal(await p.locator(".globo .pista").count(), i % 2 ? 0 : 1); await p.click("[data-seguir]");
+    }
+    await p.goto(U); await p.click("#seis"); await p.goto(`${U}#jefe`); await p.click('[data-empezar="jefe"]');
+    for (let i = 0, malas = 0; malas < 2 && i < 30; i++) {
+      assert.equal(await p.locator("#ver-pista").isVisible(), false); await una("unisono");
+      const mal = await p.locator(".globo.mal").count() > 0; assert.equal(await p.locator("#ver-pista").isVisible(), mal);
+      if (mal) { malas++; await p.click("#ver-pista"); assert.equal((await titulos()).length, 6); assert.equal((await abiertas()).length, 1); }
+      await p.click("[data-seguir]");
+    }
+    assert.deepEqual(fallos, []);
+  } finally { await navegador.close(); sitio.cerrar(); }
+});
 test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar y vencer al monstruo", async () => {
   const pedir = createRequire(import.meta.url);
   let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
