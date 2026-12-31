@@ -23,13 +23,13 @@ const ARMONIZAR = `
   :host { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #1b1720; }
   .caja { background: #f1e9f6; border-color: #e2dce8; border-radius: 10px; } .aviso { background: #fff4d6; border-color: #e0b13c; } .mal { background: #fbe4e2; border-color: #b3261e; }
   button { background: #b026ff; border-radius: 6px; } button.leve { color: #9412dc; background: none; }
-  .puerta { background: #fff; padding: 1.2rem 1.3rem; } .puerta input { border: 1px solid #9e94ab; border-radius: 6px; padding: .55rem .6rem; }
+  .puerta { background: #fff; padding: 1.2rem 1.3rem; } .puerta input { margin-top: .35rem; border: 1px solid #9e94ab; border-radius: 6px; padding: .55rem .6rem; }
   label { max-width: 100%; } h2 { margin: 0; font: 400 1.4rem/1.25 Georgia, "Times New Roman", serif; }
   .puerta .novedad { font: 1rem/1.45 Georgia, "Times New Roman", serif; background: #f1e9f6; border-left: 4px solid #b026ff; padding: .6rem .8rem; border-radius: 0 6px 6px 0; }
-  .pasos { list-style: none; width: 100%; margin: .3rem 0; padding: 0; line-height: 1.25; color: #6b6474; }
+  .pasos { list-style: none; width: 100%; margin: .3rem 0 1.4rem; padding: 0; line-height: 1.25; color: #6b6474; }
   .pasos li { display: flex; align-items: center; gap: .7rem; margin: .45rem 0; } .pasos b { display: grid; place-content: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: #e2dce8; color: #1b1720; font-size: 1rem; }
   .pasos [aria-current] { color: #1b1720; font-weight: 600; } .pasos [aria-current] b { background: #b026ff; color: #fff; }
-  .raya { display: block; flex: 1 1 100%; margin: .4rem 0 -.3rem; } .raya::before { content: ""; display: block; width: 4rem; border-top: 1px solid #b3a9c0; }
+  .raya { display: block; flex: 1 1 100%; margin: 1.7rem 0 -.3rem; } .raya::before { content: ""; display: block; width: 4rem; border-top: 1px solid #b3a9c0; }
   .cuenta { position: relative; } .cuenta > button { display: block; position: relative; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: .72rem; line-height: 28px; box-shadow: 0 0 0 2px #b3a9c0; }
   .cuenta > button::after { content: ""; position: absolute; inset: -8px; } .cuenta.al_dia > button { box-shadow: 0 0 0 2px #7fd6a0; }
   .menu { position: absolute; right: 0; top: 38px; z-index: 50; box-sizing: border-box; width: 15rem; max-width: calc(100vw - 20px); padding: .9rem 1rem; background: #fff; border: 1px solid #e2dce8; border-radius: 10px;
