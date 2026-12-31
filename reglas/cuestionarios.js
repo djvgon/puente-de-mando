@@ -1,6 +1,7 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, TRIADAS, VOCES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
+import { camino, entrada, vidas } from "./entrada.js";
 import { dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
 import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS } from "./enlaces.js";
@@ -26,7 +27,7 @@ const TODAS_LAS_VOCES = [0, 1, 2, 3];
 const esEnlace = (a) => Boolean(a.acordes), esMelodia = (a) => a.familia === "M" || a.familia === "MF";
 const EXPLICAR = { XS: explicarEnlaceXS, XN: explicarEnlace, M: explicarMelodia, MF: explicarMelodia }, DESCARTAR = { XS: descartarEnlaceXS, XN: descartarEnlace, M: descartarMelodia };
 // Lo que sale en cada familia: su nombre en plural, y cómo se dice que está bien.
-const COSAS = { Y: "acordes", XS: "enlaces", XN: "enlaces", M: "melodías" }, BIEN_ESCRITO = { Y: "Este acorde está bien escrito.", XS: "Este enlace está bien escrito.", XN: "Este enlace está bien escrito.", M: "Esta voz está bien escrita." };
+const BIEN_ESCRITO = { Y: "Este acorde está bien escrito.", XS: "Este enlace está bien escrito.", XN: "Este enlace está bien escrito.", M: "Esta voz está bien escrita." };
 const decir = (a) => (EXPLICAR[a.familia] ?? explicar)(a);
 // Lo que suena al pulsar «Escuchar»: [notas, segundos de espera, lo que dura, fuerza]. Las melodías, con sus otras tres voces, como se ven (Diego), algo más suaves: la que se juzga es ella.
 export function golpesDe(a) {
@@ -207,16 +208,21 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   }
 
   const ejemploDe = (id) => (id === "reposo" ? delFinal : (e) => e)(reconstruir(EJEMPLOS[id]));
+  const PREGUNTA = { Y: "¿Está bien este acorde?", XS: "¿Está bien este enlace?", XN: "¿Está bien este enlace?", M: "¿Está bien esta voz?", MF: "¿Cómo de conclusivo es este final?" };
   // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
   function presentar(id) {
-    const p = PRACTICAS[id], jefe = esJefe(id), suGrupo = GRUPOS[grupoDe(id)], regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, que = COSAS[grupoDe(id)], faltan = jefe && !superada(id) ? cerrados(grupoDe(id)) : [];
+    const p = PRACTICAS[id], jefe = esJefe(id), suGrupo = GRUPOS[grupoDe(id)], regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, faltan = jefe && !superada(id) ? cerrados(grupoDe(id)) : [];
     if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p><div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
-    pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
-      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id, "", true) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>${suGrupo.nota ? `<p class="aviso">${suGrupo.nota}</p>` : ""}
-      ${jefe ? `<p>Saldrán ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.</p>` : `${p.lema ? `<p><strong>${p.lema}</strong></p>` : ""}<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
-      <p class="marca">${marca(id)}</p>
-      ${faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
-        : `<button type="button" class="principal" data-empezar="${id}">${jefe ? (superada(id) ? "Luchar otra vez" : "Luchar") : "Empezar"}</button>`}</div></div>`;
+    // Casi sin texto, como en «Escalas y acordes»: la música arriba, el juego abajo y la regla, plegada (Diego).
+    const a = jefe ? null : ejemploDe(id), familia = a && (a.familia ?? familiaDe(p.conceptos[0])), tipo = id === "unisono" ? id : a?.tipo, suyo = a && FAMILIAS[familia]?.[tipo], dice = suyo && (familia === "MF" ? suyo.titulo : suyo.respuesta);
+    pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>${entrada({
+      clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
+      muestra: jefe ? suMonstruo(id, "", true) : dibujarCorregido(a), contestado: dice ? [dice.replace(/\.$/, "")] : [],
+      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo, suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
+      juego: faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
+        : jefe ? vidas(VIDA, `Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.`)
+        : camino(p.total, paraSuperar(p.total), imagen("amarillo") + imagen("verde"), `Son ${p.total} preguntas. El candado se abre con ${paraSuperar(p.total)} aciertos en las ${p.total} últimas.`),
+      boton: faltan.length ? "" : `<button type="button" class="principal" data-empezar="${id}">${jefe ? (superada(id) ? "Luchar otra vez" : "Luchar") : "Empezar"}</button>` })}`;
   }
 
   // ---------- La práctica ----------

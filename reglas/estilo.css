@@ -4,7 +4,7 @@
 body { margin: 0; background: var(--fondo); color: var(--tinta); font: 1rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 h1, h2, h3, p, ul { margin: 0; }
 h2:focus { outline: none; }
-h2, h3, .entrada p, .presentacion p, .globo p, .nota, dialog li { font-family: Georgia, "Times New Roman", serif; }
+h2, h3, .entrada p, .globo p, .nota, dialog li { font-family: Georgia, "Times New Roman", serif; }
 h2 { font-size: 1.5rem; font-weight: 400; line-height: 1.2; }
 button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; border-radius: 6px; border: 1px solid var(--linea); background: var(--papel); padding: .5rem .9rem; }
 :where(html:not(.raton-quieto)) button:hover { border-color: var(--marca); }
@@ -95,10 +95,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .monstruo { flex: none; width: 8rem; height: auto; overflow: visible; }
 .guarida.cerrada .monstruo { filter: brightness(.35) saturate(.4); }
 .volver { margin-bottom: .8rem; } .volver a { color: var(--marca); }
-.presentacion { display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.25rem; }
-.presentacion:not(.guarida) { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
-.presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion > .ejemplo:has(.melodia) { flex-basis: 20rem; } .presentacion .monstruo { width: 11rem; }
-.presentacion > div { display: grid; gap: .7rem; justify-items: start; max-width: 34rem; } .marca { color: var(--suave); }
+.marca { color: var(--suave); }
 a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
 .fichas { margin-top: .9rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
 .fichas table { width: 100%; border-collapse: collapse; table-layout: fixed; } .fichas th:first-child { width: 36%; }
@@ -149,7 +146,7 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .platillo .luz { fill: #ffe45c; }
 .platillo .rayo { opacity: .35; }
 
-@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas [data-respuesta="correcto"] ~ [data-respuesta]:nth-of-type(even):last-of-type { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .guarida .monstruo { width: 6.2rem; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas [data-respuesta="correcto"] ~ [data-respuesta]:nth-of-type(even):last-of-type { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
   .fichas:not(.corta) { display: grid; grid-template-columns: 1fr 1fr; } .fichas table + table { border-left: 1px solid var(--linea); }
   .grupo ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .doble { max-width: 30rem; }
@@ -203,8 +200,6 @@ dialog button { margin-top: 1rem; width: 100%; }
 .regla > .signos { width: 5rem; height: 3.4rem; }
 .combate { padding: 0 .9rem 0 0; overflow: hidden; } .combate > .escena { flex: 0 0 60%; mask-image: linear-gradient(90deg, #000 85%, #0000); } .combate .signos { width: 88%; height: 10rem; margin: .5rem 0; }
 .final > .escena { border-radius: 14px; overflow: hidden; } .final .signos { width: 80%; height: 13rem; margin: 1.5rem 0; }
-.presentacion.guarida { background: linear-gradient(#170c20a6, #170c20a6), url(dibujos/teatro.webp) 50% 40% / cover; }
-.presentacion > .signos { width: 15rem; height: 12rem; }
 @media (max-width: 43.99rem) { .combate { gap: .3rem; padding-right: .7rem; } .combate > .escena { flex-basis: 66%; } .combate .signos { height: 7.5rem; margin: .35rem 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .signos .cae { animation: caer .8s cubic-bezier(.5, 0, .9, .6) both; } .signos .vuelve { animation: volver .7s cubic-bezier(.3, 1.5, .5, 1) both; }
@@ -217,3 +212,29 @@ dialog button { margin-top: 1rem; width: 100%; }
 @keyframes caer { from { transform: none; opacity: 1; } 60% { opacity: 1; } to { transform: translateY(90px) rotate(50deg); opacity: 0; } }
 @keyframes volver { from { transform: translateY(60px) rotate(-40deg); opacity: 0; } }
 @keyframes abalanzarse { 45% { transform: scale(1.18); } }
+/* La entrada de cada práctica: papel claro para la música, fondo oscuro para el juego. Siempre igual, para no tener que leer (Diego, 26-XII-2026). */
+.solo-oido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.llegada { max-width: 34rem; margin-inline: auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--linea); background: var(--papel); }
+.musica-va { display: grid; gap: .5rem; padding: 1rem 1.25rem 1.1rem; }
+.musica-va h2 { display: flex; align-items: center; gap: .5rem; font: 600 .95rem/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--suave); } .musica-va h2 .candado { width: 1.2rem; height: 1.6rem; }
+.pregunta-va { font: 1.55rem/1.2 Georgia, "Times New Roman", serif; }
+.muestra-va { display: grid; justify-items: center; gap: .3rem; } .muestra-va > :is(.escalas, .partitura, svg) { width: 100%; max-width: 24rem; }
+.muestra-va .papel { border: 0; padding: 0; margin: 0; background: none; } .muestra-va button:disabled { opacity: 1; cursor: default; }
+.contestado { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; } .contestado b { padding: .3rem .85rem; border-radius: 999px; background: var(--bien-suave); color: var(--bien); font-size: 1.1rem; } .contestado b::before { content: "✓ "; }
+.contestado b:not(:first-of-type)::before { content: ""; }
+.regla-va summary { min-height: 44px; display: flex; align-items: center; color: var(--marca); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; } .regla-va p { font-family: Georgia, "Times New Roman", serif; margin-bottom: .6rem; }
+.juego-va { display: grid; gap: .9rem; padding: 1.1rem 1.25rem 1.25rem; color: #fff; background: var(--ciruela); } .juego-va .principal { width: 100%; min-height: 56px; font-size: 1.2rem; border-radius: 10px; } .juego-va .marca { color: #d8cbe4; text-align: center; font-size: .93rem; }
+.camino { display: flex; align-items: center; gap: .3rem; min-height: 3.6rem; } .camino small { font-size: .8rem; white-space: nowrap; color: #d8cbe4; }
+.camino i { flex: 1; height: 14px; border-radius: 7px; background: #5a4a6b; animation: llenar .2s var(--llega) forwards; }
+.camino .meta { flex: none; display: grid; justify-items: center; margin-left: .3rem; } .camino .meta .candado { grid-area: 1 / 1; width: 2rem; height: 2.7rem; } .camino .meta small { grid-row: 2; }
+.camino .meta .candado:nth-of-type(1) { animation: irse .1s var(--llega) forwards; } .camino .meta .candado:nth-of-type(2) { animation: ganar .6s var(--llega) backwards; }
+.camino i.fallo { animation-name: fallar; }
+@keyframes fallar { to { background: #ff5d73; } }
+@keyframes llenar { to { background: #4fc07f; } }
+@keyframes ganar { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.25); } 100% { transform: none; } }
+@keyframes irse { to { opacity: 0; } }
+.del-monstruo .superada { color: #8fe0ad; }
+.del-monstruo .musica-va { color: #fff; } .del-monstruo .musica-va h2 { color: #d8cbe4; } .del-monstruo { border-color: var(--ciruela); }
+@media (prefers-reduced-motion: reduce) { .camino :is(i, .candado) { animation-duration: .01s !important; animation-delay: 0s !important; } }
+.del-monstruo .musica-va { background: linear-gradient(#170c20d9, #170c2040 45%), url(dibujos/teatro.webp) 50% 40% / auto, #170c20; background-size: auto, auto 150%; padding-bottom: 1rem; } .del-monstruo .signos { width: 100%; max-width: 24rem; height: 15rem; }
+.juego-va .superada { color: #8fe0ad; } .camino .meta small { margin-top: .3rem; } .contestado b { text-align: center; text-wrap: balance; }
