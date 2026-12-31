@@ -401,9 +401,9 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   const reglaEnDibujo = (t) => { const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
-  const enPista = (c) => `<p>${CONCEPTOS[c].regla} ${CONCEPTOS[c].salvo ?? ""}</p>${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}`;
+  const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}`;
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
-    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla} ${c.salvo ?? ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}</li>`; }).join("")}</ul>`).join("")}
+    ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> ${c.regla}${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}</li>`; }).join("")}</ul>`).join("")}
     <h3>La tesitura de cada voz</h3>${TESITURAS}
     <button type="button" class="principal" data-cerrar>Cerrar</button>`;
 

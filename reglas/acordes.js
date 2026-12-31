@@ -30,7 +30,7 @@ export const TRIADAS = [
 export const TIPOS = {
   correcto: { respuesta: null },
   incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1",
-    regla: "El acorde necesita la fundamental y la tercera. La quinta puede faltar.",
+    regla: "El acorde necesita la fundamental y la tercera.", salvo: "La quinta puede faltar.",
     aviso: "Aquí solo puede faltar una nota del acorde. ¿Están la fundamental y la tercera?" },
   alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1", pregunta: "Sí, hay una nota alienígena. ¿Cuál es?",
     regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado.",
