@@ -40,8 +40,7 @@ export const REGLAS_XN = {
     aviso: "Aquí solo puede haber un cruzamiento melódico. Compara cada nota del segundo acorde con la que tenía la voz vecina en el primero." },
   // Se ve si hay un unísono en cuanto sale el enlace: por eso no se mezcla con otras reglas en sus prácticas (`aparte`), y con el monstruo sale también bien llevado.
   unisonos: { titulo: "Unísonos al enlazar", codigo: "Y5a y Y5b", tipos: ["unisono_llega", "unisono_sale"], texturas: ["coro"], aparte: true, pregunta: "¿Está bien llevado el unísono?",
-    regla: "Al unísono se llega por movimiento contrario. Y se sale por movimiento contrario u oblicuo: una voz se mueve y la otra se queda.",
-    salvo: '<span class="porque"><b>¿Por qué?</b> Si las dos voces suben o bajan a la vez, al llegar o al salir, se cruzan melódicamente.</span>',
+    regla: "Hay una manera de llegar al unísono y dos de salir de él.",      // cada caso, con su dibujo, en `casosDelUnisono`
     aviso: "En todos los enlaces hay un unísono, en el primer acorde o en el segundo. Busca las dos voces que lo cantan: ¿cómo llegan a él, o cómo salen?" },
 };
 

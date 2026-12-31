@@ -2,7 +2,7 @@
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, PALABRAS, TRIADAS, VOCES } from "./acordes.js";
 import { cabeEn, conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
-import { comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
+import { casosDelUnisono, comoSePercibe, dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
 import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS } from "./enlaces.js";
 import { cuadricula } from "./fichas.js";
@@ -220,7 +220,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>${entrada({
       clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : p.pregunta ?? PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
       muestra: jefe ? suMonstruo(id, "", true) : dibujarCorregido(a), contestado: dice ? [dice.replace(/\.$/, "")] : [],
-      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo && regla.salvo + (regla.motivo ?? ""), regla?.tambien, ...conOjo(regla), regla?.ademas, id === "tesitura" && parentesco(), id === "cruce_melodico-coro" && comoSePercibe(), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
+      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo && regla.salvo + (regla.motivo ?? ""), regla?.tambien, ...conOjo(regla), regla?.ademas, id === "tesitura" && parentesco(), id === "cruce_melodico-coro" && comoSePercibe(), id === "unisonos-coro" && casosDelUnisono(), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
       juego: faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
         : jefe ? vidas(VIDA, `Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.`)
         : camino(p.total, paraSuperar(p.total), imagen("amarillo") + imagen("verde"), `Son ${p.total} preguntas. El candado se abre con ${paraSuperar(p.total)} aciertos en las ${p.total} últimas.`),
@@ -414,7 +414,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
 
   // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
   const enDibujo = (t) => (["distancia", "cruce", "unisono"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
-  const reglaEnDibujo = (t) => { const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-${CONCEPTOS[t].texturas?.[0] ?? "piano"}`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
+  const reglaEnDibujo = (t) => { if (t === "unisonos") return casosDelUnisono(); const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-${CONCEPTOS[t].texturas?.[0] ?? "piano"}`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
   const trasElDibujo = (c) => [c.motivo, c.tambien, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
   const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}${c === "cruce_melodico" ? comoSePercibe() : ""}${trasElDibujo(CONCEPTOS[c])}`;

@@ -120,6 +120,29 @@ export function comoSePercibe() {
   return `<p><b>Así suele percibirse:</b></p><svg class="partitura" viewBox="0 34 366 112" role="img" aria-label="Así suele percibirse: la soprano parece ir de sol3 a la3; el re4 parece una voz nueva, que antes callaba, y la voz del mi3 parece callarse">${s}</svg>`;
 }
 
+// Los casos del unísono, cada uno con su guion y su dibujo (Diego, 31-XII-2026): soprano y contralto, siempre con el unísono en sol3.
+const CASOS = [
+  ["Para llegar al unísono", "practicable", [["<b>Por movimiento contrario:</b> una voz baja y la otra sube.", [27, 23], [25, 25]]]],
+  ["Para salir del unísono", "practicable", [["<b>Por movimiento contrario:</b> una voz sube y la otra baja.", [25, 25], [27, 23]], ["<b>Por movimiento oblicuo:</b> una voz se mueve y la otra se queda.", [25, 25], [28, 25]]]],
+  ["Lo que no hay que hacer", "marcada", [["<b>Llegar</b> bajando o subiendo las dos a la vez.", [29, 27], [25, 25]], ["<b>Salir</b> subiendo o bajando las dos a la vez.", [25, 25], [29, 27]]]],
+];
+export function casosDelUnisono() {
+  const x = [76, 150], barra = 122, fin = 186, alto = (paso) => y(0, paso);
+  const dibujo = (clase, dice, ...dos) => {
+    let s = linea(22, SOL - 40, 22, SOL, 1.6) + linea(barra, SOL - 40, barra, SOL, 1.2) + linea(fin, SOL - 40, fin, SOL, 1.6) + signo(29, SOL - 10, G.sol), encima = "";
+    for (let i = 0; i < 5; i++) s += linea(22, SOL - i * 10, fin, SOL - i * 10, 1);
+    dos.forEach(([alta, baja], i) => {
+      s += signo(x[i], alto(alta), G.blanca) + linea(x[i] + CABEZA - 0.6, alto(alta) - 1.7, x[i] + CABEZA - 0.6, alto(alta) - PLICA, 1.2) + (alta === baja ? "" : signo(x[i], alto(baja), G.blanca)) + linea(x[i] + 0.6, alto(baja) + 1.7, x[i] + 0.6, alto(baja) + PLICA, 1.2);
+      if (alta === baja) encima += `<circle cx="${x[i] + CABEZA / 2}" cy="${alto(alta)}" r="10.5" fill="none" stroke-width="1.8"/>`;
+    });
+    const llega = dos[1][0] === dos[1][1];
+    for (const v of [0, 1]) encima += flechaDe({ x: x[0], y: alto(dos[0][v]) }, { x: x[1], y: alto(dos[1][v]) }, llega ? 8 : 5, llega ? 3 : 6);
+    return `<svg class="partitura" viewBox="8 40 190 94" role="img" aria-label="${dice.replace(/<[^>]+>/g, "")}">${s}<g class="${clase}">${encima}</g></svg>`;
+  };
+  return `<div class="casos">${CASOS.map(([titulo, clase, casos]) => `<h4>${titulo}</h4><ul>${casos.map(([dice, a, b]) => `<li><span>${dice}</span>${dibujo(clase, dice, a, b)}</li>`).join("")}</ul>`).join("")}
+    <p class="porque"><b>¿Por qué?</b> Si las dos voces van a la vez en el mismo sentido, al llegar o al salir, se cruzan melódicamente.</p></div>`;
+}
+
 // `corregido`: une las dos voces culpables y dice qué intervalo forman. En verde, si parecía un error y se admite.
 export function dibujarEnlace(e, { corregido = false, tocables = false, titulo = `Dos acordes enlazados, en ${e.textura === "piano" ? "escritura de piano" : "escritura para coro"}` } = {}) {
   if (corregido && e.tipo === "cruce_melodico") return dibujarCruceMelodico(e, titulo);
