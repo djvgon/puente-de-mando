@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, notasQueFaltan, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { EJEMPLOS, respuestasDe } from "../cuestionarios.js";
 import { cabeEn, FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
-import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
+import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, REGLAS_XN, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { golpesDe } from "../cuestionarios.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
 import { ARMONIZADAS } from "../armonizadas.js";
@@ -273,6 +273,12 @@ test("el cruzamiento melódico: una voz, y solo una, deja atrás la nota que ten
     while (!p.terminada) { const e = p.siguiente(); if (e.tipo === "cruce_melodico") assert.equal(e.textura, "coro"); p.responder(e.tipo); }
     assert.ok(p.respuestas.some((r) => r.tipo === "cruce_melodico"), "con el monstruo sale siempre alguno");
   }
+});
+
+test("los ejemplos de cada caso de las quintas y octavas son lo que dicen, en las dos texturas", () => {
+  const debe = { seguidas: ["quintas_seguidas", "octavas_seguidas", "XN1e"], directas: ["quinta_directa", "octava_directa", "XN2e", "XN3e", "XNe1"] };
+  for (const [c, son] of Object.entries(debe)) for (const textura of ["piano", "coro"])
+    assert.deepEqual(REGLAS_XN[c].casos.map(([, en]) => { const e = reconstruirEnlace(`XN·${textura}·DoM·${en[textura]}`); return e.admitida?.codigo ?? e.tipo; }), son, `${c} ${textura}`);
 });
 
 test("todos los acordes de los enlaces van cifrados: el grado y su inversión, también el VII con la sensible en menor", () => {

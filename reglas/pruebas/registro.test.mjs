@@ -284,7 +284,7 @@ test("vencer al monstruo de las quintas abre «La melodía de cada voz»; antes,
   const p = await abrir({ enPreparacion: null }); await entrar(p, correo);
   await p.locator("details.grupo[open]", { hasText: "La melodía de cada voz" }).locator('a[href="#reposo"]').waitFor();
   assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6);
-  await p.goto(`${s.origen}/reglas/#saltos`); await p.locator("#pagina").getByText("Son recomendaciones para escribir las voces de la armonía").waitFor();
+  await p.goto(`${s.origen}/reglas/#saltos`); await p.click(".regla-va summary"); await p.locator("#pagina").getByText("Son recomendaciones para escribir las voces de la armonía").waitFor();
   assert.deepEqual([...antes.fallos, ...p.fallos], []);
 });
 

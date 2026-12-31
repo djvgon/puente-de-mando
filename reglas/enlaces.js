@@ -24,14 +24,21 @@ export const TIPOS_XN = {
   unisono_llega: { respuesta: "Unísono mal preparado.", titulo: "Unísono mal preparado", hay: "un unísono mal preparado" },
   unisono_sale: { respuesta: "Unísono mal resuelto.", titulo: "Unísono mal resuelto", hay: "un unísono mal resuelto" },
 };
+// `casos`: cada parte de la regla, con un ejemplo en la textura del cuestionario (Diego, 31-XII-2026); el primero va tras `regla`. Todos, en do mayor.
 export const REGLAS_XN = {
   seguidas: { titulo: "Quintas y octavas seguidas", codigo: "XN1", tipos: ["quintas_seguidas", "octavas_seguidas"],
-    regla: "Si dos voces hacen una quinta y en el acorde siguiente vuelven a hacerla, son quintas seguidas, y no se escriben. Con las octavas pasa lo mismo.",
-    salvo: "Se admite que la segunda quinta sea disminuida, si no la hace el bajo.",
+    regla: "Si dos voces hacen una quinta y en el acorde siguiente vuelven a hacerla, son quintas seguidas, y no se escriben apenas en el estilo que estudiamos –el de la música clásica occidental de los siglos XVI a XIX‑XX–.",
+    casos: [["", { piano: "72-69-60-53·71-67-62-55", coro: "72-64-55-48·72-64-52-45" }],
+      ["Con las octavas pasa lo mismo.", { piano: "72-69-65-53·72-67-64-52", coro: "76-67-60-52·77-69-60-53" }],
+      ["<b>Excepción:</b> Se admite que la segunda quinta sea disminuida, si no la hace el bajo.", { piano: "79-76-72-48·77-74-71-50", coro: "67-64-60-48·65-62-59-50" }]],
     aviso: "Aquí solo puede haber dos quintas o dos octavas seguidas. Compara las voces de dos en dos: ¿qué intervalo forman en cada acorde?" },
   directas: { titulo: "Quintas y octavas directas", codigo: "XN2 y XN3", tipos: ["quinta_directa", "octava_directa"],
-    regla: "Si dos voces suben o bajan a la vez, no deben llegar a una quinta ni a una octava.",
-    salvo: "Se admite si la voz de arriba va por grado conjunto; sin el bajo, vale que vaya así cualquiera de las dos. También se admite si es el mismo acorde en otra posición.",
+    regla: "Si dos voces suben o bajan a la vez, no deben llegar a una quinta.",
+    casos: [["", { piano: "72-67-64-48·72-69-60-41", coro: "77-69-62-50·74-71-62-43" }],
+      ["Tampoco deben llegar a una octava.", { piano: "74-69-62-53·74-71-67-55", coro: "72-60-55-52·72-65-57-53" }],
+      ["<b>Excepción 1:</b> Se admite si la voz de arriba va por grado conjunto.", { piano: "79-76-72-48·81-77-72-53", coro: "76-69-60-45·77-69-60-53" }],
+      ["<b>Excepción 2:</b> Si ninguna de las dos es el bajo, se admite que vaya por grado conjunto cualquiera de ellas.", { piano: "77-72-69-53·74-71-67-55", coro: "77-69-60-53·74-67-59-55" }],
+      ["<b>Excepción 3:</b> Se admite si es el mismo acorde en otra posición.", { piano: "67-64-60-52·67-64-55-48", coro: "76-72-69-60·76-72-64-57" }]],
     aviso: "Aquí solo puede haber una quinta o una octava directa. Busca dos voces que suban o bajen a la vez y mira a qué intervalo llegan." },
   // Solo en escritura de coro (Diego, 31-XII-2026): en la de piano, al mover la mano, las voces se pasan unas a otras a menudo.
   cruce_melodico: { titulo: "Cruzamiento melódico", codigo: "Y4b", tipos: ["cruce_melodico"], texturas: ["coro"], pregunta: "¿Se cruzan dos voces al enlazar?",
