@@ -79,7 +79,7 @@ export async function tocar(golpes) {
   sonando = { salida, fuentes };
 }
 
-// Flauta y oboe a distancia de octava, en su orden o cruzados (Diego, 31-XII-2026): primero la flauta sola y luego los dos. Con la misma ganancia:
+// Flauta y oboe a distancia de octava, en su orden o cruzados (Diego, 31-XII-2026): primero la flauta, luego el oboe y luego los dos. Con la misma ganancia:
 // la diferencia de intensidad es la de las muestras. Se bajan la primera vez que se pide.
 const PAREJAS = { orden: { flauta: 86, oboe: 74 }, cruce: { flauta: 60, oboe: 72 } }, FUERZA = 0.7;
 let vientos = null;
@@ -96,7 +96,7 @@ export async function tocarPareja(cual) {
   const sonidos = await bajarVientos();
   if (mia !== vez || !enMarcha()) return;
   const { c, salida, empieza, fuentes } = abrirSalida(), { flauta, oboe } = PAREJAS[cual];
-  for (const [son, despues, largo] of [[`flauta${flauta}`, 0, 1.3], [`flauta${flauta}`, 1.7, 2.4], [`oboe${oboe}`, 1.7, 2.4]]) {
+  for (const [son, despues, largo] of [[`flauta${flauta}`, 0, 1.3], [`oboe${oboe}`, 1.7, 1.3], [`flauta${flauta}`, 3.4, 2.4], [`oboe${oboe}`, 3.4, 2.4]]) {
     const o = c.createBufferSource(), g = c.createGain(), cuando = empieza + despues, suelta = cuando + largo;
     o.buffer = sonidos[son]; g.gain.setValueAtTime(FUERZA, cuando); g.gain.setValueAtTime(FUERZA, suelta); g.gain.linearRampToValueAtTime(0, suelta + 0.25);
     o.connect(g); g.connect(salida); o.start(cuando); o.stop(suelta + 0.3); fuentes.push(o);
