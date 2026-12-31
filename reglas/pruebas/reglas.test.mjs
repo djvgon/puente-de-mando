@@ -5,7 +5,7 @@ import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, notasQueFaltan, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { EJEMPLOS, respuestasDe } from "../cuestionarios.js";
-import { FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
+import { cabeEn, FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { golpesDe } from "../cuestionarios.js";
 import { cifrar, descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "../enlaces-xs.js";
@@ -238,7 +238,7 @@ function sospechas({ acordes: [a, b] }) {
 test("cada enlace rompe una regla como mucho, y es la que dice; las excepciones lo son", () => {
   const azar = azarFijo(11), mismo = ({ acordes }) => new Set(acordes.map((a) => [...new Set(a.map((n) => n.midi % 12))].sort().join())).size === 1;
   const casos = [...Object.keys(TIPOS_XN).map((tipo) => ({ tipo })), ...Object.values(EXCEPCIONES).flat().map((excepcion) => ({ tipo: "correcto", excepcion }))];
-  for (const textura of Object.keys(TEXTURAS)) for (const caso of casos) {
+  for (const textura of Object.keys(TEXTURAS)) for (const caso of casos.filter((c) => c.tipo !== "cruce_melodico")) {
     let hay = 0;
     for (let i = 0; i < 60; i++) {
       const e = generarEnlace({ ...caso, textura, azar });
@@ -252,6 +252,26 @@ test("cada enlace rompe una regla como mucho, y es la que dice; las excepciones 
       for (const dice of [explicarEnlace(e), descartarEnlace({ ...e, admitida: null }, "quinta_directa")]) assert.ok(!/undefined|NaN|null/.test(dice) && dice.length <= 140, dice);
     }
     assert.ok(hay >= 5, `${textura} ${JSON.stringify(caso)}: ${hay}`);
+  }
+});
+
+test("el cruzamiento melódico: una voz, y solo una, deja atrás la nota que tenía su vecina; en los demás enlaces no lo hay nunca", () => {
+  const azar = azarFijo(5), pasan = ({ acordes: [a, b] }) => [[0, 1], [1, 2], [2, 3]].flatMap(([s, i]) => [...(b[i].midi > a[s].midi ? [[s, i, i]] : []), ...(b[s].midi < a[i].midi ? [[s, i, s]] : [])]);
+  const pares = new Set();
+  assert.equal(generarEnlace({ tipo: "cruce_melodico", textura: "piano", azar }), null);
+  for (let i = 0; i < 300; i++) {
+    const e = generarEnlace({ tipo: "cruce_melodico", textura: "coro", azar }), [a, b] = e.acordes;
+    assert.deepEqual([contar(e), pasan(e)], [[], [[...e.voces, e.pasa]]], e.id); pares.add(`${e.voces}>${e.pasa}`);
+    for (const x of [a, b]) for (let v = 0; v < 3; v++) assert.ok(x[v].midi > x[v + 1].midi, `${e.id}: en cada acorde, cada voz en su sitio`);
+    const r = reconstruirEnlace(e.id); assert.deepEqual([r.tipo, r.voces, r.pasa], [e.tipo, e.voces, e.pasa]);
+    assert.match(explicarEnlace(e), /^(La soprano|La contralto|El tenor|El bajo) (sube a \S+, por encima|baja a \S+, por debajo) del \S+ que tenía (la soprano|la contralto|el tenor|el bajo)\.$/);
+    for (const textura of Object.keys(TEXTURAS)) assert.deepEqual(pasan(generarEnlace({ tipo: Object.keys(TIPOS_XN)[i % 5], textura, amplio: i % 2 > 0, azar })), []);
+  }
+  assert.equal(pares.size, 6);
+  for (let i = 1; i <= 15; i++) {
+    const p = crearPractica({ conceptos: ["seguidas", "directas", "cruce_melodico"], total: 15, azar: azarFijo(i), ahora: () => HOY });
+    while (!p.terminada) { const e = p.siguiente(); if (e.tipo === "cruce_melodico") assert.equal(e.textura, "coro"); p.responder(e.tipo); }
+    assert.ok(p.respuestas.some((r) => r.tipo === "cruce_melodico"), "con el monstruo sale siempre alguno");
   }
 });
 
@@ -330,7 +350,7 @@ test("los acordes de las XS van cifrados como en clase", () => {
   }
 });
 test("cada grupo acaba en un monstruo que mezcla todas sus reglas", () => {
-  assert.deepEqual(Object.values(GRUPOS).map((g) => [g.jefe, g.candados.length]), [["jefe", 6], ["jefe-xs", 3], ["jefe-xn", 4], ["jefe-m", 5]]);
+  assert.deepEqual(Object.values(GRUPOS).map((g) => [g.jefe, g.candados.length]), [["jefe", 6], ["jefe-xs", 3], ["jefe-xn", 5], ["jefe-m", 5]]);
   for (const [f, { jefe }] of Object.entries(GRUPOS)) { assert.deepEqual([...PRACTICAS[jefe].conceptos].sort(), TODOS.filter((c) => grupoDeRegla(c) === f).sort()); assert.equal(PRACTICAS[jefe].total, 15); }
   const p = crearPractica({ ...PRACTICAS["jefe-xn"], azar: azarFijo(4), ahora: () => HOY });
   while (!p.terminada) p.responder(p.siguiente().tipo);
@@ -499,7 +519,7 @@ test("señalar mal las voces es un fallo de esa regla, y no de otra", () => {
   const mal = { tipo: "quinta_directa", marcada: "quinta_directa", senaladas: false, cuando: HOY }, m = crearMemoria([mal]);
   assert.equal(m.toca("directas", HOY), true); assert.equal(m.toca("seguidas", HOY), false);
   assert.equal(dominio(Array(5).fill(mal), "directas").nota, 0);
-  assert.deepEqual(TODOS.filter((c) => CONCEPTOS[c].familia === "XN"), ["seguidas", "directas"]);
+  assert.deepEqual(TODOS.filter((c) => CONCEPTOS[c].familia === "XN"), ["seguidas", "directas", "cruce_melodico"]);
 });
 
 test("lo que se domina vuelve cada vez más tarde, y lo que se falla vuelve ya", () => {
@@ -542,11 +562,11 @@ test("en cada práctica solo salen las respuestas que pueden ser la buena: la su
   assert.deepEqual(respuestasDe("M", ["saltos", "culminante", "reposo"]), ["correcto", "cima", "sin_compensar"]);
   assert.deepEqual(respuestasDe("Y", ["cruce", "unisono"]), ["correcto", "cruce", "unisono"]);
   for (const [id, p] of Object.entries(PRACTICAS)) {
-    const repasos = p.conceptos.length > 1 ? [] : TODOS.filter((c) => c !== p.conceptos[0] && CONCEPTOS[c].familia === CONCEPTOS[p.conceptos[0]].familia).slice(0, 2);
+    const repasos = p.conceptos.length > 1 ? [] : TODOS.filter((c) => c !== p.conceptos[0] && CONCEPTOS[c].familia === CONCEPTOS[p.conceptos[0]].familia && cabeEn(c, p.textura)).slice(0, 2);
     const motor = crearPractica({ ...p, repasos }), familias = new Set();
     for (let i = 0; i < p.total; i++) {
       const a = motor.siguiente(), l = respuestasDe(a.familia ?? "Y", [...p.conceptos, ...repasos]); familias.add(a.familia ?? "Y");
-      assert.ok(l.includes(a.tipo), `${id}: ${a.tipo}`); assert.ok(l.length >= 2 && l.length <= (p.conceptos.length > 1 ? 7 : 5), `${id}: ${l}`);
+      assert.ok(l.includes(a.tipo), `${id}: ${a.tipo}`); assert.ok(l.length >= 2 && l.length <= (p.conceptos.length > 1 ? 7 : 6), `${id}: ${l}`);
       if (p.conceptos.length > 1) assert.deepEqual(l, Object.keys(DE_FAMILIA[a.familia ?? "Y"]), id);
       motor.responder(a.tipo);
     }

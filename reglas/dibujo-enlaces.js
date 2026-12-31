@@ -83,8 +83,29 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
   return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="tonalidad" x="13" y="316">${nombre}</text>${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
 }
 
+// Un cruzamiento melódico: en rojo, la voz que pasa, de una nota a otra; en morado, la nota que tenía su vecina, repetida junto a la nueva y a su
+// misma altura, para que se vea cuál queda por encima. Si la vecina está en el otro pentagrama, se repite en el de la voz que pasa.
+function dibujarCruceMelodico(e, titulo) {
+  const { pasa } = e, vecina = e.voces.find((v) => v !== pasa), sube = vecina < pasa, suya = e.acordes[0][vecina], nueva = e.acordes[1][pasa], base = pasa < 2 ? SOL : FA;
+  const [a, b] = e.acordes.map((notas, i) => acordeDeCoro(notas, X[i], { tono: e.tono, clase: { [pasa]: "marcada", ...(i ? {} : { [vecina]: "fuera" }) } }));
+  const alto = y(pasa, suya.paso), eco = 172, de = a.cabezas[vecina], sale = a.cabezas[pasa], llega = b.cabezas[pasa], x0 = de.x + CABEZA + 3;
+  let copia = signo(eco, alto, "\ue0a4");
+  for (let l = base + 10; l <= alto; l += 10) copia += linea(eco - 4, l, eco + CABEZA + 4, l, 1.3);
+  for (let l = base - 50; l >= alto; l -= 10) copia += linea(eco - 4, l, eco + CABEZA + 4, l, 1.3);
+  copia += `<path d="M${x0} ${de.y}C${(x0 + eco) / 2} ${de.y} ${(x0 + eco) / 2} ${alto} ${eco - 3} ${alto}" fill="none" stroke-width="1.6" stroke-dasharray="2 4"/>`;
+  // Los dos nombres, a la derecha, en el orden en que suenan.
+  const medio = (alto + llega.y) / 2, rotulo = (clase, voz, n, yy, de_, x) => `<g class="${clase}"><g class="hilo">${linea(x, de_, FIN + 8, yy, 1, 'stroke-dasharray="1.5 3"')}</g><text class="rotulo" x="${FIN + 12}" y="${yy + 4}">${VOCES[voz]} <tspan class="su-nota">${n.nombre}</tspan></text></g>`;
+  const arriba = medio - 10, abajo = medio + 10;
+  const x1 = sale.x + CABEZA + 3, x2 = llega.x - (conSuSigno(e.tono, nueva) ? 18 : 4), y2 = sale.y + ((llega.y - sale.y) * (x2 - x1)) / (llega.x - x1), giro = Math.atan2(y2 - sale.y, x2 - x1);
+  const flecha = `<g class="marcada">${linea(x1, sale.y, x2, y2, 2)}<path d="M${x2 - 8 * Math.cos(giro - 0.5)} ${y2 - 8 * Math.sin(giro - 0.5)}L${x2} ${y2}L${x2 - 8 * Math.cos(giro + 0.5)} ${y2 - 8 * Math.sin(giro + 0.5)}" fill="none" stroke-width="2"/></g>`;
+  const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + flecha + `<g class="fuera">${copia}</g>`
+    + rotulo("marcada", pasa, nueva, sube ? arriba : abajo, llega.y, llega.x + CABEZA + 4) + rotulo("fuera", vecina, suya, sube ? abajo : arriba, alto, llega.x + CABEZA + 4);
+  return `<svg class="partitura" viewBox="0 0 366 304" role="img" aria-label="${titulo}: ${VOCES[pasa]} pasa de la nota que tenía ${VOCES[vecina]}">${total}</svg>`;
+}
+
 // `corregido`: une las dos voces culpables y dice qué intervalo forman. En verde, si parecía un error y se admite.
 export function dibujarEnlace(e, { corregido = false, tocables = false, titulo = `Dos acordes enlazados, en ${e.textura === "piano" ? "escritura de piano" : "escritura para coro"}` } = {}) {
+  if (corregido && e.tipo === "cruce_melodico") return dibujarCruceMelodico(e, titulo);
   const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = corregido ? Object.fromEntries(e.voces.map((v) => [v, color])) : {};
   const [a, b] = e.acordes.map((notas, i) => (e.textura === "piano" ? acordeDePiano : acordeDeCoro)(notas, X[i], { tono: e.tono, clase, tocables }));
   let encima = "";

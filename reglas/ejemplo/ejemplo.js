@@ -31,7 +31,7 @@ const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("re
 
 // `como`: aciertos de las diez últimas de cada regla.
 const historial = (como, hace) => TODOS.flatMap((c, i) => Array.from({ length: (como[i] ?? null) === null ? 0 : 10 }, (_, k) => { const t = CONCEPTOS[c].tipos[k % CONCEPTOS[c].tipos.length]; return { tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 }; }));
-const cuestionarios = (mejores) => Object.fromEntries(TODOS.flatMap((c, i) => (mejores[i] ? [[CONCEPTOS[c].familia === "XN" ? `${c}-piano` : c, { mejor: mejores[i], total: 10 }]] : [])));
+const cuestionarios = (mejores) => Object.fromEntries(TODOS.flatMap((c, i) => (mejores[i] ? [[CONCEPTOS[c].familia === "XN" ? `${c}-${CONCEPTOS[c].texturas?.[0] ?? "piano"}` : c, { mejor: mejores[i], total: 10 }]] : [])));
 const FICHAS = [["A-5", 9.4, 8.1, 7.5, 6.8], ["A-6", 8.2, null, 6.3, 5.1], ["A-7", 9.2, null, 7.8, null], ["A-8", 6.5, null, null, null]].flatMap(([leccion, ...notas]) =>
   notas.flatMap((nota, i) => (nota === null ? [] : [{ leccion, modo: MODOS[i][1], nota, minimo: ["A-5", "A-6"].includes(leccion) ? 6 : 9 }])));
 const irA = (datos) => { if (!e.dentro) cambiar({ dentro: true, alumno: true, nombre: "Estudiante de ejemplo" }); mostrar(false); history.replaceState(null, "", "#inicio"); app.poner(datos); };

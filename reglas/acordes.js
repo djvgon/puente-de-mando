@@ -56,6 +56,7 @@ export const TIPOS = {
     salvo: '<b>En las voces.</b> El orden del coro, de aguda a grave, es soprano, contralto, tenor y bajo. Si una voz canta más grave que la siguiente, se han cruzado.',
     // Lo que va detrás del dibujo, para que este acompañe a lo que explica (Diego).
     motivo: '<span class="porque"><b>¿Por qué se evita?</b> El oído confunde las dos melodías: ya no se distingue cuál es de cada voz.</span>',
+    tambien: "Este es el cruzamiento armónico: ocurre dentro de un acorde. Hay otro, el melódico, que verás al enlazar acordes.",
     ojo: ['<b>Cuidado con el tenor.</b> El piano se lee en un gran pentagrama de once líneas: cinco arriba, cinco abajo y, entre ellas, la del do3, que solo se escribe cuando hace falta, como línea adicional.',
       'Por claridad, se escriben dos voces en cada pentagrama: soprano y contralto arriba; tenor y bajo abajo. Por eso las notas agudas del tenor llevan líneas adicionales, aunque su sitio natural sería el pentagrama de arriba.',
       'En la partitura, el tenor puede parecer más grave que la contralto y sonar más agudo. Muchos cruzamientos, al empezar a estudiar armonía, vienen de aquí.'],

@@ -84,7 +84,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .regla.jefe { background: var(--ciruela); color: #fff; } .regla.jefe small { color: #d8cbe4; } .regla.jefe .superada { color: #8fe0ad; } a.regla.jefe:hover { background: #38244a; } .regla.cerrada .monstruo { filter: brightness(.45) saturate(.4); }
 /* Una regla del enlace: su nombre y sus puntos, y al lado los candados de piano y de coro */
 .doble { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .2rem .4rem; padding: .3rem; } .doble strong { display: block; font-size: .93rem; line-height: 1.2; } .doble small { display: block; color: var(--suave); font-size: .8rem; }
-.doble .regla { flex-direction: column; gap: 0; min-width: 3.6rem; font-size: .8rem; text-align: center; }
+.doble .regla:last-child { grid-column: 3; } .doble .regla { flex-direction: column; gap: 0; min-width: 3.6rem; font-size: .8rem; text-align: center; }
 .candado { flex: none; width: 2.3rem; height: 3.1rem; object-fit: contain; }
 .candado.grande { width: 6rem; height: 8rem; }
 .repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }

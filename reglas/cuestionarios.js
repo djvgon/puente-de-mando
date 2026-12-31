@@ -1,6 +1,6 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
 import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, PALABRAS, TRIADAS, VOCES } from "./acordes.js";
-import { conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
+import { cabeEn, conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
 import { dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
 import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
@@ -55,7 +55,7 @@ const conOjo = (r) => (r?.ojo ? [r.ojo[0], r.ojo[1] + onceLineas(), r.ojo[2]] : 
 // Un ejemplo fijo de cada error, para su primera pantalla.
 export const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "DoM·76-67-67-48",
   comunes: "XS·coro·DoM·76-72-69-57·74-69-65-62", cercanas: ["XS·piano·DoM·69-64-57-48·71-67-62-43", 59], tendenciales: ["XS·coro·SolM·78-69-60-50·76-71-59-55", 79],
-  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41",
+  "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41", "cruce_melodico-coro": "XN·coro·DoM·67-64-60-48·74-69-57-41",
   reposo: "M·DoM·1111-211-4·64-65-67-69-67-65-64-62", culminante: "M·FaM·211-211-22-4·69-70-72-74-77-74-77-76-77", menor: "M·Lam·22-1111-4·64-72-71-64-65-68-69", saltos: "M·ReM·1111-211-4·69-71-69-67-66-74-76-78", extremas: "M·DoM·1111-1111-4·67-65-67-69-71-69-67-65-64" };
 function reconstruir(id) {
   if (Array.isArray(id) || id.startsWith("XS")) return reconstruirEnlaceXS(...[id].flat());
@@ -176,10 +176,10 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
         ${puntos(ultimas, luz)}<small>${dice}</small></span></a></li>`;
     };
     // En los enlaces, cada regla lleva dos candados: con la escritura de piano y con la de coro.
-    const fila = ([c, titulo]) => {
+    const fila = ([c, titulo, texturas]) => {
       const { nota: n, ultimas } = CONCEPTOS[c] ? dominio(datos.respuestas, c) : { nota: null, ultimas: 0 }, luz = luzDe(n);
       return `<li class="doble"><div><strong>${titulo}</strong>${CONCEPTOS[c] ? puntos(ultimas, luz) : ""}${luz === "gris" ? "" : `<small>${LUCES[luz]}</small>`}</div>
-        ${Object.keys(TEXTURAS).map((x) => `<a class="regla" href="#${c}-${x}" aria-label="${titulo}, ${x}">${candado(`${c}-${x}`)}<span>${mayuscula(x)}</span></a>`).join("")}</li>`;
+        ${texturas.map((x) => `<a class="regla" href="#${c}-${x}" aria-label="${titulo}, ${x}">${candado(`${c}-${x}`)}<span>${mayuscula(x)}</span></a>`).join("")}</li>`;
     };
     const conJefe = (f, candados) => {
       const { titulo, jefe, candados: suyos } = GRUPOS[f], n = suyos.length - cerrados(f).length, dormido = n < suyos.length && !superada(jefe);
@@ -219,7 +219,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>${entrada({
       clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : p.pregunta ?? PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
       muestra: jefe ? suMonstruo(id, "", true) : dibujarCorregido(a), contestado: dice ? [dice.replace(/\.$/, "")] : [],
-      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo && regla.salvo + (regla.motivo ?? ""), ...conOjo(regla), regla?.ademas, id === "tesitura" && parentesco(), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
+      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo && regla.salvo + (regla.motivo ?? ""), regla?.tambien, ...conOjo(regla), regla?.ademas, id === "tesitura" && parentesco(), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
       juego: faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
         : jefe ? vidas(VIDA, `Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.`)
         : camino(p.total, paraSuperar(p.total), imagen("amarillo") + imagen("verde"), `Son ${p.total} preguntas. El candado se abre con ${paraSuperar(p.total)} aciertos en las ${p.total} últimas.`),
@@ -243,7 +243,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     const p = id === "repaso" ? { titulo: "Repaso de hoy", conceptos: hoy, total: PREGUNTAS_REPASO, aviso: `Hoy: ${enLista(hoy.map((t) => CONCEPTOS[t].titulo.toLowerCase()))}.` } : PRACTICAS[id];
     if (!p.conceptos.length) return abrir();
     // Dentro de cada regla, algún caso de las ya superadas de su misma familia, con las mismas respuestas: antes las que tocan, y luego las que tocarán antes.
-    const repasos = p.conceptos.length > 1 || id === "repaso" ? [] : superadas().filter((t) => t !== p.conceptos[0] && familiaDe(t) === familiaDe(p.conceptos[0])).sort((a, b) => memoria.reglas[a].vence - memoria.reglas[b].vence).slice(0, MEZCLAR);
+    const repasos = p.conceptos.length > 1 || id === "repaso" ? [] : superadas().filter((t) => t !== p.conceptos[0] && familiaDe(t) === familiaDe(p.conceptos[0]) && cabeEn(t, p.textura)).sort((a, b) => memoria.reglas[a].vence - memoria.reglas[b].vence).slice(0, MEZCLAR);
     const ficha = puente?.abrirFicha({ repartida: false, modo: MODO, titulo: `${MODO} · ${p.enRegistro ?? p.titulo}`, lecciones: [LECCION], filtro: { practica: id },
       fragmentos: Array.from({ length: id === "repaso" ? p.total : COMO_MUCHO }, (_, i) => String(i + 1)) });
     practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, hastaLograrlo: id !== "repaso", minimo: esJefe(id) ? 0 : p.total, repasos, memoria, ahora }) };
@@ -358,7 +358,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     guardarEnElAparato();
     const titular = tipo === "fin_otra" ? `${bien ? "Eso es: no" : "No"} es conclusivo.` : acorde.familia === "MF" ? `${bien ? "Eso es:" : "No, es"} ${suTitulo}.` : perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (tipo === "incompleto" ? "Falta una, pero no es esa." : tipo === "alienigena" ? "Hay una, pero no es esa." : acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
-      <div class="papel ${["tesitura", "distancia"].includes(tipo) || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
+      <div class="papel ${["tesitura", "distancia", "cruce_melodico"].includes(tipo) || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
         <h3>${titular}</h3>
         <p>${tipo === "correcto" && marcada !== tipo ? (DESCARTAR[acorde.familia] ?? descartar)(acorde, marcada) : decir(acorde)}</p>
@@ -407,15 +407,15 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       ${["final", "correcto"].map((tipo) => grupo(`M. El final${tipo === "final" ? ", en otra nota" : ", en la tónica o en su tercera"}`, ocho(() => delFinal(generarMelodia({ tipo, foco: "reposo" }))))).join("")}
       ${[...Object.keys(TIPOS_M).slice(1).map((tipo) => [TITULOS[tipo], { tipo }]), ...Object.keys(REGLAS_M).map((foco) => [`Sin error: ${REGLAS_M[foco].titulo.toLowerCase()}`, { tipo: "correcto", foco }])]
         .map(([titulo, pedido]) => grupo(`M. ${titulo}`, ocho(() => generarMelodia(pedido)))).join("")}
-      ${Object.keys(TEXTURAS).map((textura) => [...Object.keys(FAMILIAS.XN).map((tipo) => ({ tipo })), ...Object.values(EXCEPCIONES).flat().map((excepcion) => ({ tipo: "correcto", excepcion }))]
+      ${Object.keys(TEXTURAS).map((textura) => [...Object.keys(FAMILIAS.XN).filter((t) => !(CONCEPTOS[conceptoDe(t)]?.texturas ?? [textura]).every((x) => x !== textura)).map((tipo) => ({ tipo })), ...Object.values(EXCEPCIONES).flat().map((excepcion) => ({ tipo: "correcto", excepcion }))]
         .map((pedido) => grupo(`Enlaces, ${textura}. ${TITULOS[pedido.tipo]}${pedido.excepcion ? `: excepción ${pedido.excepcion}` : ""}`, ocho(() => generarEnlace({ ...pedido, textura })))).join("")).join("")}`;
   }
 
   // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
   const enDibujo = (t) => (["distancia", "cruce", "unisono"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
-  const reglaEnDibujo = (t) => { const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
+  const reglaEnDibujo = (t) => { const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-${CONCEPTOS[t].texturas?.[0] ?? "piano"}`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
-  const trasElDibujo = (c) => [c.motivo, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
+  const trasElDibujo = (c) => [c.motivo, c.tambien, ...conOjo(c), c.ademas].filter(Boolean).map((x) => `<p>${x}</p>`).join("");
   const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}${trasElDibujo(CONCEPTOS[c])}`;
   reglas.innerHTML = `<h2 id="titulo-reglas" tabindex="-1" autofocus>Las reglas</h2>
     ${[["Y", "El acorde"], ["XS", "Al enlazar acordes, lo que sí hacer"], ["XN", "Al enlazar acordes, lo que no hacer"], ["M", GRUPOS.M.titulo]].filter(([f]) => !enPreparacion.includes(f)).map(([f, titulo]) => `<h3>${titulo}</h3>${GRUPOS[f].nota ? `<p>${GRUPOS[f].nota}</p>` : ""}<ul>${TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => { const c = CONCEPTOS[t]; return `<li><div><strong>${c.titulo}.</strong> <span class="norma">${c.regla}</span>${c.salvo ? `<br>${c.salvo}` : ""} <small>${c.codigo}</small></div>${reglaEnDibujo(t)}${c.ademas ? `<div class="ademas">${trasElDibujo(c)}</div>` : ""}</li>`; }).join("")}</ul>`).join("")}

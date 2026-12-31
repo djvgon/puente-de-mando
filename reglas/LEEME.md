@@ -24,10 +24,11 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |
 | `../base-de-datos/009-ultimas-respuestas.sql` | El candado se abre con las últimas respuestas. **Se pega antes de publicar la página que lo usa** |
 | `../base-de-datos/018-menos-preguntas.sql` | Cuántas respuestas se miran: 10 en los candados y 15 en los monstruos. **Se pega antes de publicar la página que lo usa** |
+| `../base-de-datos/019-cruce-melodico.sql` | La respuesta «Cruzamiento melódico». **Se pega antes de publicar la página que la usa** |
 | `../base-de-datos/013-melodia.sql` | Las tres respuestas del final de la melodía. **Se pega antes de publicar la página que abre ese grupo** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
-  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
+  `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#cruce_melodico-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
 - **Respuestas**: en cada práctica salen solo las de su regla y las de las dos que se repasan en ella, las mismas en todas sus preguntas (si salieran solo en la de repaso, la delatarían); con los monstruos, todas (`respuestasDe`). Con una sola regla, la mitad de los ejemplos están bien.
 - **Candados**: se abren con un 9 en las últimas respuestas (9 de 10 seguidas; los monstruos, 14 de 15), así que un mal comienzo no deja sin opciones. Como poco son 10 preguntas; pasadas 40, el primer fallo termina la práctica. Con todos los de un grupo abiertos se puede ir a por su monstruo, que lo mezcla todo: 18 de 20, y cae en cuanto se queda sin vidas.
 - **Enlaces**: como mucho una pareja de voces en falta y, si la hay, ninguna otra que lo parezca, aunque se admita. La mitad de los correctos llevan algo que parece un error y que la
