@@ -52,20 +52,16 @@ function mesaDe(c) {
 // `golpes`: [notas, segundos de espera, lo que dura, fuerza], uno por cada acorde de un enlace o cada nota de una melodía.
 // Sin decir la fuerza, la nota de arriba suena algo más que la del bajo, y las de en medio, menos.
 const APAGARSE = 0.5;       // de lo que dura, lo que tarda en irse apagando después de soltar la tecla
-function abrirSalida() {
-  const c = contexto, { maestro, sala } = mesaDe(c), salida = c.createGain(), seca = c.createGain(), humeda = c.createGain(), empieza = c.currentTime + 0.05;
-  visto = { hora: performance.now(), reloj: c.currentTime };
-  seca.gain.value = 1 - SALA / 2; humeda.gain.value = SALA;
-  salida.connect(seca); seca.connect(maestro); salida.connect(humeda); humeda.connect(sala);
-  return { c, salida, empieza, fuentes: [] };
-}
 export async function tocar(golpes) {
   callar();
   const mia = vez;
   await despertar();
   await preparar();
   if (mia !== vez || !piano || !enMarcha()) return;
-  const { c, salida, empieza, fuentes } = abrirSalida();
+  const c = contexto, { maestro, sala } = mesaDe(c), salida = c.createGain(), seca = c.createGain(), humeda = c.createGain(), fuentes = [], empieza = c.currentTime + 0.05;
+  visto = { hora: performance.now(), reloj: c.currentTime };
+  seca.gain.value = 1 - SALA / 2; humeda.gain.value = SALA;
+  salida.connect(seca); seca.connect(maestro); salida.connect(humeda); humeda.connect(sala);
   for (const [midi, despues = 0, largo = 2.6, fuerza] of golpes) for (const m of midi) {
     const parte = fuerza ?? (m >= Math.max(...midi) ? 1 : m <= Math.min(...midi) ? 0.8 : 0.65), t = piano.reduce((x, y) => (Math.abs(y.midi - m) < Math.abs(x.midi - m) ? y : x));
     const o = c.createBufferSource(), g = c.createGain(), cuando = empieza + despues, suelta = cuando + Math.max(largo - APAGARSE, 0.1), nivel = 0.148 * t.norma * parte;
@@ -75,32 +71,6 @@ export async function tocar(golpes) {
     o.connect(g); g.connect(salida);
     o.start(cuando); o.stop(suelta + 2.2);
     fuentes.push(o);
-  }
-  sonando = { salida, fuentes };
-}
-
-// Flauta y oboe a distancia de octava, en su orden o cruzados (Diego, 31-XII-2026): primero la flauta, luego el oboe y luego los dos. En las muestras,
-// la flauta grave se oye más que el oboe, al revés que de verdad (Diego): `NIVEL` la baja 8 dB y sube el oboe 2,6. Se bajan la primera vez que se pide.
-const PAREJAS = { orden: { flauta: 86, oboe: 74 }, cruce: { flauta: 60, oboe: 72 } }, FUERZA = 0.7,
-  NIVEL = { flauta60: 0.4, oboe72: 1.35 };
-let vientos = null;
-const bajarVientos = () => vientos ??= import("./instrumentos.js").then(async ({ default: muestras }) => {
-  const Aparte = window.OfflineAudioContext ?? window.webkitOfflineAudioContext, c = new Aparte(1, 1, 44100), hecho = {};
-  for (const [quien, notas] of Object.entries(muestras)) for (const [midi, texto] of Object.entries(notas))
-    hecho[quien + midi] = await new Promise((bien, mal) => { c.decodeAudioData(Uint8Array.from(atob(texto), (x) => x.charCodeAt(0)).buffer, bien, mal); });
-  return hecho;
-}).catch((e) => { vientos = null; throw e; });
-export async function tocarPareja(cual) {
-  callar();
-  const mia = vez;
-  await despertar();
-  const sonidos = await bajarVientos();
-  if (mia !== vez || !enMarcha()) return;
-  const { c, salida, empieza, fuentes } = abrirSalida(), { flauta, oboe } = PAREJAS[cual];
-  for (const [son, despues, largo] of [[`flauta${flauta}`, 0, 1.3], [`oboe${oboe}`, 1.7, 1.3], [`flauta${flauta}`, 3.4, 2.4], [`oboe${oboe}`, 3.4, 2.4]]) {
-    const o = c.createBufferSource(), g = c.createGain(), cuando = empieza + despues, suelta = cuando + largo, fuerza = FUERZA * (NIVEL[son] ?? 1);
-    o.buffer = sonidos[son]; g.gain.setValueAtTime(fuerza, cuando); g.gain.setValueAtTime(fuerza, suelta); g.gain.linearRampToValueAtTime(0, suelta + 0.25);
-    o.connect(g); g.connect(salida); o.start(cuando); o.stop(suelta + 0.3); fuentes.push(o);
   }
   sonando = { salida, fuentes };
 }

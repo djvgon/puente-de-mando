@@ -15,7 +15,7 @@ import { PLATILLO } from "./platillo.js";
 import { COMO_MUCHO, crearPractica, faltan as faltarian, mejorTramo, paraSuperar } from "./practica.js";
 import { vigilarRaton } from "./raton.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
-import { callar, preparar, tocar, tocarPareja } from "./sonido.js";
+import { callar, preparar, tocar } from "./sonido.js";
 
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
 export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
@@ -425,7 +425,6 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     if (e.target.closest(".toque")) return tocarVoz(masCercana(e));
     if (!b) return e.target === reglas && reglas.close();
     if (b.id === "ver-reglas") reglas.showModal();
-    else if (b.dataset.pareja) tocarPareja(b.dataset.pareja).catch(() => {});
     else if (b.id === "ver-pista") { conPista = !conPista; ponerPista(); }
     else if ("cerrar" in b.dataset) reglas.close();
     else if (b.dataset.empezar) empezar(b.dataset.empezar, b);

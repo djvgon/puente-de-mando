@@ -57,10 +57,3 @@ test("si el piano no se puede bajar, no suena, y al volver a pulsar se intenta o
   sinRed = 1; await tocar(ACORDE); assert.equal(hechos[0].fuentes.length, 0);
   sinRed = 0; await tocar(ACORDE); assert.equal(vivos(hechos[0]), SUYOS);
 });
-test("flauta y oboe: primero la flauta, luego el oboe y luego los dos a la vez; y otro toque los corta", async () => {
-  const { tocarPareja } = await import("../sonido.js?pareja");
-  for (const cual of ["orden", "cruce"]) await tocarPareja(cual);
-  const f = hechos[0].fuentes; assert.equal(f.length, 8); assert.equal(vivos(hechos[0]), 4);
-  const [uno, otro, flauta, oboe] = f.slice(4); assert.ok(uno.acaba <= otro.empieza + 1e-6 && otro.acaba <= flauta.empieza + 1e-6); assert.equal(flauta.empieza, oboe.empieza);
-  assert.equal(uno.buffer, flauta.buffer); assert.equal(otro.buffer, oboe.buffer); assert.notEqual(flauta.buffer, oboe.buffer);
-});
