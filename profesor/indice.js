@@ -36,11 +36,11 @@ const PLEGADOS = "indice-plegados";
 let plegados = new Set();
 try { plegados = new Set([].concat(JSON.parse(localStorage.getItem(PLEGADOS)) ?? [])); } catch { /* sin memoria: salen todos abiertos */ }
 function plegable(cual, titulo, resumen, ...dentro) {
-  const caja = h("details.curso", { open: !plegados.has(cual) }, h("summary", {}, h("h2", {}, titulo), resumen && h("span.suave", {}, resumen)), dentro);
-  caja.addEventListener("toggle", () => {
-    plegados[caja.open ? "delete" : "add"](cual);
+  const caja = h("details.curso", { open: !plegados.has(cual) }, h("summary", { onclick: () => {
+    // Se apunta al pulsar, y no con el aviso «toggle», que llega más tarde: si entre medias la pantalla se rehace, se perdería.
+    plegados[caja.open ? "add" : "delete"](cual);
     try { localStorage.setItem(PLEGADOS, JSON.stringify([...plegados])); } catch { /* vale solo hasta recargar */ }
-  });
+  } }, h("h2", {}, titulo), resumen && h("span.suave", {}, resumen)), dentro);
   return h("section", {}, caja);
 }
 const nombreDe = (f) => f.obra || (f.procedencia === "sin" ? "Sin procedencia anotada" : PROCEDENCIAS[f.procedencia]);
