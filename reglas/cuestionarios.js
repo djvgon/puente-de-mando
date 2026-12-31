@@ -8,18 +8,18 @@ import { cuadricula } from "./fichas.js";
 import { ARMONIZADAS } from "./armonizadas.js";
 import { dibujarMelodia } from "./dibujo-melodia.js";
 import { delFinal, descartarMelodia, enfocarMelodia, esDelBajo, explicarMelodia, generarMelodia, reconstruirMelodia, REGLAS_M, TIPOS_M } from "./melodia.js";
-import { monstruo } from "./monstruo.js";
+import { combate, escena, monstruo } from "./monstruo.js";
 import { dibujar, dibujarConCruce, dibujarConDistancia, dibujarConTesitura, dibujarTesitura } from "./partitura.js";
 import { PLATILLO } from "./platillo.js";
-import { COMO_MUCHO, crearPractica, mejorTramo, paraSuperar } from "./practica.js";
+import { COMO_MUCHO, crearPractica, faltan as faltarian, mejorTramo, paraSuperar } from "./practica.js";
 import { vigilarRaton } from "./raton.js";
 import { barra as puntos, crearMemoria, dominio, luzDe, paraRepasar } from "./repaso.js";
-import { tocar } from "./sonido.js";
+import { callar, preparar, tocar } from "./sonido.js";
 
 // En la del bajo no hay nada que señalar: siempre son la soprano y el bajo.
 export const DE_ENLACE = [...Object.keys(FAMILIAS.XN).slice(1), ...Object.keys(TIPOS_XS).filter((t) => TIPOS_XS[t].pregunta)];
 export const SENALAR = ["alienigena", ...DE_ENLACE];        // la nota alienígena, también (Diego)
-const PREGUNTAS_REPASO = 10, MEZCLAR = 3;   // MEZCLAR: repasos dentro de cada práctica
+const PREGUNTAS_REPASO = 10, MEZCLAR = 2;   // MEZCLAR: repasos dentro de cada práctica
 const VIDA = paraSuperar(PRACTICAS.jefe.total);
 const LECCION = "A-4", MODO = "Reglas de escritura";
 const TODAS_LAS_VOCES = [0, 1, 2, 3];
@@ -28,7 +28,16 @@ const EXPLICAR = { XS: explicarEnlaceXS, XN: explicarEnlace, M: explicarMelodia,
 // Lo que sale en cada familia: su nombre en plural, y cómo se dice que está bien.
 const COSAS = { Y: "acordes", XS: "enlaces", XN: "enlaces", M: "melodías" }, BIEN_ESCRITO = { Y: "Este acorde está bien escrito.", XS: "Este enlace está bien escrito.", XN: "Este enlace está bien escrito.", M: "Esta voz está bien escrita." };
 const decir = (a) => (EXPLICAR[a.familia] ?? explicar)(a);
+// Lo que suena al pulsar «Escuchar»: [notas, segundos de espera, lo que dura, fuerza]. Las melodías, con sus otras tres voces, como se ven (Diego), algo más suaves: la que se juzga es ella.
+export function golpesDe(a) {
+  if (!esMelodia(a)) return (esEnlace(a) ? a.acordes.map((x) => x.map((n) => n.midi)) : [a.midi]).map((midi, i, l) => [midi, i * 1.3, i < l.length - 1 ? 1.8 : 2.6]);
+  const seguidas = (figuras, notas, fuerza) => { let cuando = 0; return [...figuras].map(Number).map((d, i) => { const golpe = [notas(i), cuando, 0.5 + d * 0.45, fuerza]; cuando += d * 0.5; return golpe; }); }, conjunto = ARMONIZADAS[a.id];
+  return [...seguidas(a.compases.join(""), (i) => [a.notas[i].midi], 1), ...(conjunto ? seguidas(conjunto.figuras.replaceAll("-", ""), (i) => conjunto.acordes[i].filter((_, v) => v !== conjunto.voz), 0.6) : [])];
+}
 // La melodía, en negro, dentro de las cuatro voces del ejercicio; las otras tres, en gris (Diego, 26-XII-2026).
+// Solo las respuestas que pueden ser la buena en esa práctica: la suya y lo que se repasa en ella; en el monstruo, todas (Diego, 30-XII-2026).
+// Son las mismas en todas sus preguntas: si aparecieran solo en la de repaso, lo delatarían.
+export const respuestasDe = (familia, conceptos) => Object.keys(FAMILIAS[familia]).filter((t) => t === "correcto" || conceptos.some((c) => CONCEPTOS[c].tipos.includes(t)));
 const enVoces = (a, mas) => dibujarMelodia(a, { conjunto: ARMONIZADAS[a.id] ?? null, ...mas });
 const enlazados = (a, mas) => ({ XS: dibujarEnlaceXS, XN: dibujarEnlace, M: enVoces, MF: enVoces })[a.familia](a, mas);
 const dibujarCorregido = (a) => (esEnlace(a) || esMelodia(a) ? enlazados(a, { corregido: true }) : a.tipo === "tesitura" ? dibujarConTesitura(a) : a.tipo === "distancia" ? dibujarConDistancia(a) : a.tipo === "cruce" ? dibujarConCruce(a) : dibujar(a, { marcar: a.voces, nombres: TODAS_LAS_VOCES }));
@@ -41,7 +50,7 @@ const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const enLista = (cosas) => cosas.join(", ").replace(/, ([^,]*)$/, " y $1");
 
 // Un ejemplo fijo de cada error, para su primera pantalla.
-const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "Lam·76-72-72-57",
+export const EJEMPLOS = { incompleto: "DoM·72-67-60-48", alienigena: "SolM·74-69-59-55", tesitura: "DoM·76-67-60-36", distancia: "FaM·77-72-57-53", cruce: "SolM·62-55-59-43", unisono: "DoM·76-67-67-48",
   comunes: "XS·coro·DoM·76-72-69-57·74-69-65-62", cercanas: ["XS·piano·DoM·69-64-57-48·71-67-62-43", 59], tendenciales: ["XS·coro·SolM·78-69-60-50·76-71-59-55", 79],
   "seguidas-piano": "XN·piano·DoM·74-71-67-55·76-72-64-57", "seguidas-coro": "XN·coro·DoM·65-60-57-41·72-64-55-48", "directas-piano": "XN·piano·DoM·72-67-64-52·67-64-59-43", "directas-coro": "XN·coro·DoM·64-57-52-48·60-57-53-41",
   reposo: "M·DoM·1111-211-4·64-65-67-69-67-65-64-62", culminante: "M·FaM·211-211-22-4·69-70-72-74-77-74-77-76-77", menor: "M·Lam·22-1111-4·64-72-71-64-65-68-69", saltos: "M·ReM·1111-211-4·69-71-69-67-66-74-76-78", extremas: "M·DoM·1111-1111-4·67-65-67-69-71-69-67-65-64" };
@@ -127,7 +136,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   const superada = (id) => { const m = datos.marcas[id]; return !!m && m.mejor >= paraSuperar(m.total); };
   const cerrados = (f) => GRUPOS[f].candados.filter((id) => !superada(id));       // los que faltan para despertar al monstruo del grupo
   const vencido = (f) => superada(GRUPOS[f].jefe);
-  const suMonstruo = (id, estado = superada(id) ? "vencido" : "") => monstruo(estado, grupoDe(id));
+  const suMonstruo = (id, estado = superada(id) ? "vencido" : "", entero = false) => monstruo(estado, grupoDe(id), entero);
   const superadas = () => TODOS.filter(reglaSuperada);
   const tocanHoy = () => paraRepasar(superadas(), memoria, ahora());
 
@@ -201,11 +210,11 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     const p = PRACTICAS[id], jefe = esJefe(id), suGrupo = GRUPOS[grupoDe(id)], regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, que = COSAS[grupoDe(id)], faltan = jefe && !superada(id) ? cerrados(grupoDe(id)) : [];
     if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p><div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
-      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>${suGrupo.nota ? `<p class="aviso">${suGrupo.nota}</p>` : ""}
-      ${jefe ? `<p>Saldrán ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona dos fallos; si hay más, puede recuperar vidas.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
+      <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id, "", true) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>${suGrupo.nota ? `<p class="aviso">${suGrupo.nota}</p>` : ""}
+      ${jefe ? `<p>Saldrán ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
       <p class="marca">${marca(id)}</p>
       ${faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
-        : `<button type="button" class="principal" data-empezar="${id}">${jefe ? "Luchar" : "Empezar"}</button>`}</div></div>`;
+        : `<button type="button" class="principal" data-empezar="${id}">${jefe ? (superada(id) ? "Luchar otra vez" : "Luchar") : "Empezar"}</button>`}</div></div>`;
   }
 
   // ---------- La práctica ----------
@@ -230,26 +239,28 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       fragmentos: Array.from({ length: id === "repaso" ? p.total : COMO_MUCHO }, (_, i) => String(i + 1)) });
     practica = { id, ...p, ficha, comienzo: performance.now(), motor: crearPractica({ ...p, hastaLograrlo: id !== "repaso", minimo: esJefe(id) ? 0 : p.total, repasos, memoria, ahora }) };
     ripio = crearRipios();
+    preparar();
     encabezar("inicio", p.titulo);
     tapar();
     preguntar();
   }
 
   // Las vidas del monstruo son los aciertos seguidos que hacen falta para vencerlo: cada acierto le quita una, y muchos fallos se las devuelven.
-  const cabeza = (numero, estado = "") => {
+  const cabeza = (numero, estado) => {
     const { motor, total, id } = practica, jefe = esJefe(id), vida = motor.faltan;
     // Se ven las últimas, que son las que cuentan. Mientras se contesta, el hueco de la que toca.
     const desde = Math.max(0, numero - total), r = motor.respuestas.slice(desde);
     const alargada = id !== "repaso" && (numero > total || vida > total - motor.respuestas.length);
     const animo = !alargada || jefe || !vida ? "" : `<strong>${vida === 1 ? "Acierta la siguiente" : `Acierta ${vida} seguidas`} y ${superada(id) ? "terminas" : "se abre"}</strong>`;
     return `<div class="cabeza"><p class="cuenta"><span>${alargada || jefe ? `Pregunta ${numero}` : `${numero} de ${total}`}</span>${animo}</p>
-      ${jefe ? `<div class="combate">${suMonstruo(id, vida ? estado : "vencido")}<div><p>${vida ? `Le ${vida === 1 ? "queda 1 vida" : `quedan ${vida} vidas`}` : "¡Vencido!"}</p><div class="vida" aria-hidden="true"><i style="width:${(100 * vida) / VIDA}%"></i></div></div></div>` : ""}
+      ${jefe ? combate(grupoDe(id), estado ?? "", { vida, antes: estado === undefined ? vida : faltarian(motor.respuestas.slice(0, -1).map((x) => x.bien), total, 0), total: VIDA }) : ""}
       <div class="avance" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${r[i] ? (r[i].bien ? "bien" : "mal") : i === numero - 1 - desde ? "ahora" : ""}"></i>`).join("")}</div></div>`;
   };
 
   // En la práctica de las notas tendenciales, lo primero es encontrarlas (Diego); solo después se dice qué pasa con ellas.
   const buscaTendenciales = () => practica.conceptos.length === 1 && practica.conceptos[0] === "tendenciales" && acorde.tendenciales?.length > 0;
   function preguntar() {
+    callar();
     acorde = practica.motor.siguiente();
     if (buscaTendenciales()) pedirTendenciales(); else ofrecer();
     scrollTo(0, 0);
@@ -264,12 +275,13 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   // `marcadas`: las notas tendenciales, cuando ya las ha encontrado.
   function ofrecer(marcadas = []) {
     const enlace = esEnlace(acorde), respuestas = FAMILIAS[acorde.familia ?? "Y"];
+    const salen = respuestasDe(acorde.familia ?? "Y", marcadas.length ? ["tendenciales"] : [...practica.conceptos, ...practica.motor.repasos]);
     const numero = practica.motor.numero, mezcla = practica.motor.repasos;
     const aviso = mezcla.length ? `${practica.aviso.replace("Aquí solo puede", "Aquí casi siempre puede")} Ojo: también saldrá algún error de lo que ya has superado.` : practica.aviso;
     pagina.innerHTML = `<div class="pregunta">${cabeza(numero)}
       <div class="papel ${esMelodia(acorde) ? "ancho" : ""}">${dibujarPregunta(acorde, marcadas.length ? { marcadas } : undefined)}${OIR}</div>
       <div class="respuestas" role="group" aria-label="Respuestas">${numero === 1 ? `<p class="aviso">${aviso}</p>` : ""}${acorde.familia === "MF" ? '<h3 class="paso">¿Cómo de conclusivo es el final de esta soprano?</h3>' : acorde.familia === "M" ? `<h3 class="paso">Mira ${esDelBajo(acorde) ? "el bajo" : "la soprano"}, en negro. ¿Está bien?</h3>` : ""}
-        ${Object.keys(respuestas).map((t) => `<button type="button" data-respuesta="${t}"><span>${respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
+        ${salen.map((t) => `<button type="button" data-respuesta="${t}"><span>${respuestas[t].respuesta ?? ripio(esMelodia(acorde) ? "fragmento" : enlace ? "enlace" : "acorde")}</span>${t === "alienigena" ? PLATILLO : ""}</button>`).join("")}</div></div>`;
   }
 
   // Ha acertado qué falla: ahora, dónde. El acorde no se mueve de su sitio; solo cambian las respuestas.
@@ -309,7 +321,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     guardarEnElAparato();
     const titular = tipo === "fin_otra" ? `${bien ? "Eso es: no" : "No"} es conclusivo.` : acorde.familia === "MF" ? `${bien ? "Eso es:" : "No, es"} ${suTitulo}.` : perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (tipo === "alienigena" ? "Hay una, pero no es esa." : acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
-      <div class="papel ${tipo === "tesitura" || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
+      <div class="papel ${["tesitura", "distancia"].includes(tipo) || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
         <h3>${titular}</h3>
         <p>${tipo === "correcto" && marcada !== tipo ? (DESCARTAR[acorde.familia] ?? descartar)(acorde, marcada) : decir(acorde)}</p>
@@ -322,7 +334,9 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   function terminar() {
     const { id, total, conceptos, familia, motor, ficha } = practica, r = motor.respuestas, n = mejorTramo(r.map((x) => x.bien), total), jefe = esJefe(id), f = grupoDe(id), suGrupo = GRUPOS[f], sigue = Object.values(GRUPOS)[Object.keys(GRUPOS).indexOf(f) + 1], estaba = superada(id);
     ficha?.terminar({ valores: { aciertos: r.filter((x) => x.bien).length, total: r.length }, hechos: r.length });
-    if (id !== "repaso" && n >= (datos.marcas[id]?.mejor ?? 0)) datos.marcas[id] = { mejor: n, total };
+    // Una marca de cuando se pedían quince no se compara con las de ahora; pero el candado que abrió sigue abierto.
+    const antes = datos.marcas[id];
+    if (id !== "repaso" && (!antes || (antes.total === total ? n >= antes.mejor : !estaba || n >= paraSuperar(total)))) datos.marcas[id] = { mejor: n, total };
     guardarEnElAparato();
     const bien = n >= paraSuperar(total), estreno = bien && !estaba && id !== "repaso", despierta = estreno && !jefe && !cerrados(f).length;
     const hecha = bien || id === "repaso";          // si no, lo que toca es descansar
@@ -331,7 +345,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     const texto = id === "repaso" ? (flojas.length ? "" : "Repaso hecho. Volverán a salirte más adelante, cada vez más espaciadas.")
       : jefe ? (bien ? `<b>Has vencido al ${suNombre(id)}.</b>${estreno && sigue && !enPreparacion.includes(grupoDe(sigue.jefe)) ? ` Se ha abierto lo siguiente: ${sigue.titulo.toLowerCase()}.` : ""}` : `${motor.faltan === 1 ? "Le quedaba 1 vida" : `Le quedaban ${motor.faltan} vidas`}. Llevas ${r.length} preguntas: con la cabeza fresca caerá.`)
         : bien ? `<b class="superada">${estreno ? "Has abierto el candado." : "Candado abierto."}</b>` : `Lo mejor que has tenido han sido ${n} aciertos de ${total} seguidas, y hacen falta ${paraSuperar(total)}. Llevas ${r.length} preguntas: con la cabeza fresca saldrá mejor.`;
-    pagina.innerHTML = `<div class="final">${jefe ? suMonstruo(id, bien ? "vencido" : "rie") : id === "repaso" ? "" : `<img class="candado grande ${estreno ? "estreno" : ""}" src="${DIBUJOS}candado-${superada(id) ? "verde" : "amarillo"}.png" alt="">`}
+    pagina.innerHTML = `<div class="final">${jefe ? escena(bien ? "vencido" : "", f, true, { vida: motor.faltan, total: VIDA }) : id === "repaso" ? "" : `<img class="candado grande ${estreno ? "estreno" : ""}" src="${DIBUJOS}candado-${superada(id) ? "verde" : "amarillo"}.png" alt="">`}
       <h2 tabindex="-1">${!hecha ? "Descansa y vuelve luego" : r.length <= total ? `${n} aciertos de ${r.length}` : `${n} aciertos en las ${total} últimas`}</h2>
       ${texto && `<p>${texto}</p>`}${despierta ? `<p><b>Con este van los ${EN_LETRA[suGrupo.candados.length]}. ${PRACTICAS[suGrupo.jefe].titulo} ha despertado.</b></p>` : ""}
       <table><caption hidden>Aciertos por regla</caption>${filas.map(([t, x]) => `<tr><td>${TITULOS[t]}</td><td>${x.filter((y) => y.bien).length} de ${x.length}</td></tr>`).join("")}</table>
@@ -343,15 +357,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     if (puente) alCambiar(puente.estado);
   }
 
-  function sonar() {
-    if (esMelodia(acorde)) {
-      let cuando = 0;
-      acorde.compases.join("").split("").forEach((d, i) => { tocar([acorde.notas[i].midi], cuando, 0.5 + d * 0.45).catch(() => {}); cuando += d * 0.5; });
-      return;
-    }
-    const acordes = esEnlace(acorde) ? acorde.acordes.map((a) => a.map((n) => n.midi)) : [acorde.midi];
-    acordes.forEach((midi, i) => tocar(midi, i * 1.3).catch(() => {}));
-  }
+  const sonar = () => tocar(golpesDe(acorde)).catch(() => {});
 
   // Para el profesor, en #muestra: casos sacados al azar, con su respuesta, para revisarlos de un vistazo.
   function muestra() {
@@ -401,7 +407,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
 
   function abrir() {
     const pedido = location.hash.slice(1), donde = fuera && ["", "inicio"].includes(pedido) ? "sintaxis" : pedido;
-    practica = null;
+    practica = null; callar();
     encabezar(["lenguaje", "sintaxis"].includes(donde) ? donde : "inicio");
     tapar();
     if (donde === "muestra") muestra();

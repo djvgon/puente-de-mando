@@ -14,21 +14,25 @@ const BLOQUES = [
   ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, DE_QUE_VA[l], `Tema ${l.slice(2)}: ${nombre}`, l.slice(2)])]];
 
-const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null);
+// Se suman siempre de menor a mayor: con decimales, sumar en otro orden cambia la última cifra, y un 3,95 saldría 3,9 al derecho y 4 al revés.
+const media = (notas) => (notas.length ? [...notas].sort((a, b) => a - b).reduce((a, b) => a + b, 0) / notas.length : null);
 const dicha = (nota) => coma(nota.toFixed(1)).replace(",0", "");
 const celda = (nota, titulo, clase = "", toca = false) => h(`td.luz.${luzDe(nota)}${clase}${toca ? ".toca" : ""}`, { title: titulo }, nota === null ? "" : dicha(nota));
 
-export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "de 6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta en las medias`]]
+export const leyenda = () => h("p.leyenda", {}, [[9.5, "9 o más: lo domina"], [7, "6 a 9: falla a veces"], [3, "menos de 6: se le resiste"], [null, `menos de ${MINIMAS} respuestas: no cuenta`]]
   .map(([nota, texto]) => h("span", {}, h(`span.luz.${luzDe(nota)}`, { ariaHidden: "true" }), texto)),
-  h("span", {}, h("span.luz.toca", { ariaHidden: "true" }), "hoy le toca repasarlo"));
+  h("span", {}, h("span.luz.toca", { ariaHidden: "true" }), "hoy toca repasarlo"));
 
 // A quién le toca repasar hoy y qué, con lo que contesta repasos_de_la_clase: { codigo: [reglas] }.
 export const repasosDeHoy = (filas, ahora = Date.now()) => Object.fromEntries(filas.map((f) => [f.codigo, paraRepasar(f.superadas, crearMemoria(f.respuestas), ahora)]));
 
 // `filas`: lo que contesta dominio_por_concepto. `nombre`: cómo se enseña cada alumno. `repasos`: lo que da repasosDeHoy.
-export function semaforo(alumnos, filas, nombre, repasos = {}, conReglas = true) {
+// `alReves`: las columnas, del tema más alto al acorde. Solo cambia el orden: las notas y las medias son las mismas.
+export function semaforo(alumnos, filas, nombre, repasos = {}, conReglas = true, alReves = false) {
   // La melodía aún está en preparación: sus columnas salen cuando alguien la practica.
-  const bloques = BLOQUES.filter(([titulo, c]) => titulo === "Sintaxis armónica" || (conReglas && (titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto))))), conceptos = bloques.flatMap(([, c]) => c);
+  let bloques = BLOQUES.filter(([titulo, c]) => titulo === "Sintaxis armónica" || (conReglas && (titulo !== "Melodía" || filas.some((f) => c.some(([id]) => id === f.concepto)))));
+  if (alReves) bloques = bloques.reverse().map(([titulo, c]) => [titulo, [...c].reverse()]);
+  const conceptos = bloques.flatMap(([, c]) => c);
   const porColumnas = (hacer) => bloques.flatMap(([, c]) => c.map((x, i) => hacer(x, i ? "" : ".primera")));
   const suyos = (a) => repasos[a.codigo] ?? [], conRepaso = alumnos.filter((a) => suyos(a).length).length;
   const de = new Map(filas.map((f) => [`${f.codigo} ${f.concepto}`, f]));

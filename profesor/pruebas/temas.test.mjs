@@ -84,11 +84,25 @@ test("se busca en todo el material, también en lo que no vale, y sin que se sum
   assert.ok((await p.locator(".ficha").allInnerTexts()).some((t) => /La misma, con más datos[^]*Por esto\./.test(t)));
 });
 
+test("cada curso se pliega, dice cuánto tiene, y al volver sigue como se dejó", async () => {
+  const p = await abrir({ fragmentos: [] }), a3 = p.locator(".curso", { hasText: "Armonía A3" });
+  assert.equal(await p.locator(".curso[open]").count(), INDICE.length + 1);
+  await a3.locator("summary").first().click();
+  assert.equal(await a3.locator("ol").isVisible(), false);
+  assert.match(await a3.locator("summary").first().innerText(), /Armonía A3[^]*0 publicados/);
+  await p.waitForFunction(() => localStorage.getItem("indice-plegados") === '["A3"]');
+  await p.reload(); await p.locator(".indice").waitFor();
+  assert.equal(await a3.locator("ol").isVisible(), false);
+  assert.equal(await p.locator(".curso", { hasText: "Armonía A4" }).locator("ol").isVisible(), true);
+  await a3.locator("summary").first().click();
+  assert.equal(await a3.locator("ol").isVisible(), true);
+});
+
 test("un fragmento que sirve en dos temas sale en los dos y cuenta una vez", async () => {
   const p = await abrir({ fragmentos: [] }, { ...MATERIAL, fichas: [...MATERIAL.fichas, { col: "c", id: "dos", obra: "Corelli", procedencia: "real", clase: "instrumental", uso: ["armonizar"], estado: "revisar", tema: "ds-vi-iii", otrosTemas: ["co1-4"] }] });
   const suyo = p.locator(".tema", { hasText: "Esquemas" }).last();
   await suyo.getByRole("button", { name: "Ver las partituras" }).click();
-  assert.match(await p.locator(".ficha", { hasText: "Corelli" }).innerText(), /Corelli[^]*Sirve también en[^]*Co1-4\. Esquemas/);
+  assert.match(await p.locator(".ficha", { hasText: "Corelli" }).innerText(), /Corelli[^]*Sirve también en[^]*Co1-5\. Esquemas/);
   assert.equal(await p.locator(".ficha", { hasText: "Corelli" }).count(), 1);
 });
 

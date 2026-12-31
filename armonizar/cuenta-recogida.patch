@@ -1,0 +1,13 @@
+diff --git a/js/puente.js b/js/puente.js
+index c18699c..48af509 100644
+--- a/js/puente.js
++++ b/js/puente.js
+@@ -34,7 +34,7 @@ window.Puente = (() => {
+   const NOVEDAD = { hasta: '2027-01-17',
+     texto: 'tus fichas se guardan solas. Ya no hay que enviar nada.',
+     guia: 'sigue estos tres pasos:',
+-    pasos: ['Tu correo', 'El código que te llega', 'La ficha'] };
++    pasos: ['Escribe tu correo de estudiante.', 'Recibes un código en ese correo.', 'Con el código, accedes a la ficha.'] };
+ 
+   let puente = null;       // la pieza, o null si no ha cargado
+   let abrirla = null;      // cómo se abre la pasada de ahora: en la práctica libre, al primer uso

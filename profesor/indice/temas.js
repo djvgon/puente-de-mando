@@ -13,7 +13,7 @@ export const INDICE = [
     { id: "ii7-iv7", n: 11, titulo: "II7 y IV7", en: ["El II7"] },
     { id: "otros-usos", n: 12, titulo: "Otros usos del IV, IV6 y VI" },
   ] },
-  { curso: "A4", nota: "La modulación a los demás tonos cercanos irá en dos temas (del mayor al II, III, IV y VI; del menor al IV, V y VI). Salen juntos hasta que se decida qué va en cada uno. La modulación a tonos con dos alteraciones de diferencia todavía no tiene lugar en el orden.", temas: [
+  { curso: "A4", nota: "La modulación a los demás tonos cercanos se reparte por la armadura a la que se llega. Tema 21, un sostenido más o la misma armadura: del mayor al VI y al III, y del menor al V y al VII. Tema 22, un bemol más: del mayor al IV y al II, y del menor al IV y al VI. Las que se hacen por cromatismo van juntas en el 23. La modulación a tonos con dos alteraciones de diferencia todavía no tiene lugar en el orden.", temas: [
     { id: "repaso", n: 13, titulo: "Repaso de armaduras y acordes, V7 sin armadura y VII7 como otra dominante", en: ["Repaso: V7 y VII7"] },
     { id: "quintas", n: 14, titulo: "Serie de quintas" },
     { id: "ds-v", n: 15, titulo: "Dominante secundaria del V: V7 y VII7", en: ["Dominante secundaria del V"] },
@@ -22,15 +22,23 @@ export const INDICE = [
     { id: "prestamos", n: 18, titulo: "Préstamos del homónimo" },
     { id: "mod-v", n: 19, titulo: "Modulación al V", en: ["La modulación al V"] },
     { id: "mod-relativo", n: 20, titulo: "Modulación al relativo mayor, desde el menor", en: ["Modulación al relativo", "La modulación al relativo"] },
-    { id: "mod-cercanos", n: "21 y 22", titulo: "Modulación a los demás tonos cercanos (I) y (II)", en: ["Modulación a los demás tonos", "Modulación a los demás tonos cercanos (I)", "Modulación a los demás tonos cercanos (II)"] },
-    { id: "napolitana", n: 23, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
-    { id: "marchas", n: "24 y 25", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
+    // El reparto es por la armadura de llegada (Diego, 30-XII-2026): en el 21 aparecen sostenidos nuevos o ninguno; en el 22, un bemol.
+    { id: "mod-cercanos-1", n: 21, titulo: "Modulación a los demás tonos cercanos (I)" },
+    { id: "mod-cercanos-2", n: 22, titulo: "Modulación a los demás tonos cercanos (II)" },
+    { id: "mod-cromatica", n: 23, titulo: "Modulación cromática a tonos cercanos" },          // tema propio, detrás del 22 (Diego, 30-XII-2026)
+    { id: "napolitana", n: 24, titulo: "Sexta napolitana", en: ["La sexta napolitana"] },
+    { id: "marchas", n: "25 y 26", titulo: "Marchas progresivas", en: ["Marchas progresivas (I)", "Marchas progresivas (II)"] },
   ] },
   // «Co1» es 1.º de Fundamentos de composición; el número que sigue es la unidad del cuadernillo 0. La lección `Co-1` de Armonizar es aquí Co1-2.
-  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco». De momento están los dos primeros y el 4, con título provisional.", temas: [
-    { id: "co1-1", n: 1, titulo: "Fabordón y fórmulas con terceras superpuestas" },
-    { id: "co1-2", n: 2, titulo: "Retardos a dos voces y otros esquemas que los contienen" },
-    { id: "co1-4", n: 4, titulo: "Esquemas" },          // título de Diego, «de momento»
+  { curso: "Co1", materia: "Fundamentos de composición", nota: "Los temas son las unidades del cuadernillo 0, «Esquemas a dos y tres voces para elaborar un preludio barroco».", temas: [
+    { id: "co1-1", n: 1, titulo: "Terceras y sextas" },
+    { id: "co1-2", n: 2, titulo: "Retardos" },
+    { id: "co1-bajo", n: 3, titulo: "Movimientos del bajo" },
+    { id: "co1-cadencias", n: 4, titulo: "Cadencias" },
+    { id: "co1-4", n: 5, titulo: "Esquemas (Tiranno, Monte y Quiescenza)" },          // el identificador es de cuando se creía la 4
+    { id: "co1-modulacion", n: 6, titulo: "Modulación" },
+    { id: "co1-figuracion", n: 7, titulo: "Figuración" },
+    { id: "co1-elaboracion", n: 8, titulo: "Elaboración de patrones y acordes en redondas" },
   ] },
 ];
 

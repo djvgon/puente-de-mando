@@ -19,7 +19,7 @@ function porPeso(lista, peso, azar) {
 
 // ---------- Cuándo está superada ----------
 // Cuentan las últimas respuestas, no la práctica entera: así un mal comienzo nunca deja sin opciones (Diego).
-export const paraSuperar = (tramo) => Math.ceil(tramo * 0.9);        // un 9: 14 de 15, o 18 de 20 (decisión de Diego)
+export const paraSuperar = (tramo) => Math.ceil(tramo * 0.9);        // un 9: 9 de 10, o 14 de 15 (decisión de Diego)
 const cuantas = (l) => l.filter(Boolean).length;
 // `bien`: cada respuesta, acertada o no. Lo mejor que se ha llegado a tener en un tramo seguido; el registro hace la misma cuenta (privado.mejor_tramo).
 export const mejorTramo = (bien, tramo) => Math.max(0, ...bien.map((_, i) => cuantas(bien.slice(Math.max(0, i + 1 - tramo), i + 1))));
@@ -41,7 +41,9 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
   const tipos = conceptos.flatMap((c) => CONCEPTOS[c].tipos), vistos = new Set(), veces = {}, respuestas = [];
   // En el final de la melodía no hay errores que buscar: solo se reconoce cuál es.
   const conErrores = conceptos.filter((c) => CONCEPTOS[c].familia !== "MF");
-  const correctos = () => !conErrores.length ? 0 : Math.round(total / 3) + (azar() < 0.5 ? 0 : 1);     // en cada `total` preguntas
+  // Los que están bien en cada `total` preguntas. Con una sola regla, la mitad, uno más o menos para que no se pueda llevar la cuenta: con uno
+  // de cada tres, contestar siempre lo mismo abría el candado por suerte (Diego, 26-XII-2026). Con las reglas mezcladas, uno de cada tres.
+  const correctos = () => (!conErrores.length ? 0 : conceptos.length === 1 ? Math.round(total / 2) - 1 + Math.floor(azar() * 3) : Math.round(total / 3) + (azar() < 0.5 ? 0 : 1));
   let correctosPorSalir = correctos(), anterior = null, actual = null;
   // Cada repaso, en su tramo de la práctica, y nunca en los dos primeros acordes: primero, la regla nueva.
   const tramo = (total - 2) / Math.max(1, repasos.length);
@@ -50,7 +52,9 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     return [2 + de + Math.floor(azar() * (a - de)), t];
   }));
 
-  const elegirError = () => porPeso(tipos, (t) => (memoria.toca(conceptoDe(t), ahora()) ? INSISTIR : 1 / (1 + (veces[t] ?? 0))) * (t === anterior ? 0.4 : 1), azar);
+  // Con las reglas mezcladas, ninguna se queda sin salir: si a los errores que quedan les hace falta el sitio, van las que aún no han salido.
+  const tiposDe = (c) => CONCEPTOS[c].tipos, sinSalir = () => conceptos.filter((c) => !tiposDe(c).some((t) => veces[t]));
+  const elegirError = (errores) => porPeso(errores <= sinSalir().length ? sinSalir().flatMap(tiposDe) : tipos, (t) => (memoria.toca(conceptoDe(t), ahora()) ? INSISTIR : 1 / (1 + (veces[t] ?? 0))) * (t === anterior ? 0.4 : 1), azar);
 
   // Primero las voces y la tonalidad, y luego el acorde, para que no mande la variante que tiene más acordes.
   // El tope evita lo contrario: que se repitan los dos únicos acordes con el tenor y el bajo demasiado lejos.
@@ -97,7 +101,7 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     siguiente() {
       if (respuestas.length && respuestas.length % total === 0) correctosPorSalir = correctos();
       const repaso = huecos.get(respuestas.length), quedan = total - (respuestas.length % total) - [...huecos.keys()].filter((h) => h >= respuestas.length).length;
-      const tipo = repaso ? alguno(CONCEPTOS[repaso].tipos, azar) : (azar() < correctosPorSalir / quedan ? "correcto" : elegirError());
+      const tipo = repaso ? alguno(CONCEPTOS[repaso].tipos, azar) : (azar() < correctosPorSalir / quedan ? "correcto" : elegirError(quedan - correctosPorSalir));
       if (tipo === "correcto") correctosPorSalir--;
       const familia = familiaDe(tipo === "correcto" ? alguno(conErrores, azar) : tipo);
       actual = { Y: acordeDe, XS: enlaceXSDe, XN: enlaceDe, M: melodiaDe, MF: finalDe }[familia](tipo);

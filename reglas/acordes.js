@@ -153,6 +153,8 @@ export function banco() {
 
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const intervalo = (ac, v) => `${Math.abs(ac.notas[v].paso - ac.notas[v + 1].paso) + 1}ª`;
+// Lo que hay entre una voz y la siguiente; si pasa de la octava, como suma: 8ª+3ª, y no 10ª (Diego).
+export const enOctavas = (ac, v) => { const n = Math.abs(ac.notas[v].paso - ac.notas[v + 1].paso) + 1; return n > 8 ? `8ª+${n - 7}ª` : `${n}ª`; };
 const tresNotas = (ac) => [0, 2, 4].map((g) => { const x = ac.triada.grados[g]; return LETRAS[x.letra] + { "-1": "♭", 0: "", 1: "♯" }[x.alteracion]; });
 
 // Lo que dice el globo: una frase y al grano, con la voz y la nota por su nombre (Diego: si es largo, no se lee).
@@ -163,7 +165,7 @@ export function explicar(ac) {
     case "incompleto": return `A ${nombre} le falta la tercera: ${tres[1]}.`;
     case "alienigena": return `${mayuscula(LA_VOZ[v])} tiene ${n[v].sinOctava}, y ${nombre} es ${tres.join("–")}.`;
     case "tesitura": return `${mayuscula(LA_VOZ[v])} está en ${n[v].nombre} y ${ac.midi[v] > TESITURA[v][1] ? "no debe subir de" : "no debe bajar de"} ${TEXTO_TESITURA[v].split("–")[ac.midi[v] > TESITURA[v][1] ? 1 : 0]}.`;
-    case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay una ${intervalo(ac, v)}. El máximo es una octava.`;
+    case "distancia": return `Entre ${LA_VOZ[v]} y ${LA_VOZ[w]} hay más de una octava (${enOctavas(ac, v)}).`;
     case "cruce": return `${mayuscula(LA_VOZ[v])} (${n[v].nombre}) está por debajo ${w < 2 ? "de la" : "del"} ${VOCES[w]} (${n[w].nombre}).`;
     case "unisono": return `${mayuscula(LA_VOZ[v])} y ${LA_VOZ[w]} están en la misma nota: ${n[v].nombre}.`;
   }

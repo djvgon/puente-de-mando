@@ -13,7 +13,7 @@ mkdirSync(carpeta, { recursive: true });
 const dejar = (nombre, texto) => { writeFileSync(`${carpeta}/${nombre}`, texto); console.log(nombre); };
 
 // Todo en una sola transacción: o queda entero, o no queda nada.
-const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco", "015-lanzar-banco"].map((n) => {
+const partes = ["001-registro", "002-armonizar", "003-profesor", "004-puente", "005-entrada", "006-contrapunto", "007-reglas", "008-sin-reglas", "009-ultimas-respuestas", "010-presencia", "012-anotaciones", "013-melodia", "014-banco", "015-lanzar-banco", "018-menos-preguntas"].map((n) => {
   const t = leer(`base-de-datos/${n}.sql`), sin = t.replace(/^(begin|commit);[ \t]*$/gm, "");
   if ((t.match(/^(begin|commit);[ \t]*$/gm) ?? []).length !== 2) throw new Error(`${n}: se esperaba un begin y un commit.`);
   return `-- ######## ${n} ########\n${sin.trim()}\n`;
@@ -80,6 +80,11 @@ select case when to_regclass('privado.banco_enviado') is not null and to_regproc
 // Para el proyecto que ya las tenía antes de que existiera 015.
 dejar("15-lanzar-banco-REAL.txt", `${leer("base-de-datos/015-lanzar-banco.sql")}
 select case when not exists (select from pg_trigger where tgname = 'lanzar_banco') then 'FALTA' when exists (select from vault.secrets where name = 'github_armonizar') then 'LISTO' else 'LISTO, FALTA LA LLAVE' end as resultado;
+`);
+
+// Para el proyecto que ya las tenía antes de que existiera 018.
+dejar("18-menos-preguntas-REAL.txt", `${leer("base-de-datos/018-menos-preguntas.sql")}
+select case when privado.tramo_de('cruce') = 10 and privado.tramo_de('jefe') = 15 then 'LISTO' else 'FALTA' end as resultado;
 `);
 
 if (direccion) {

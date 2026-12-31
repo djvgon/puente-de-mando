@@ -11,6 +11,7 @@
 | `010-presencia.sql` | Quién está trabajando ahora mismo: una fila por alumno, que se sustituye y se borra sola |
 | `012-anotaciones.sql` | Los ejercicios escritos que el profesor corrige en clase, y su paso a la hoja |
 | `013-melodia.sql` | Las tres respuestas del final de la melodía, en los cuestionarios de reglas |
+| `018-menos-preguntas.sql` | Los candados, con 9 de 10; los monstruos, con 14 de 15 |
 | `014-banco.sql` | Los fragmentos del banco de Armonizar que el profesor envía desde el Configurador para que se publiquen |
 | `015-lanzar-banco.sql` | Al enviarlos, avisa a GitHub para que los pruebe y los publique enseguida. La llave se guarda en Vault, no aquí |
 | `016-material.sql` | Las partituras sin publicar y las correcciones del índice de temas, solo para el profesor |

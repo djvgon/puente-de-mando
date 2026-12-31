@@ -18,16 +18,18 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `repaso.js` | El repaso espaciado y cómo se lleva cada regla, a partir de lo contestado |
 | `cuestionarios.js` · `principal.js` | Las pantallas · unirlas al registro |
 | `fichas.js` | Los candados de Sintaxis armónica |
-| `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` · `raton.js` | Los dibujos y el sonido |
+| `partitura.js` · `dibujo-enlaces.js` · `platillo.js` · `monstruo.js` · `sonido.js` · `piano.js` (Salamander Grand Piano, de Alexander Holm, CC BY 3.0) · `raton.js` | Los dibujos y el sonido |
 | `ejemplo/` | Las mismas pantallas con datos inventados, para enseñarlas |
 | `../base-de-datos/007-reglas.sql` | Lo que necesita en el registro. **Se pega antes de publicar esta página** |
 | `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |
 | `../base-de-datos/009-ultimas-respuestas.sql` | El candado se abre con las últimas respuestas. **Se pega antes de publicar la página que lo usa** |
+| `../base-de-datos/018-menos-preguntas.sql` | Cuántas respuestas se miran: 10 en los candados y 15 en los monstruos. **Se pega antes de publicar la página que lo usa** |
 | `../base-de-datos/013-melodia.sql` | Las tres respuestas del final de la melodía. **Se pega antes de publicar la página que abre ese grupo** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,
   `#seguidas-piano`, `#seguidas-coro`, `#directas-piano`, `#directas-coro`, `#jefe-xn`, `#comunes`, `#cercanas`, `#tendenciales`, `#jefe-xs`, `#reposo`, `#culminante`, `#menor`, `#saltos`, `#extremas`, `#jefe-m`, `#sintaxis`. `#muestra` saca acordes al azar con su respuesta, para revisarlos.
-- **Candados**: se abren con un 9 en las últimas respuestas (14 de 15 seguidas), así que un mal comienzo no deja sin opciones. Como poco son 15 preguntas; pasadas 40, el primer fallo termina la práctica. Con todos los de un grupo abiertos se puede ir a por su monstruo, que lo mezcla todo: 18 de 20, y cae en cuanto se queda sin vidas.
+- **Respuestas**: en cada práctica salen solo las de su regla y las de las dos que se repasan en ella, las mismas en todas sus preguntas (si salieran solo en la de repaso, la delatarían); con los monstruos, todas (`respuestasDe`). Con una sola regla, la mitad de los ejemplos están bien.
+- **Candados**: se abren con un 9 en las últimas respuestas (9 de 10 seguidas; los monstruos, 14 de 15), así que un mal comienzo no deja sin opciones. Como poco son 10 preguntas; pasadas 40, el primer fallo termina la práctica. Con todos los de un grupo abiertos se puede ir a por su monstruo, que lo mezcla todo: 18 de 20, y cae en cuanto se queda sin vidas.
 - **Enlaces**: como mucho una pareja de voces en falta y, si la hay, ninguna otra que lo parezca, aunque se admita. La mitad de los correctos llevan algo que parece un error y que la
   pauta admite (XN1e, XN2e, XN3e, XNe1). Lo que la pauta deja dudoso, como la quinta directa del V–I, no sale nunca.
 - **Enlaces de las XS**: rompen una regla como mucho, y nunca llevan nada de lo que miran las XN. Lo discutible no sale: una nota común que solo tiene el
@@ -45,5 +47,5 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 - **Semáforo** (`../profesor/semaforo.js`): cada alumno y concepto, de 0 a 10. La última respuesta cuenta 1 y cada una hacia
   atrás, un 10 % menos. Con menos de cinco respuestas no hay color. La cuenta está en `repaso.js` y en `dominio_por_concepto`.
 
-Pruebas: `node --test reglas/pruebas/reglas.test.mjs` y, contra una copia del registro,
+Pruebas: `node --test reglas/pruebas/reglas.test.mjs reglas/pruebas/sonido.test.mjs` y, contra una copia del registro,
 `base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs`.
