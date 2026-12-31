@@ -49,19 +49,23 @@ export const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 
 // (Diego, 31-XII-2026). En estado fundamental, nada. Devuelve también cómo se leen. Las XS sí llevan tonalidad y grados: van de la sensible y la dominante.
 function cifras(e) {
   const c = e.acordes.map((x) => cifrar(e.tono, x).cifra), una = (t, i, yy) => `<text class="cifra suelta" text-anchor="middle" x="${X[i] + CABEZA / 2}" y="${yy}">${t}</text>`;
+  // Las de la dominante, como en Armonizar: el 7 con el + debajo, y el 6/5 con el 5 tachado.
+  const especial = (t, i, yy) => (t === "7+" ? una("7", i, yy) + una("+", i, yy + 15) : t === "65d" ? una("6", i, yy) + una("5", i, yy + 16) + linea(X[i] - 2, yy + 14, X[i] + CABEZA + 2, yy + 6, 1.1) : null);
   // Pegadas al bajo, y los dos acordes a la misma altura: que se vea a qué acorde cifran (Diego).
   const suelo = Math.max(FA, ...e.acordes.map((x) => y(3, x[3].paso) + (e.textura === "piano" && x[3].paso < 15 ? 5 : PLICA))) + 19;
-  return { s: c.map((t, i) => (t === "64" ? una("6", i, suelo) + una("4", i, suelo + 16) : t ? una(t, i, suelo) : "")).join(""), dice: `cifrados: ${c.map((t) => ({ "": "estado fundamental", 64: "6/4" }[t] ?? t)).join(", ")}` };
+  return { s: c.map((t, i) => (t === "64" ? una("6", i, suelo) + una("4", i, suelo + 16) : t ? especial(t, i, suelo) ?? una(t, i, suelo) : "")).join(""), dice: `cifrados: ${c.map((t) => ({ "": "estado fundamental", 64: "6/4" }[t] ?? t)).join(", ")}` };
 }
 
 // La tonalidad va debajo de la clave de fa, delante de los acordes cifrados, y nunca encima del pentagrama (Diego).
 // Un enlace de las XS. Sin corregir, solo las notas, la tonalidad y el cifrado (lo pidió Diego para ver mejor la dominante). Corregido: en rojo, la voz que falla y adónde va, y en verde,
 // adónde debía ir; si está bien, en verde, las voces en las que se ve la regla. `marcadas`: notas ya señaladas ([acorde, voz]).
-export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcadas = [], titulo = "Dos acordes enlazados" } = {}) {
-  const color = e.tipo === "correcto" ? "practicable" : "marcada", clase = [{}, {}], flechas = [];
+// `grados`: la tonalidad y los grados, solo donde hacen falta, con las notas tendenciales (Diego, 31-XII-2026); si no, solo las cifras. Lo decide el cuestionario
+// entero (`e.grados`), para que verlos en una pregunta no diga cuál es. Corregido, lo que hace cada voz se lee a la derecha, dentro de la partitura.
+export function dibujarEnlaceXS(e, { corregido = false, grados = e.grados ?? (e.foco === "tendenciales" || ["sin_resolver", "duplicada"].includes(e.tipo)), tocables = false, marcadas = [], titulo = "Dos acordes enlazados" } = {}) {
+  const consejo = ["comun_perdida", "salto"].includes(e.tipo), color = e.tipo === "correcto" ? "practicable" : consejo ? "fuera" : "marcada", clase = [{}, {}], flechas = [];
   for (const [i, v] of marcadas) clase[i][v] = "fuera";
   if (corregido) {
-    const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
+    const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], bajo: [3], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
     const soloSegundo = e.tipo === "duplicada" || (e.foco === "tendenciales" && e.tipo === "correcto" && e.tendenciales[0]?.acorde === 1);
     for (const v of voces) { clase[1][v] = color; if (!soloSegundo) { clase[0][v] = color; flechas.push([v, v]); } }
     // Resolución indirecta: una flecha de puntos, de la sensible a la nota de la otra voz que la resuelve.
@@ -76,16 +80,32 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
     s += quieta ? linea(x1, de.y, x2, hasta.y, 2.4) : flecha(x1, de.y, x2, de.y + ((hasta.y - de.y) * (x2 - x1)) / (hasta.x - x1), v === w ? "" : 'stroke-dasharray="5 4"');
   }
   s = `<g class="${color}">${s}</g>`;
+  const dicen = [], de = (v) => Math.abs(e.acordes[1][v].paso - e.acordes[0][v].paso) + 1, mueve = (v) => { const p = e.acordes[1][v].paso - e.acordes[0][v].paso; return p ? `${p > 0 ? "sube" : "baja"} una ${de(v)}ª` : "se queda"; }, EL = { sensible: "sensible", septima: "séptima" };
+  const decir = (clase, texto, v, x = b.cabezas[v].x + CABEZA + 4) => dicen.push({ clase, texto, y: b.cabezas[v].y, x });
+  if (corregido && e.tipo === "correcto") {
+    if (e.foco === "comunes") for (const v of e.mantienen) decir(color, "se queda", v);
+    if (e.foco === "cercanas") for (const v of [0, 1, 2]) decir(color, mueve(v), v);
+    if (e.foco === "bajo") decir(color, mueve(3), 3);
+    if (e.foco === "tendenciales") for (const { que, acorde, v } of e.tendenciales) { const otra = e.indirectas.find((x) => x.v === v); decir(color, acorde ? EL[que] : otra ? "la sensible resuelve aquí" : `${EL[que]}: ${mueve(v).replace(" una 2ª", "")}`, otra ? otra.en : v); }
+  } else if (corregido) {
+    if (e.tipo === "duplicada") for (const v of e.voces) decir(color, EL[e.que], v);
+    else { const v = e.voces[0]; decir(color, e.tipo === "sin_resolver" ? `${EL[e.que]}: ${mueve(v)}` : mueve(v), v); }
+  }
   if (corregido && e.debia) {
     const { v, nota: n } = e.debia, suelta = conSuSigno(e.tono, n), base = v < (e.textura === "piano" ? 3 : 2) ? SOL : FA, yy = base - (n.paso - (base === SOL ? 23 : 11)) * 5, x = Math.max(...b.cabezas.map((c) => c.x)) + CABEZA + (suelta ? 21 : 9);
     let t = signo(x, yy, G.blanca) + (suelta ? signo(x - 12, yy, G[n.alteracion]) : "");
     for (let l = base + 10; l <= yy; l += 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     for (let l = base - 50; l >= yy; l -= 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     s += `<g class="practicable">${t}</g>`;
+    dicen.push({ clase: "practicable", texto: e.tipo === "comun_perdida" ? "podía quedarse" : e.tipo === "salto" ? "más cerca" : `debía ir a ${n.sinOctava}`, y: yy, x: x + CABEZA + 4 });
   }
-  const suyas = e.acordes.map((x) => cifrar(e.tono, x)), nombre = nombreTono(e.tono), abajo = `<text class="tonalidad" x="13" y="316">${nombre}</text>${suyas.map((x, i) => cifrado(x, X[i] - 1)).join("")}`;
-  const dice = `en ${nombre}: ${suyas.map((x) => `${x.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[x.cifra] ?? x.cifra}`.trim()).join(", ")}`;
-  return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${abajo}${toques}</svg>`;
+  // Los rótulos, a la derecha, en el orden en que están las notas y sin pisarse.
+  dicen.sort((p, q) => p.y - q.y);
+  dicen.forEach((d, i) => { d.a = Math.max(d.y, i ? dicen[i - 1].a + 16 : 0); });
+  s += dicen.map((d) => `<g class="${d.clase}"><g class="hilo">${d.x < FIN + 6 ? linea(d.x, d.y, FIN + 8, d.a, 1, 'stroke-dasharray="1.5 3"') : ""}</g><text class="rotulo de-voz" x="${FIN + 12}" y="${d.a + 4.5}">${d.texto}</text></g>`).join("");
+  const suyas = e.acordes.map((x) => cifrar(e.tono, x)), nombre = nombreTono(e.tono), sueltas = cifras(e), abajo = grados ? `<text class="tonalidad" x="13" y="316">${nombre}</text>${suyas.map((x, i) => cifrado(x, X[i] - 1)).join("")}` : sueltas.s;
+  const dice = !grados ? sueltas.dice : `en ${nombre}: ${suyas.map((x) => `${x.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[x.cifra] ?? x.cifra}`.trim()).join(", ")}`;
+  return `<svg class="partitura${grados ? "" : " con-cifras"}" viewBox="0 0 ${dicen.length ? Math.max(372, Math.round(284 + 7.3 * Math.max(...dicen.map((d) => d.texto.length)))) : 284} 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${abajo}${toques}</svg>`;
 }
 
 // Una flecha de una cabeza a otra; `antes` y `despues`, lo que se aparta de cada una.
@@ -170,7 +190,7 @@ export function comoSeEvitan(bien, mal, arreglado) {
     buscar(bien, 9, frases(1, [0.2, "Mira si hay una octava o una quinta en el primer acorde."], [4, "Es normal que la haya: son tres sonidos para cuatro voces."]), { nombres: true }),
     seguir(bien, 7.5, frases(2, [0.2, "Seguimos el movimiento de cada voz que forma esa octava o esa quinta."], [3.4, `Aquí llegan a una ${cuanto(bien.acordes[1])}: <b>está bien</b>.`])),
     buscar(mal, 4.5, frases(1, [0.2, "Otro enlace desde el mismo acorde:"], [1.2, "la misma octava, entre soprano y bajo."]), { antes: bien }),
-    seguir(mal, 8.5, frases(2, [0.2, "Seguimos el movimiento de las mismas voces:"], [2.8, "llegan a otra octava."], [4.2, "<b>Son octavas seguidas:</b>"], [5.2, "lleva una de las dos a otra nota."])),
+    seguir(mal, 13, frases(2, [0.2, "Seguimos el movimiento de las mismas voces:"], [2.8, "llegan a otra octava."], [4.8, "<b>Son octavas seguidas:</b>"], [8.4, "lleva una de las dos a otra nota."])),
     arreglar(arreglado, 8, frases(3, [0.2, `Aquí, la soprano se queda en el ${arreglado.acordes[1][0].nombre.replace(/\d/g, "")}.`], [4.4, `Ahora forman una ${cuanto(arreglado.acordes[1])}: <b>está bien</b>.`])),
   ].join("")}</pasos-de-partitura>`;
 }

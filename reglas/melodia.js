@@ -20,28 +20,36 @@ export const TIPOS_MF = {
 };
 export const REGLAS_MF = {
   reposo: { titulo: "El final", codigo: "MG1d", tipos: Object.keys(TIPOS_MF), grupo: "M",
-    regla: "En la soprano, el final más conclusivo es la tónica. En su tercera también concluye, pero algo menos. En cualquier otra nota, incluida la quinta del acorde de tónica, no concluye: no da sensación de final en ese tono.",
+    regla: "En la soprano, el final más conclusivo es la tónica.",
+    casos: [["", "M·DoM·1111-1111-4·67-65-67-69-71-72-74-71-72"], ["En su tercera también concluye, pero algo menos.", "M·SolM·22-1111-22-4·67-69-71-72-74-72-71-69-71"],
+      ["En cualquier otra nota, incluida la quinta del acorde de tónica, no concluye: no da sensación de final en ese tono.", "M·FaM·1111-1111-4·69-67-69-70-72-74-72-70-72"]],
     // Las palabras son de Claude; que hacía falta distinguir las voces lo pidió Diego (26-XII-2026).
-    salvo: "<strong>¿Y las demás voces?</strong> El bajo acaba en la tónica. La contralto y el tenor completan el acorde: pueden acabar en la tónica, en la tercera o en la quinta.",
-    aviso: "Aquí solo cuenta la última nota de la soprano. ¿Qué grado es?" },
+    motivo: "<strong>¿Y las demás voces?</strong> El bajo acaba en la tónica. La contralto y el tenor completan el acorde: pueden acabar en la tónica, en la tercera o en la quinta.",
+    aviso: "Mira solo la última nota de la soprano. ¿Qué grado es?" },
 };
 // La melodía del bajo se reconoce por su altura: todo por debajo del re central.
 export const esDelBajo = ({ notas }) => notas.every((n) => n.midi < 62);
 export const queFinal = ({ notas }) => ({ 0: "fin_tonica", 2: "fin_tercera" })[notas.at(-1).g] ?? "fin_otra";
 export const delFinal = (e) => ({ ...e, familia: "MF", tipo: queFinal(e), foco: "reposo", marcadas: [e.notas.length - 1] });
 export const REGLAS_M = {
-  culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"],
-    regla: "El punto culminante es la nota más aguda o la más grave de la voz, la que más se aleja del principio y del final. Le da dirección y la hace más interesante de escuchar. Si vuelves a ella una y otra vez, ya no hay punto culminante y se pierde su efecto.",
-    aviso: "Aquí solo puede fallar el punto culminante. Busca la nota que más se aleja del principio y del final, por arriba o por abajo: ¿cuántas veces sale?" },
-  menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"],
-    regla: "La sensible se altera cuando forma parte de la dominante. Y si la voz sube hacia ella, el sexto grado también se altera, para evitar la segunda aumentada.",
-    aviso: "Aquí solo pueden fallar las alteraciones. Mira el compás de la dominante: ¿están bien el sexto y el séptimo grado?" },
-  saltos: { titulo: "Los saltos", codigo: "MP2", tipos: ["sin_compensar"],
-    regla: "Un salto mayor que una tercera se compensa: a continuación, la voz se mueve en sentido contrario, mejor por grado conjunto. Hay saltos más y menos frecuentes: el de séptima lo es menos, pero si se compensa es correcto.",
-    aviso: "Aquí solo pueden fallar los saltos. Busca los mayores que una tercera: ¿se compensan a continuación, en sentido contrario?" },
-  extremas: { titulo: "Los extremos melódicos", codigo: "MP3", tipos: ["extremos"],
-    regla: "Mira cada tramo en el que la voz sube o baja sin cambiar de dirección. Su primera y su última nota no pueden formar una disonancia, salvo que se resuelva: enseguida, o con una nota por medio.",
-    aviso: "Aquí solo pueden fallar los extremos. Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
+  culminante: { titulo: "El punto culminante", codigo: "MG1a", tipos: ["cima"], pregunta: "¿Tiene un punto culminante claro?",
+    regla: "El punto culminante es la nota de la voz que más se aleja del principio y del final.",
+    casos: [["Puede ser <b>la más aguda</b>.", "M·SolM·1111-1111-4·67-66-67-69-71-72-74-72-71"], ["O <b>la más grave</b>.", "M·FaM·22-1111-22-4·69-67-65-64-62-64-65-67-69"], ["<b>Lo que no hay que hacer:</b> volver a ella una y otra vez: ya no hay punto culminante y se pierde su efecto.", "M·DoM·1111-1111-4·64-72-71-72-71-69-67-71-72"]],
+    motivo: '<span class="porque"><b>¿Por qué?</b> Le da dirección a la voz y la hace más interesante de escuchar.</span>',
+    aviso: "Busca la nota que más se aleja del principio y del final, por arriba o por abajo: ¿cuántas veces sale?" },
+  menor: { titulo: "Alteraciones en modo menor", codigo: "MP1", tipos: ["sin_alterar", "segunda_aumentada"], pregunta: "¿Están bien puestas las alteraciones?",
+    regla: "La sensible se altera cuando forma parte de la dominante.",
+    casos: [["", "M·Lam·211-1111-4·64-62-64-68-69-71-68-69"], ["Si la voz sube hacia ella desde el sexto grado, ese también se altera.", "M·Rem·1111-1111-4·65-67-69-77-76-69-71-73-74"],
+      ["<b>Lo que no hay que hacer:</b> dejar la sensible sin alterar.", "M·Lam·1111-211-4·72-74-72-69-67-69-71-69"], ["<b>Lo que no hay que hacer:</b> alterar solo la sensible: queda una segunda aumentada.", "M·Lam·22-1111-4·64-72-71-64-65-68-69"]],
+    aviso: "Mira el compás de la dominante: ¿están bien el sexto y el séptimo grado?" },
+  saltos: { titulo: "Los saltos", codigo: "MP2", tipos: ["sin_compensar"], pregunta: "¿Se compensan los saltos?",
+    regla: "Un salto mayor que una tercera se compensa: a continuación, la voz se mueve en sentido contrario, mejor por grado conjunto.",
+    casos: [["", "M·SolM·22-1111-22-4·67-69-71-76-74-72-71-69-67"], ["El salto de séptima es menos frecuente, pero si se compensa es correcto.", "M·SolM·1111-211-4·67-69-67-66-64-74-72-71"], ["<b>Lo que no hay que hacer:</b> seguir en el mismo sentido después del salto.", "M·DoM·211-211-4·67-69-72-76-67-65-64"]],
+    aviso: "Busca los mayores que una tercera: ¿se compensan a continuación, en sentido contrario?" },
+  extremas: { titulo: "Los extremos melódicos", codigo: "MP3", tipos: ["extremos"], pregunta: "¿Forman disonancia los extremos?",
+    regla: "Mira cada tramo en el que la voz sube o baja sin cambiar de dirección. Su primera y su última nota no suelen formar una disonancia: ni séptima ni tritono.",
+    casos: [["<b>Lo que no hay que hacer:</b> dejar la disonancia sin resolver.", "M·DoM·22-211-1111-4·64-67-65-67-69-71-69-67-65-64"], ["<b>Excepción:</b> Se admite si la disonancia se resuelve enseguida.", "M·DoM·211-211-4·67-69-77-76-72-71-72"], ["También si se resuelve con otra nota por medio.", "M·SolM·211-1111-4·67-66-67-69-71-72-69-71"]],
+    aviso: "Fíjate en dónde empieza y dónde acaba cada subida y cada bajada: ¿forman una séptima o un tritono?" },
 };
 // Los valores largos, en el tiempo fuerte: nunca «112» (Diego).
 const RITMOS = ["1111", "1111", "211", "211", "22"];

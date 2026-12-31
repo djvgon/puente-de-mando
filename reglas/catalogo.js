@@ -22,8 +22,8 @@ export const familiaDe = (tipo) => CONCEPTOS[conceptoDe(tipo)].familia;
 
 const PREGUNTAS = 10, MEZCLADAS = 15;          // Diego, 26-XII-2026: antes, 15 y 20; insistir el mismo día aporta poco, y para fijarlo está el repaso
 // Lo que se pide al empezar, con las palabras de Diego. En su renglón, dónde mirar qué puede salir.
-const PIDE = "Identifica el error en este acorde, si lo hay.";
-export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: [PIDE, "Pulsa «Pista» para ver qué errores pueden salir en este cuestionario."] }]));
+const PIDE = "Identifica el error en este acorde, si lo hay.", MIRA_LA_PISTA = "Pulsa «Pista» para ver qué puede salir en este cuestionario.";
+export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: [PIDE, MIRA_LA_PISTA] }]));
 // En la entrada, lo que se pregunta en cada una; si no lo dice, «¿Está bien este acorde?» (Diego: mejor, cuanto más concreto).
 PRACTICAS.incompleto.pregunta = "¿Le falta alguna nota?";
 PRACTICAS.tesitura.pregunta = "¿Todas las voces en su tesitura?";
@@ -35,8 +35,8 @@ PRACTICAS.alienigena.pregunta = "¿Todas las notas son del acorde?";
 Object.assign(PRACTICAS.unisono, { titulo: "Cazafantasmas", subtitulo: "Unísonos", enRegistro: TIPOS.unisono.titulo, lema: "Dos voces se funden en la misma nota y una parece desaparecer: es un unísono." });
 PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: [PIDE, "Puede ser cualquiera de los seis que ya conoces."] };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las tres.
-for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.aviso };
-PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: "Puede fallar cualquiera de las tres reglas. Mira en orden: nota común, saltos y notas tendenciales." };
+for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, pregunta: x.pregunta, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.siBien ? [x.pregunta, x.aviso] : ["Identifica el error en este enlace, si lo hay.", MIRA_LA_PISTA] };
+PRACTICAS["jefe-xs"] = { titulo: "El monstruo de los enlaces", conceptos: Object.keys(REGLAS_XS), total: MEZCLADAS, familia: "XS", aviso: ["Di qué pasa en este enlace.", "Mira en orden: nota común, movimientos pequeños y notas tendenciales."] };
 
 const DEL_ENLACE = Object.keys(REGLAS_XN);
 const texturasDe = (c) => REGLAS_XN[c].texturas ?? Object.keys(TEXTURAS);
@@ -45,8 +45,8 @@ export const FILAS_XN = DEL_ENLACE.map((c) => [c, REGLAS_XN[c].titulo, texturasD
 for (const [c, titulo, texturas] of FILAS_XN) for (const textura of texturas) PRACTICAS[`${c}-${textura}`] = { titulo: texturas.length > 1 ? `${titulo} (${textura})` : titulo, pregunta: REGLAS_XN[c].pregunta, conceptos: [c], total: PREGUNTAS, familia: "XN", textura, aviso: REGLAS_XN[c].aviso };
 PRACTICAS["jefe-xn"] = { titulo: "El monstruo de las quintas y octavas", conceptos: DEL_ENLACE, total: MEZCLADAS, familia: "XN", aviso: "Puede haber quintas u octavas, seguidas o directas, un cruzamiento melódico o un unísono mal llevado. Compara las voces de dos en dos." };
 const DE_MELODIA = { ...REGLAS_MF, ...REGLAS_M };
-for (const [c, x] of Object.entries(DE_MELODIA)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "M", aviso: x.aviso };
-PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(DE_MELODIA), total: MEZCLADAS, familia: "M", aviso: "Mira en orden: el punto culminante, los saltos, los extremos y, en menor, las alteraciones. Otras veces te preguntaré por el final: ahí, mira solo la última nota de la soprano." };
+for (const [c, x] of Object.entries(DE_MELODIA)) PRACTICAS[c] = { titulo: x.titulo, pregunta: x.pregunta, conceptos: [c], total: PREGUNTAS, familia: "M", aviso: [c === "reposo" ? x.aviso : "Identifica el error en esta voz, si lo hay.", MIRA_LA_PISTA] };
+PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(DE_MELODIA), total: MEZCLADAS, familia: "M", aviso: ["Identifica el error en esta voz, si lo hay.", "Mira en orden: el punto culminante, los saltos, los extremos y, en menor, las alteraciones.", "Si te pregunto por el final, mira solo la última nota de la soprano."] };
 
 // Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
 export const GRUPOS = {
