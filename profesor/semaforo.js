@@ -14,7 +14,8 @@ const BLOQUES = [
   ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, DE_QUE_VA[l], `Tema ${l.slice(2)}: ${nombre}`, l.slice(2)])]];
 
-const media = (notas) => (notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null);
+// Se suman siempre de menor a mayor: con decimales, sumar en otro orden cambia la última cifra, y un 3,95 saldría 3,9 al derecho y 4 al revés.
+const media = (notas) => (notas.length ? [...notas].sort((a, b) => a - b).reduce((a, b) => a + b, 0) / notas.length : null);
 const dicha = (nota) => coma(nota.toFixed(1)).replace(",0", "");
 const celda = (nota, titulo, clase = "", toca = false) => h(`td.luz.${luzDe(nota)}${clase}${toca ? ".toca" : ""}`, { title: titulo }, nota === null ? "" : dicha(nota));
 
