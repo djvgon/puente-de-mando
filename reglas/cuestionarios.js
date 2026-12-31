@@ -321,7 +321,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     guardarEnElAparato();
     const titular = tipo === "fin_otra" ? `${bien ? "Eso es: no" : "No"} es conclusivo.` : acorde.familia === "MF" ? `${bien ? "Eso es:" : "No, es"} ${suTitulo}.` : perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (tipo === "alienigena" ? "Hay una, pero no es esa." : acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
-      <div class="papel ${tipo === "tesitura" || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
+      <div class="papel ${["tesitura", "distancia"].includes(tipo) || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
         <h3>${titular}</h3>
         <p>${tipo === "correcto" && marcada !== tipo ? (DESCARTAR[acorde.familia] ?? descartar)(acorde, marcada) : decir(acorde)}</p>
