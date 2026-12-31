@@ -380,6 +380,16 @@ test("la sensible que no sube está bien si otra voz da la tónica en su sitio, 
   }
   assert.ok(indirectas >= 10 && otraOctava >= 5, `${indirectas} ${otraOctava}`);
 });
+test("las preguntas de las notas comunes y de los movimientos solo tienen una respuesta posible", () => {
+  const clase = (n) => n.midi % 12, ARRIBA = [0, 1, 2], azar = azarFijo(77);
+  for (let i = 0; i < 150; i++) for (const [tipo, foco] of [["correcto", "comunes"], ["comun_perdida", null], ["correcto", "cercanas"], ["salto", null]]) {
+    const e = generarEnlaceXS({ tipo, foco, azar }), [a, b] = e.acordes, comunes = [...new Set(a.map(clase))].filter((c) => b.some((n) => clase(n) === c));
+    const todas = comunes.every((c) => ARRIBA.some((v) => clase(a[v]) === c && a[v].midi === b[v].midi)), lejos = ARRIBA.filter((v) => Math.abs(a[v].paso - b[v].paso) > 2);
+    if (foco === "comunes") assert.ok(comunes.length && todas, e.id);
+    if (tipo === "comun_perdida") assert.ok(!todas, e.id);
+    assert.equal(lejos.length, tipo === "salto" ? 1 : 0, e.id);
+  }
+});
 test("los acordes de las XS van cifrados como en clase", () => {
   const de = (id) => reconstruirEnlaceXS(id), cifras = (id) => { const e = de(id); return e.acordes.map((a) => Object.values(cifrar(e.tono, a)).join("|")).join(" "); };
   assert.equal(cifras("XS·coro·SibM·75-65-53-45·74-65-53-46"), "V|65d I|"); assert.equal(cifras("XS·piano·SibM·77-75-69-48·77-74-70-50"), "V|+6 I|6");

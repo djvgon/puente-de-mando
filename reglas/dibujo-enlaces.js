@@ -68,6 +68,8 @@ export function dibujarEnlaceXS(e, { corregido = false, grados = e.grados ?? (e.
     const voces = e.tipo !== "correcto" ? e.voces : { comunes: e.mantienen, cercanas: [0, 1, 2], bajo: [3], tendenciales: e.tendenciales.map((t) => t.v) }[e.foco] ?? [];
     const soloSegundo = e.tipo === "duplicada" || (e.foco === "tendenciales" && e.tipo === "correcto" && e.tendenciales[0]?.acorde === 1);
     for (const v of voces) { clase[1][v] = color; if (!soloSegundo) { clase[0][v] = color; flechas.push([v, v]); } }
+    // Si había dos notas comunes y una sí se queda, se ve también, en verde: la pregunta es por todas (Diego, 31-XII-2026).
+    if (e.tipo === "comun_perdida") for (const v of e.mantienen) { clase[0][v] = clase[1][v] = "practicable"; }
     // Resolución indirecta: una flecha de puntos, de la sensible a la nota de la otra voz que la resuelve.
     if (e.foco === "tendenciales" && e.tipo === "correcto") for (const { v, en } of e.indirectas) { delete clase[1][v]; clase[1][en] = color; flechas.splice(flechas.findIndex((f) => f[0] === v), 1, [v, en]); }
   }
@@ -80,6 +82,7 @@ export function dibujarEnlaceXS(e, { corregido = false, grados = e.grados ?? (e.
     s += quieta ? linea(x1, de.y, x2, hasta.y, 2.4) : flecha(x1, de.y, x2, de.y + ((hasta.y - de.y) * (x2 - x1)) / (hasta.x - x1), v === w ? "" : 'stroke-dasharray="5 4"');
   }
   s = `<g class="${color}">${s}</g>`;
+  if (corregido && e.tipo === "comun_perdida") s += `<g class="practicable">${e.mantienen.map((v) => linea(a.cabezas[v].x + CABEZA + 3, a.cabezas[v].y, b.cabezas[v].x - 4, b.cabezas[v].y, 2.4)).join("")}</g>`;
   const dicen = [], de = (v) => Math.abs(e.acordes[1][v].paso - e.acordes[0][v].paso) + 1, mueve = (v) => { const p = e.acordes[1][v].paso - e.acordes[0][v].paso; return p ? `${p > 0 ? "sube" : "baja"} una ${de(v)}ª` : "se queda"; }, EL = { sensible: "sensible", septima: "séptima" };
   const decir = (clase, texto, v, x = b.cabezas[v].x + CABEZA + 4) => dicen.push({ clase, texto, y: b.cabezas[v].y, x });
   if (corregido && e.tipo === "correcto") {
@@ -89,7 +92,7 @@ export function dibujarEnlaceXS(e, { corregido = false, grados = e.grados ?? (e.
     if (e.foco === "tendenciales") for (const { que, acorde, v } of e.tendenciales) { const otra = e.indirectas.find((x) => x.v === v); decir(color, acorde ? EL[que] : otra ? "la sensible resuelve aquí" : `${EL[que]}: ${mueve(v).replace(" una 2ª", "")}`, otra ? otra.en : v); }
   } else if (corregido) {
     if (e.tipo === "duplicada") for (const v of e.voces) decir(color, EL[e.que], v);
-    else { const v = e.voces[0]; decir(color, e.tipo === "sin_resolver" ? `${EL[e.que]}: ${mueve(v)}` : mueve(v), v); }
+    else { const v = e.voces[0]; if (e.tipo === "comun_perdida") for (const w of e.mantienen) decir("practicable", "se queda", w); decir(color, e.tipo === "sin_resolver" ? `${EL[e.que]}: ${mueve(v)}` : mueve(v), v); }
   }
   if (corregido && e.debia) {
     const { v, nota: n } = e.debia, suelta = conSuSigno(e.tono, n), base = v < (e.textura === "piano" ? 3 : 2) ? SOL : FA, yy = base - (n.paso - (base === SOL ? 23 : 11)) * 5, x = Math.max(...b.cabezas.map((c) => c.x)) + CABEZA + (suelta ? 21 : 9);

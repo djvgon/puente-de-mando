@@ -7,24 +7,24 @@ import { alguno, analizar, cantable, conjunto, pasos, posiciones, SIGUE, TEXTURA
 // No mantener una nota común, o dar un salto que se podía evitar, no es un error: se podía hacer mejor (Diego, 31-XII-2026). Se pregunta así.
 export const TIPOS_XS = {
   correcto: { respuesta: null },
-  comun_perdida: { respuesta: "La nota común se podría haber mantenido.", titulo: "La nota común se podría haber mantenido", consejo: true, pregunta: "Sí, se podría haber mantenido. ¿Qué voz tenía la nota común?" },
-  salto: { respuesta: "Una voz podría haber ido a una nota más cercana.", titulo: "Una voz podría haber ido a una nota más cercana", consejo: true, pregunta: "Sí, una voz tenía una nota más cerca. ¿Cuál?" },
+  comun_perdida: { respuesta: "Alguna nota común se podría haber mantenido.", titulo: "Alguna nota común se podría haber mantenido", consejo: true, pregunta: "Sí, alguna se podría haber mantenido. ¿Qué voz la tenía?" },
+  salto: { respuesta: "Una voz se mueve más de una tercera, y tenía una nota más cerca.", titulo: "Una voz se mueve más de una tercera, y tenía una nota más cerca", consejo: true, pregunta: "Sí, una voz se mueve más de una tercera. ¿Cuál?" },
   sin_resolver: { respuesta: "Una nota tendencial no resuelve.", titulo: "Una nota tendencial no resuelve", pregunta: "Sí, una nota tendencial no resuelve. ¿Qué voz la tiene?" },
   duplicada: { respuesta: "Una nota tendencial está duplicada.", titulo: "Una nota tendencial está duplicada", pregunta: "Sí, una nota tendencial está duplicada. ¿Qué dos voces la tienen?" },
 };
 // `siBien`: en su cuestionario, la otra respuesta. `sola`: ahí no se mezclan repasos, porque esa respuesta no valdría para ellos.
 export const REGLAS_XS = {
-  comunes: { titulo: "Mantener las notas comunes", codigo: "XS1", tipos: ["comun_perdida"], sola: true, siBien: "La nota común se mantiene.", pregunta: "¿Se mantiene la nota común?",
+  comunes: { titulo: "Mantener las notas comunes", codigo: "XS1", tipos: ["comun_perdida"], sola: true, siBien: "Se mantienen todas las notas comunes.", pregunta: "¿Se mantienen todas las notas comunes?",
     regla: "Si una nota es común a dos acordes, lo más fácil es mantenerla en la misma voz: se queda inmóvil en ese sonido, ni sube ni baja.",
     casos: [["", "XS·coro·DoM·67-64-60-48·67-62-59-55"], ["<b>Se podría haber mantenido:</b>", "XS·coro·DoM·67-64-60-48·71-67-62-43", 67]],
     motivo: '<span class="porque"><b>¿Por qué?</b> Es lo más fácil para los intérpretes, y así el enlace suena bien aunque no tengan mucha experiencia.</span>',
-    aviso: "Busca la nota que está en los dos acordes: ¿sigue en la misma voz?" },
-  cercanas: { titulo: "Movimientos pequeños en las voces", codigo: "XS2", tipos: ["salto"], sola: true, siBien: "Las voces van a las notas más cercanas.", pregunta: "¿Van las voces a las notas más cercanas?",
-    regla: "Cada voz va a la nota que tenga más cerca: se queda donde está, o se mueve por grado conjunto o, como mucho, de tercera.",
+    aviso: "Busca las notas que están en los dos acordes, una o dos: ¿sigue cada una en su voz?" },
+  cercanas: { titulo: "Movimientos pequeños en las voces", codigo: "XS2", tipos: ["salto"], sola: true, siBien: "Ninguna de las tres voces de arriba se mueve más de una tercera.", pregunta: "¿Alguna voz de arriba se mueve más de una tercera?",
+    regla: "Cada voz va a una nota cercana: se queda donde está, o se mueve por grado conjunto o, como mucho, de tercera.",
     casos: [["", "XS·coro·DoM·72-64-55-48·72-65-57-41"], ["<b>Podría haber ido más cerca:</b>", "XS·coro·DoM·72-67-64-48·72-65-57-53", 65], ["<b>Excepción:</b> El bajo sí puede saltar.", "XS·coro·DoM·67-64-60-48·67-62-59-55", null, "bajo"]],
     motivo: '<span class="porque"><b>¿Por qué?</b> Los movimientos pequeños son más fáciles de cantar y de tocar.</span>',
-    aviso: "Mira la soprano, la contralto y el tenor. El bajo sí puede saltar." },
-  tendenciales: { titulo: "Notas tendenciales", codigo: "XS4", tipos: ["sin_resolver", "duplicada"], pregunta: "¿Están bien llevadas las notas tendenciales?",
+    aviso: "Mira la soprano, la contralto y el tenor. El bajo no cuenta: sí puede saltar." },
+  tendenciales: { titulo: "Notas tendenciales", codigo: "XS4", tipos: ["sin_resolver", "duplicada"], pregunta: "¿Están bien llevadas todas las notas tendenciales?",
     regla: "La sensible y la séptima del acorde de dominante tienen movimiento melódico obligado.",
     casos: [["<b>La sensible</b> sube a la tónica.", "XS·coro·DoM·67-62-59-55·67-64-60-48"], ["<b>La séptima</b> baja una segunda.", "XS·coro·DoM·67-65-59-55·67-64-60-48"],
       ["<b>Excepción:</b> La sensible puede no subir si otra voz da la tónica en la que debía resolver.", "XS·coro·DoM·62-59-53-43·60-57-52-45"], ["<b>Lo que no hay que hacer:</b> duplicarlas.", "XS·coro·DoM·76-64-60-45·74-67-59-47"]],
@@ -158,7 +158,7 @@ const nombre = (e, i, v) => e.acordes[i][v].sinOctava;
 export function explicarEnlaceXS(e) {
   const [a, b] = e.acordes, [v, w] = e.voces, hasta = v === undefined ? "" : nombre(e, 1, v);
   switch (e.tipo) {
-    case "comun_perdida": return `El ${nombre(e, 0, v)} está en los dos acordes. Lo tenía ${LA_VOZ[v]}, y ahí se podía haber quedado.`;
+    case "comun_perdida": return `El ${nombre(e, 0, v)} está en los dos acordes. Lo tenía ${LA_VOZ[v]}, y ahí se podía haber quedado.${e.mantienen.length ? ` El ${nombre(e, 0, e.mantienen[0])} sí se mantiene.` : ""}`;
     case "salto": return `${mayuscula(LA_VOZ[v])} salta de ${nombre(e, 0, v)} a ${hasta}${e.debia ? `, y tenía más cerca el ${e.debia.nota.sinOctava}` : ""}.`;
     case "sin_resolver": return `${mayuscula(EL[e.que])} (${nombre(e, 0, v)}) debe ${e.que === "sensible" ? "subir" : "bajar"} a ${nombreGrado(e.tono, e.que === "sensible" ? 0 : 2)}, y ${LA_VOZ[v]} va a ${hasta}.`;
     case "duplicada": return `${mayuscula(EL[e.que])} (${hasta}) la tienen ${LA_VOZ[v]} y ${LA_VOZ[w]}. Solo puede llevarla una voz.`;
