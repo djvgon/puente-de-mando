@@ -249,14 +249,32 @@ dialog button { margin-top: 1rem; width: 100%; }
 .once-lineas { max-width: 25rem !important; margin: .6rem auto; padding: .3rem; border-radius: 8px; background: var(--papel); } .once-lineas :is(.cabecera, .leyenda-va) { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .once-lineas .leyenda-va { font-size: 12px; font-weight: 400; } .once-lineas .rotulo { font-size: 12.5px; }
 /* La partitura que se explica sola (pasos.js) */
 pasos-de-partitura { display: grid; max-width: 21rem; margin: 0 auto .4rem; padding: .5rem; border-radius: 10px; background: var(--papel); border: 1px solid var(--linea); color: var(--tinta, #221a2e); }
-pasos-de-partitura figure { grid-area: 1 / 1; margin: 0; visibility: hidden; display: flex; flex-direction: column; justify-content: space-between; } pasos-de-partitura figure.ahora { visibility: visible; }
-.con-casos pasos-de-partitura .partitura { max-width: none; padding: 0; } pasos-de-partitura .apagado { opacity: .22; }
+pasos-de-partitura figure { grid-area: 2 / 1; margin: 0; visibility: hidden; display: flex; flex-direction: column; justify-content: space-between; } pasos-de-partitura figure.ahora { visibility: visible; }
+.con-casos pasos-de-partitura .partitura { max-width: none; padding: 0; } pasos-de-partitura .apagado { opacity: .22; } pasos-de-partitura .mandos { grid-row: 3; justify-content: center; }
 pasos-de-partitura figcaption { position: relative; padding: .3rem .2rem .2rem 2.5rem; font: 1rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .pregunta-paso { font: 700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 .numero-paso circle { fill: var(--papel); stroke: var(--marca); stroke-width: 1.6; } .numero-paso text { font: 700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--marca); } .numero-paso.va circle { fill: var(--marca); } .numero-paso.va text { fill: #fff; }
 .disco { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; position: absolute; left: .2rem; top: .2rem; border-radius: 50%; background: var(--marca); color: #fff; font-size: 1.15rem; line-height: 1; }
 .mandos { display: flex; align-items: center; gap: .4rem; } .mandos button, dialog .mandos button { position: static; flex: none; width: auto; margin: 0; text-align: center; min-width: 44px; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 8px; background: #ece2f7; color: var(--marca); font: 700 1rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow: 0 3px 0 #cfb9e8; cursor: pointer; }
-.van { display: flex; gap: .35rem; margin-left: auto; } .van i { width: .6rem; height: .6rem; border-radius: 50%; background: #d9d2e2; } .van i.va { background: var(--marca); }
-@media (prefers-reduced-motion: no-preference) { .ahora .sale { animation: sale .5s .8s both; } .ahora .sale.luego { animation-delay: 1.9s; } @keyframes sale { from { opacity: 0; } to { opacity: 1; } } }
+/* El tiempo, como en las historias de Instagram: un tramo por escena, que se llena. Al llenarse, pasa a la siguiente (pasos.js). */
+.van { grid-row: 1; display: flex; gap: .25rem; padding: 0 .1rem .3rem; } .van i { flex: 1; height: 5px; border-radius: 3px; background: #ddd3e8; overflow: hidden; } .van i::after { content: ""; display: block; height: 100%; background: var(--marca); transform: scaleX(0); transform-origin: left; } .van i.vista::after { transform: none; }
+.partitura .se-va, .partitura .viaja { opacity: 0; } .traza { stroke-dasharray: 1; } .partitura :is(.salta, .late) { transform-box: fill-box; transform-origin: center; }
+.mandos svg { width: 1em; height: 1em; margin-right: .4em; vertical-align: -.1em; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .van i.va::after { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .van i.va::after { animation: correr var(--escena, 6s) linear both; }
+  .ahora .aparece { animation: aparece .45s var(--d) ease-out both; } .ahora .se-va { animation: se-va .35s var(--d) ease-in both; }
+  .ahora .salta { animation: salta .5s var(--d) cubic-bezier(.3, 1.6, .5, 1) both; } .ahora .traza { animation: trazar var(--dura) var(--d) ease-in-out both; }
+  .ahora .viaja { animation: viajar 1s var(--d) ease-in-out forwards; } .ahora .late { animation: latir 1.5s var(--d) ease-in-out infinite; } .ahora .tiembla { animation: golpe .5s 4.2s; }
+  .ahora .quieta :is(.traza, .salta) { animation: none; }
+  .quieto *, .quieto *::after { animation-play-state: paused !important; }
+}
+@keyframes correr { to { transform: none; } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes se-va { from { opacity: 1; } }
+@keyframes salta { from { opacity: 0; transform: scale(.3); } }
+@keyframes trazar { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes viajar { 0% { opacity: 1; transform: translate(var(--dx), var(--dy)); } 99.9% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+@keyframes latir { 50% { transform: scale(1.14); } }
 .con-casos p { margin: .9rem 0 .4rem; } .con-casos .partitura { display: block; width: 100%; max-width: 15rem; margin: 0 auto; border-radius: 8px; background: var(--papel); } .pista .con-casos p { font-size: .95rem; line-height: 1.4; } .pista .con-casos .partitura { padding: .3rem; }
 .casos h4, .pista .casos h4 { margin: .9rem 0 .35rem; padding: 0; border: 0; font-style: normal; font-weight: 700; font-size: .95rem; font-family: inherit; color: inherit; } .casos ul { list-style: none; margin: 0; padding: 0; } .casos li, dialog .casos li { display: grid; grid-template-columns: 1fr minmax(0, 10rem); align-items: center; gap: .3rem .6rem; margin: 0 0 .5rem; padding-left: 1rem; position: relative; line-height: 1.35; font-size: .95rem; } .casos li > span { align-self: start; } .casos li + li { margin-top: .7rem; } .casos li::before { content: "–"; position: absolute; left: 0; top: 0; }
 .casos .partitura, dialog li .casos .partitura { width: 100%; max-width: none; margin: 0; border-radius: 8px; background: var(--papel); }
