@@ -213,7 +213,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen
     // El final de una melodía no es un error: se dice cómo concluye. `final` es de antes de que tuviera tres respuestas.
     if (/^fin/.test(d.tipo) && d.acorde && d.marcada) return h("p", {}, `El final de la melodía: ${(TITULOS[d.tipo] ?? "No es conclusivo").toLowerCase()}`, d.marcada !== d.tipo && [". Contestó: ", (TITULOS[d.marcada] ?? "No es conclusivo").toLowerCase()], ".");
     if (d.acorde && d.marcada) return h("p", {}, `${d.acorde.startsWith("X") ? "El enlace" : d.acorde.startsWith("M") ? "La melodía" : "El acorde"} ${d.tipo === "correcto" ? "estaba bien" : `tenía este error: ${TITULOS[d.tipo].toLowerCase()}`}`,
-      d.senaladas === false && ". Acertó el error, pero no señaló bien las voces",
+      d.senaladas === false && `. Acertó el error, pero no ${d.tipo === "incompleto" ? "la nota que falta" : "señaló bien las voces"}`,
       d.marcada !== d.tipo && [". Contestó: ", (TITULOS[d.marcada] ?? "No es conclusivo").toLowerCase()], ".");
     return h("code", {}, JSON.stringify(d));
   }

@@ -26,6 +26,13 @@ export const TRIADAS = [
   return { id, nombre, grados };
 });
 
+// Cuál es la nota que falta (Diego, 31-XII-2026). Siempre es la tercera: se elige entre ella, la misma con la otra alteración y las dos de al lado,
+// de grave a aguda. Ninguna de las cuatro está en el acorde.
+export function notasQueFaltan({ grados }) {
+  const [, segunda, tercera, cuarta] = grados, menor = (tercera.clase - grados[0].clase + 12) % 12 === 3, otra = { ...tercera, alteracion: tercera.alteracion + (menor ? 1 : -1) };
+  return [segunda, ...(menor ? [tercera, otra] : [otra, tercera]), cuarta].map((g) => ({ nombre: LETRAS[g.letra] + ({ "-1": "♭", 1: "♯" }[g.alteracion] ?? ""), bien: g === tercera }));
+}
+
 // Los siete tipos, en el orden de las respuestas. Las reglas, en palabras de adolescente (Diego). No se barajan nunca (decisión de Diego).
 export const TIPOS = {
   correcto: { respuesta: null },

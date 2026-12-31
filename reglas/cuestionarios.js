@@ -1,5 +1,5 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
-import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, TRIADAS, VOCES } from "./acordes.js";
+import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, TRIADAS, VOCES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
 import { descartarEnlaceXS, enfocar, explicarEnlaceXS, generarEnlaceXS, reconstruirEnlaceXS, REGLAS_XS, TIPOS_XS } from "./enlaces-xs.js";
@@ -317,6 +317,14 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.querySelector(".papel").scrollIntoView({ block: "nearest" });
     pagina.querySelector(".toque").focus({ preventScroll: true, focusVisible: false });
   }
+  // En el acorde incompleto no hay voces que señalar: se dice qué nota falta, con un solo toque.
+  function pedirNota() {
+    pagina.querySelector(".respuestas").outerHTML = `<div class="respuestas senalar"><h3>Sí, falta una nota. ¿Cuál?</h3>
+      <div class="voces">${notasQueFaltan(acorde.triada).map((n) => `<button type="button" data-falta="${n.nombre}">${n.nombre}</button>`).join("")}</div></div>`;
+    ponerPista();
+    pagina.querySelector(".papel").scrollIntoView({ block: "nearest" });
+    pagina.querySelector("[data-falta]").focus({ preventScroll: true, focusVisible: false });
+  }
   function tocarVoz(v) {
     elegidas = elegidas.includes(v) ? elegidas.filter((x) => x !== v) : [...elegidas, v].slice(-(cuantas ?? 8));      // una de más quita la más antigua
     for (const t of pagina.querySelectorAll("[data-tocar]")) t.setAttribute("aria-pressed", elegidas.includes(Number(t.dataset.tocar)));
@@ -332,7 +340,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     ofrecer(acorde.tendenciales.map((t) => [t.acorde, t.v]));
     pagina.querySelector("[data-respuesta]").focus({ preventScroll: true, focusVisible: false });
   }
-  const responder = (marcada) => (marcada === acorde.tipo && senalar.includes(marcada) && !buscaTendenciales() ? pedirVoces() : corregir(marcada));
+  const responder = (marcada) => (marcada === acorde.tipo && marcada === "incompleto" ? pedirNota() : marcada === acorde.tipo && senalar.includes(marcada) && !buscaTendenciales() ? pedirVoces() : corregir(marcada));
   function corregir(marcada, senaladas = true) {
     const perdido = !senaladas && buscaTendenciales();        // no ha encontrado las tendenciales
     if (acorde.familia === "XS") acorde = enfocar(acorde, perdido ? "sin_resolver" : marcada);
@@ -341,7 +349,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     practica.ficha?.foto({ ejercicio, segundos: (performance.now() - practica.comienzo) / 1000, aciertos: Number(bien), total: 1, datos: { acorde: id, tipo, marcada, ...(senaladas ? {} : { senaladas }) } });
     datos.respuestas.push({ tipo, marcada, cuando, ...(senaladas ? {} : { senaladas }) });
     guardarEnElAparato();
-    const titular = tipo === "fin_otra" ? `${bien ? "Eso es: no" : "No"} es conclusivo.` : acorde.familia === "MF" ? `${bien ? "Eso es:" : "No, es"} ${suTitulo}.` : perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (tipo === "alienigena" ? "Hay una, pero no es esa." : acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
+    const titular = tipo === "fin_otra" ? `${bien ? "Eso es: no" : "No"} es conclusivo.` : acorde.familia === "MF" ? `${bien ? "Eso es:" : "No, es"} ${suTitulo}.` : perdido ? "Las notas tendenciales eran otras." : tipo === "correcto" ? (bien ? "Eso es: no hay nada que corregir." : BIEN_ESCRITO[acorde.familia ?? "Y"]) : !senaladas ? (tipo === "incompleto" ? "Falta una, pero no es esa." : tipo === "alienigena" ? "Hay una, pero no es esa." : acorde.voces.length === 1 ? "Casi: no es esa voz." : acorde.familia === "XS" ? "Casi: no son esas dos voces." : "Casi: no es entre esas dos voces.") : bien ? `Eso es: ${suTitulo}.` : marcada === "correcto" ? `Sí hay un error: ${suTitulo}.` : `El error es otro: ${suTitulo}.`;
     pagina.innerHTML = `<div class="pregunta">${cabeza(ejercicio, bien ? "herido" : "rie")}
       <div class="papel ${["tesitura", "distancia"].includes(tipo) || esMelodia(acorde) ? "ancho" : ""}">${dibujarCorregido(acorde)}${OIR}</div>
       <div class="globo ${bien ? "bien" : "mal"}" role="status">
@@ -417,6 +425,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     else if ("cerrar" in b.dataset) reglas.close();
     else if (b.dataset.empezar) empezar(b.dataset.empezar, b);
     else if (b.dataset.respuesta) responder(b.dataset.respuesta);
+    else if (b.dataset.falta) corregir("incompleto", notasQueFaltan(acorde.triada).some((n) => n.bien && n.nombre === b.dataset.falta));
     else if (b.dataset.tocar) tocarVoz(Number(b.dataset.tocar));
     else if ("comprobar" in b.dataset) comprobar();
     else if ("seguir" in b.dataset) practica.motor.terminada ? terminar() : preguntar();

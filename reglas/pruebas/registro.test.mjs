@@ -51,7 +51,8 @@ async function vuelta(p, elegir) {
   let i = 0;
   for (; !(await p.locator(".final").count()); i++) {
     await p.locator(`[data-respuesta="${elegir(i, await p.evaluate(() => chuleta.tipo))}"]`).click();
-    if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+    if (await p.locator("[data-falta]").count()) await p.locator("[data-falta]").nth(1).click();
+    else if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
   }
   return i;
@@ -154,7 +155,8 @@ const conChuleta = (p) => p.route("**/reglas/practica.js", async (r) => {
 async function contestar(p, bien, senalada = true) {
   const { tipo, voces } = await p.evaluate(() => chuleta);
   await p.click(bien || !senalada ? `[data-respuesta="${tipo}"]` : `[data-respuesta]:not([data-respuesta="${tipo}"])`);
-  if (await p.locator(".senalar").count()) { for (const v of senalada ? voces : [(voces[0] + 1) % 4]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+  if (await p.locator("[data-falta]").count()) await p.click(`[data-falta="${await p.evaluate((si) => { const [, dos, tres] = chuleta.triada.grados, n = (g) => ["do", "re", "mi", "fa", "sol", "la", "si"][g.letra] + ({ "-1": "♭", 1: "♯" }[g.alteracion] ?? ""); return n(si ? tres : dos); }, senalada)}"]`);
+  else if (await p.locator(".senalar").count()) { for (const v of senalada ? voces : [(voces[0] + 1) % 4]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
 }
 const guardada = (correo, practica) => json(`select json_build_array(cardinality(fragmentos), terminada_en is not null, valores) from public.pasadas where aplicacion = 'reglas' and codigo = '${codigoDe(correo)}' and filtro ->> 'practica' = '${practica}'`);
 

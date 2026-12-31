@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
-import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
+import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, notasQueFaltan, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
 import { respuestasDe } from "../cuestionarios.js";
 import { FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
@@ -79,6 +79,39 @@ test("entre tenor y bajo puede haber más de una octava, o de dos", () => {
   assert.deepEqual(clasificar(triada("SolM"), alturas("re4 si3 sol3 sol1")).map((f) => f.tipo), []);
 });
 
+test("en el acorde incompleto se pregunta qué nota falta: cuatro, distintas, ninguna está en el acorde, y la buena es la de la explicación", () => {
+  for (const a of banco().incompleto) {
+    const l = notasQueFaltan(a.triada), buenas = l.filter((n) => n.bien);
+    assert.equal(new Set(l.map((n) => n.nombre)).size, 4, a.id); assert.equal(buenas.length, 1, a.id);
+    assert.ok(explicar(a).endsWith(`la tercera: ${buenas[0].nombre}.`), a.id);
+    assert.ok(l.every((n) => !a.notas.some((x) => x.sinOctava === n.nombre)), a.id);
+  }
+  const de = (id) => notasQueFaltan(TRIADAS.find((t) => t.id === id)).map((n) => n.nombre);
+  assert.deepEqual([de("ReM"), de("Lam"), de("Solm")], [["mi", "fa", "fa♯", "sol"], ["si", "do", "do♯", "re"], ["la", "si♭", "si", "do"]]);
+});
+test("al acertar «Acorde incompleto» se elige la nota, con un toque; si no es esa, no cuenta como acierto", async () => {
+  const pedir = createRequire(import.meta.url);
+  let pw; try { pw = pedir("playwright"); } catch { pw = pedir(execSync("npm root -g").toString().trim() + "/playwright"); }
+  const sitio = await servir({}), navegador = await pw[process.env.NAVEGADOR ?? "chromium"].launch();
+  try {
+    const p = await navegador.newPage({ viewport: { width: 360, height: 700 } }), fallos = []; p.setDefaultTimeout(8000); p.on("pageerror", (e) => fallos.push(e.message));
+    await p.goto(`${sitio.origen}/reglas/ejemplo/#incompleto`); await p.click("[data-empezar]");
+    for (let i = 0, vistas = 0; vistas < 3 && i < 30; i++) {
+      await p.click('[data-respuesta="incompleto"]');
+      if (await p.locator("[data-falta]").count()) {
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        // Los dos primeros, mal (la segunda y la cuarta nunca son); el tercero, por el nombre de la explicación: la buena es una de las dos de en medio.
+        await p.locator("[data-falta]").nth([0, 3, 1][vistas]).click(); vistas++;
+        const titular = await p.locator(".globo h3").textContent();
+        if (vistas < 3) { assert.equal(titular, "Falta una, pero no es esa."); assert.equal(await p.locator(".globo.mal").count(), 1); }
+        else assert.equal(titular, await p.locator(".globo.bien").count() ? "Eso es: acorde incompleto." : "Falta una, pero no es esa.");
+        assert.match(await p.locator(".globo p").first().textContent(), /le falta la tercera/);
+      }
+      await p.click("[data-seguir]");
+    }
+    assert.deepEqual(fallos, []);
+  } finally { await navegador.close(); sitio.cerrar(); }
+});
 test("una nota alienígena no forma otro acorde conocido", () => {
   const conocidos = [];
   for (let r = 0; r < 12; r++) for (const f of [[0, 4, 7], [0, 3, 7], [0, 3, 6], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 6, 9]]) conocidos.push(f.map((i) => (r + i) % 12).sort((a, b) => a - b).join());
@@ -520,7 +553,7 @@ test("la pista: las reglas que pueden salir en el cuestionario, las mismas en ca
   try {
     const p = await navegador.newPage({ viewport: { width: 390, height: 800 } }), fallos = [], U = `${sitio.origen}/reglas/ejemplo/`;
     p.setDefaultTimeout(15000); p.on("pageerror", (e) => fallos.push(e.message));
-    const titulos = () => p.locator(".pista summary").allTextContents(), abiertas = () => p.locator(".pista details[open] summary").allTextContents(), una = async (r) => { await p.click(`[data-respuesta="${r}"]`); if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); } };
+    const titulos = () => p.locator(".pista summary").allTextContents(), abiertas = () => p.locator(".pista details[open] summary").allTextContents(), una = async (r) => { await p.click(`[data-respuesta="${r}"]`); if (await p.locator("[data-falta]").count()) await p.locator("[data-falta]").first().click(); else if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); } };
     await p.goto(U); assert.equal(await p.locator("#ver-reglas").count(), 1); assert.equal(await p.locator("#ver-pista").count(), 0);
     await p.click("#mitad"); await p.goto(`${U}#unisono`); await p.click('[data-empezar="unisono"]'); assert.equal(await p.locator("#ver-reglas").count(), 0);
     for (let i = 0; i < 5; i++) {
@@ -571,6 +604,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
           assert.deepEqual(textos.slice(1), suyas.map((t) => (TIPOS[t] ?? TIPOS_XN[t]).respuesta), "solo las que pueden salir, y las mismas en cada pregunta");
           assert.equal(await p.locator("#barra").isVisible(), false, "la barra no estorba mientras se practica");
           await p.locator(`[data-respuesta="${elegir(i, await p.evaluate(() => chuleta.tipo))}"]`).click();
+          if (await p.locator("[data-falta]").count()) { await cabe(); await p.locator("[data-falta]").first().click(); assert.equal(await p.locator(".globo h3").textContent(), "Falta una, pero no es esa."); await p.click("[data-seguir]"); continue; }
           if (await p.locator(".senalar").count()) {             // ha acertado qué falla: ahora, dónde
             assert.equal(await p.locator("[data-comprobar]").isDisabled(), true);
             if (/alienígena/.test(await p.locator(".senalar h3").textContent())) {       // solo es una
@@ -688,7 +722,7 @@ test("al salir una pregunta nueva, la respuesta que cae donde se ha pulsado «Si
       let encima = 0;
       for (let vez = 0; vez < 8 && !encima; vez++) {
         const { x: izquierda, y: arriba } = await p.locator(respuestas).last().boundingBox();
-        for (let i = 0; i < 40 && !(await p.locator("[data-seguir]").count()); i++) await p.locator(`:is(${respuestas}, .voces [data-tocar], [data-comprobar]):not(:disabled)`).nth(i % 4).click({ timeout: 500 }).catch(() => {});
+        for (let i = 0; i < 40 && !(await p.locator("[data-seguir]").count()); i++) await p.locator(`:is(${respuestas}, .voces [data-tocar], [data-falta], [data-comprobar]):not(:disabled)`).nth(i % 4).click({ timeout: 500 }).catch(() => {});
         await p.locator("[data-seguir]").evaluate((b) => { b.style.cssText = "position: fixed; inset: 0; z-index: 99"; });
         await p.mouse.click(izquierda + 30, arriba + 15); await p.locator(respuestas).first().waitFor();
         await p.waitForTimeout(200);                       // lo que tarda el navegador en ver qué hay ahora bajo la flecha
