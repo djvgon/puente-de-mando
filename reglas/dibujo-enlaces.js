@@ -134,9 +134,9 @@ export function comoSeEvitan(bien, mal) {
     const pregunta = (i, n, texto) => `<text class="pregunta-paso" text-anchor="middle" x="${X[i] + CABEZA / 2}" y="24">${n} ${texto}</text>`;
     const flechas = VAN.map((v) => flechaDe(a.cabezas[v], b.cabezas[v], 5, 10)).join("");
     const { s: abajo, dice } = cifras(e);
-    return `<figure data-paso class="${falla ? "mal" : "bien"}"><svg class="partitura" viewBox="0 6 284 288" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
+    return `<figure data-paso class="${falla ? "mal" : "bien"}"><figcaption>${leyenda}</figcaption><svg class="partitura" viewBox="0 6 284 288" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
       <g class="practicable">${corchete(a, cuanto(e.acordes[0]), segundo ? "" : "sale")}</g><g class="${color}">${segundo ? `<g class="sale">${flechas}</g>${corchete(b, `${cuanto(e.acordes[1])} ${falla ? "✗" : "✓"}`, "sale luego")}` : ""}</g>
-      ${pregunta(0, "①", "¿8ª o 5ª?")}${segundo ? pregunta(1, "②", "¿Adónde van?") : ""}${abajo}</svg><figcaption>${leyenda}</figcaption></figure>`;
+      ${pregunta(0, "①", "¿8ª o 5ª?")}${segundo ? pregunta(1, "②", "¿Adónde van?") : ""}${abajo}</svg></figure>`;
   };
   return `<p><b>¿Cómo se evitan al escribir a 4 voces?</b></p><pasos-de-partitura>${escena(bien, false, "<b>1.</b> Mira si hay una octava o una quinta en el primer acorde. Seguimos la octava. Es normal que la haya: son tres sonidos para cuatro voces.")}${escena(bien, true, `<b>2.</b> Mira adónde va cada una de esas dos voces. Ahora forman una ${cuanto(bien.acordes[1])}: <b>está bien</b>.`)}${escena(mal, false, "<b>1.</b> Otro enlace desde el mismo acorde: la misma octava, entre soprano y bajo.")}${escena(mal, true, "<b>2.</b> Mira adónde van: las dos llegan a otra octava. <b>Son octavas seguidas:</b> lleva una de las dos a otra nota.")}</pasos-de-partitura>`;
 }
