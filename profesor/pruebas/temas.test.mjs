@@ -39,9 +39,9 @@ before(async () => {
 after(async () => { await navegador?.close(); s?.cerrar(); });
 
 // Un almacén de mentira, en la propia página: lo guardado queda en window.apuntes.
-const ALMACEN = `(() => { let avisar; window.apuntes = []; window.falla = false; return { escuchar(f) { avisar = f; setTimeout(() => f([]), 50); }, async poner(id, x) { if (window.falla) throw new Error(); window.apuntes = [...window.apuntes.filter((a) => a.id !== id), { id, ...x }]; avisar(window.apuntes); } }; })()`;
-async function abrir(banco, material, almacen, mas = {}) {
-  const p = await navegador.newPage();
+const ALMACEN = `(() => { let avisar; window.apuntes = []; window.falla = false; return { escuchar(f) { avisar = f; window.rehacer = () => f(window.apuntes); setTimeout(() => f([]), 50); }, async poner(id, x) { if (window.falla) throw new Error(); window.apuntes = [...window.apuntes.filter((a) => a.id !== id), { id, ...x }]; avisar(window.apuntes); } }; })()`;
+async function abrir(banco, material, almacen, mas = {}, donde = navegador) {
+  const p = await donde.newPage();
   await p.route("**/profesor/principal.js", (r) => r.fulfill({ contentType: "text/javascript", body: `import { montar } from "./vista.js"; montar(document.getElementById("pagina"), { ahora: () => new Date(), pedir: async () => { throw new Error("no debe pedir nada"); } }, { nombre: "Docente"${almacen ? `, almacen: Object.assign(${ALMACEN}, { ${Object.entries(mas).map(([k, v]) => `${k}: ${v}`)} })` : ""} });` }));
   await p.route("**/armonizar/banco.json", (r) => (banco ? r.fulfill({ json: banco }) : r.fulfill({ status: 404 })));
   await p.route("**/profesor/indice/material.json", (r) => (material ? r.fulfill({ json: material }) : r.fulfill({ status: 404 })));
@@ -96,6 +96,19 @@ test("cada curso se pliega, dice cuánto tiene, y al volver sigue como se dejó"
   assert.equal(await p.locator(".curso", { hasText: "Armonía A4" }).locator("ol").isVisible(), true);
   await a3.locator("summary").first().click();
   assert.equal(await a3.locator("ol").isVisible(), true);
+});
+
+test("con la entrada del profesor también se recuerda, aunque la pantalla se rehaga al guardar una corrección y se vuelva otro día", async () => {
+  const contexto = await navegador.newContext(), p = await abrir(null, MATERIAL, ALMACEN, {}, contexto), curso = (q, t) => q.locator(".curso", { hasText: t }), abierto = (q, t) => curso(q, t).evaluate((e) => e.open);
+  await p.waitForTimeout(200);          // ya ha llegado lo guardado y la pantalla se ha rehecho una vez
+  await curso(p, "Armonía A3").locator("summary").first().click(); await curso(p, "Fundamentos").locator("summary").first().click();
+  await p.evaluate(() => window.rehacer());
+  await p.waitForTimeout(100);
+  assert.deepEqual([await abierto(p, "Armonía A3"), await abierto(p, "Armonía A4"), await abierto(p, "Fundamentos")], [false, true, false]);
+  await p.close();
+  const q = await abrir(null, MATERIAL, ALMACEN, {}, contexto); await q.waitForTimeout(200);
+  assert.deepEqual([await abierto(q, "Armonía A3"), await abierto(q, "Armonía A4"), await abierto(q, "Fundamentos")], [false, true, false]);
+  await contexto.close();
 });
 
 test("un fragmento que sirve en dos temas sale en los dos y cuenta una vez", async () => {
