@@ -1,5 +1,5 @@
 // Las pantallas de los cuestionarios. Cada práctica tiene su dirección (#cruce, #jefe…), para enlazarla o hacer un QR.
-import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, TRIADAS, VOCES } from "./acordes.js";
+import { banco, clasificar, crearRipios, descartar, ERRORES, explicar, nota, notasQueFaltan, TEXTO_TESITURA, TRIADAS, VOCES } from "./acordes.js";
 import { conceptoDe, CONCEPTOS, esJefe, FAMILIAS, familiaDe, FILAS_XN, grupoDe, grupoDeRegla, GRUPOS, PRACTICAS, TITULOS, TODOS } from "./catalogo.js";
 import { camino, entrada, vidas } from "./entrada.js";
 import { dibujarEnlace, dibujarEnlaceXS } from "./dibujo-enlaces.js";
@@ -217,7 +217,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>${entrada({
       clase: jefe ? "del-monstruo" : "", titulo: p.titulo + (p.subtitulo ? ` · ${p.subtitulo}` : ""), candado: jefe ? "" : candado(id), pregunta: jefe ? "Todo mezclado" : p.pregunta ?? PREGUNTA[familia] ?? PREGUNTA[grupoDe(id)],
       muestra: jefe ? suMonstruo(id, "", true) : dibujarCorregido(a), contestado: dice ? [dice.replace(/\.$/, "")] : [],
-      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo, suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
+      regla: jefe ? "" : [p.lema, regla ? regla.regla : p.aviso, regla?.salvo, id === "tesitura" && VOCES.map((voz, v) => `${mayuscula(voz)}: ${TEXTO_TESITURA[v]}`).join("<br>"), suGrupo.nota, id === "tendenciales" && "En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas."].filter(Boolean).map((x) => `<p>${x}</p>`).join(""), marca: datos.marcas[id] ? marca(id) : "",
       juego: faltan.length ? `<p><strong>Aún no puedes enfrentarte a él.</strong> Te ${faltan.length === 1 ? "falta un candado" : `faltan ${faltan.length} candados`}: ${enLista(faltan.map((t) => PRACTICAS[t].titulo.toLowerCase()))}.</p>`
         : jefe ? vidas(VIDA, `Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.`)
         : camino(p.total, paraSuperar(p.total), imagen("amarillo") + imagen("verde"), `Son ${p.total} preguntas. El candado se abre con ${paraSuperar(p.total)} aciertos en las ${p.total} últimas.`),

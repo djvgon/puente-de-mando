@@ -41,7 +41,7 @@ export const TIPOS = {
   alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1", pregunta: "Sí, hay una nota alienígena. ¿Cuál es?",
     regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado." },
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
-    regla: "La tesitura son las notas que una voz puede cantar: ni más graves ni más agudas. La soprano canta de do3 a la4; la contralto, de fa2 a re4; el tenor, de do2 a la3; y el bajo, de fa1 a re3. Fuera de ahí no escribas nada." },
+    regla: "Escribe cada voz dentro de su tesitura: las notas que puede cantar." },
   distancia: { hay: "demasiada distancia", respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
     regla: "Entre soprano y contralto, y entre contralto y tenor, no puede haber más de una octava, porque quedaría un hueco. Entre tenor y bajo sí puede haberla: los armónicos del bajo rellenan el hueco." },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
