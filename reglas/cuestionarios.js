@@ -170,7 +170,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     const hayM = !enPreparacion.includes("M") && (vencido("XN") || empezado("M")), hayXN = hayM || vencido("XS") || vencido("XN") || empezado("XN"), hayXS = vencido("Y") || empezado("XS") || hayXN, va = hayM ? "M" : hayXN ? "XN" : hayXS ? "XS" : "Y";
     const casilla = (t) => {
       const { nota: n, ultimas } = dominio(datos.respuestas, t), luz = luzDe(n), dice = luz === "gris" ? marca(t) : LUCES[luz];
-      return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${PRACTICAS[t].titulo}</strong>${PRACTICAS[t].enRegistro ? `<small>${PRACTICAS[t].enRegistro}</small>` : ""}
+      return `<li><a class="regla" href="#${t}">${candado(t)}<span><strong>${PRACTICAS[t].titulo}</strong>${PRACTICAS[t].subtitulo ? `<small>${PRACTICAS[t].subtitulo}</small>` : ""}
         ${puntos(ultimas, luz)}<small>${dice}</small></span></a></li>`;
     };
     // En los enlaces, cada regla lleva dos candados: con la escritura de piano y con la de coro.

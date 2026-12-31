@@ -23,7 +23,7 @@ const PREGUNTAS = 10, MEZCLADAS = 15;          // Diego, 26-XII-2026: antes, 15 
 const PIDE = "Identifica el error en este acorde, si lo hay.";
 export const PRACTICAS = Object.fromEntries(ERRORES.map((t) => [t, { titulo: TIPOS[t].titulo, conceptos: [t], total: PREGUNTAS, aviso: [PIDE, "Pulsa «Pista» para ver qué errores pueden salir en este cuestionario."] }]));
 // De dos voces, una desaparece (Diego). El registro y el profesor lo siguen viendo como «Unísono».
-Object.assign(PRACTICAS.unisono, { titulo: "Cazafantasmas", enRegistro: TIPOS.unisono.titulo, lema: "Dos voces se funden en la misma nota y una parece desaparecer: es un unísono." });
+Object.assign(PRACTICAS.unisono, { titulo: "Cazafantasmas", subtitulo: "Unísonos", enRegistro: TIPOS.unisono.titulo, lema: "Dos voces se funden en la misma nota y una parece desaparecer: es un unísono." });
 PRACTICAS.jefe = { titulo: "El monstruo del acorde", conceptos: ERRORES, total: MEZCLADAS, aviso: [PIDE, "Puede ser cualquiera de los seis que ya conoces."] };
 // Las XS, con las dos texturas mezcladas: un candado por regla, y otro con las tres.
 for (const [c, x] of Object.entries(REGLAS_XS)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "XS", aviso: x.aviso };
