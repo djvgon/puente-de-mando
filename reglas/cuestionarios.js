@@ -410,7 +410,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   }
 
   // En el cuadro de las reglas, las que se entienden mejor viéndolas llevan un ejemplo.
-  const enDibujo = (t) => (t === "unisono" ? dibujar(reconstruir(EJEMPLOS[t]), { marcar: [1, 2], titulo: "Ejemplo de unísono" }) : ["distancia", "cruce"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
+  const enDibujo = (t) => (["distancia", "cruce", "unisono"].includes(t) ? dibujarCorregido(reconstruir(EJEMPLOS[t])) : "");
   const reglaEnDibujo = (t) => { const f = grupoDeRegla(t); return f === "Y" ? enDibujo(t) : f === "XN" ? dibujarEnlace(reconstruir(EJEMPLOS[`${t}-piano`]), { corregido: true }) : dibujarCorregido(ejemploDe(t)); };
   const TESITURAS = `<div class="memorizar"><p><strong>Para memorizarlas:</strong> apréndete la de la soprano y baja desde ella.</p>${parentesco()}</div>${LEYENDA}<div class="tesituras">${VOCES.map((voz, v) => `<figure><figcaption>${mayuscula(voz)}</figcaption>${dibujarTesitura(v)}</figure>`).join("")}</div>`;
   const enPista = (c) => `<p>${CONCEPTOS[c].regla}</p>${CONCEPTOS[c].salvo ? `<p>${CONCEPTOS[c].salvo}</p>` : ""}${c === "tesitura" ? TESITURAS : reglaEnDibujo(c)}`;
