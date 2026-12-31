@@ -131,11 +131,11 @@ export function comoSeEvitan(bien, mal) {
     const falla = e.tipo !== "correcto", color = segundo && falla ? "marcada" : "practicable", de = (que) => Object.fromEntries(VAN.map((v) => [v, que]));
     const [a, b] = e.acordes.map((notas, i) => acordeDeCoro(notas, X[i], { tono: e.tono, clase: i ? (segundo ? de(color) : {}) : de("practicable") }));
     const corchete = ({ cabezas }, texto, extra) => { const [y1, y2] = VAN.map((v) => cabezas[v].y), x = Math.max(...cabezas.map((q) => q.x)) + CABEZA + 7; return `<g class="${extra}"><path d="M${x - 4} ${y1}H${x}V${y2}H${x - 4}" fill="none" stroke-width="1.8"/><text class="rotulo intervalo" x="${x + 4}" y="${(y1 + y2) / 2 + 5}">${texto}</text></g>`; };
-    // El número, en un disco grande como el de la leyenda; el del paso en el que se está, relleno.
-    const pregunta = (i, n, texto, ahora) => { const x = X[i] + CABEZA / 2; return `<g class="numero-paso${ahora ? " va" : ""}"><circle cx="${x}" cy="-9" r="15"/><text text-anchor="middle" x="${x}" y="-1.5">${n}</text></g><text class="pregunta-paso" text-anchor="middle" x="${x}" y="25">${texto}</text>`; };
+    // El número, en un disco de color delante de su pregunta, en el mismo renglón; el del paso en el que se está, relleno (Diego).
+    const pregunta = (i, n, texto, ahora) => { const x = [74, 172][i]; return `<g class="numero-paso${ahora ? " va" : ""}"><circle cx="${x}" cy="27" r="9.5"/><text text-anchor="middle" x="${x}" y="31.8">${n}</text></g><text class="pregunta-paso" x="${x + 14}" y="31.8">${texto}</text>`; };
     const flechas = VAN.map((v) => flechaDe(a.cabezas[v], b.cabezas[v], 5, 10)).join("");
     const { s: abajo, dice } = cifras(e);
-    return `<figure data-paso class="${falla ? "mal" : "bien"}"><figcaption>${leyenda}</figcaption><svg class="partitura" viewBox="0 -26 284 320" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
+    return `<figure data-paso class="${falla ? "mal" : "bien"}"><figcaption>${leyenda}</figcaption><svg class="partitura" viewBox="0 14 284 272" role="img" aria-label="${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}<g${segundo ? "" : ' class="apagado"'}>${b.s}</g>
       <g class="practicable">${corchete(a, cuanto(e.acordes[0]), segundo ? "" : "sale")}</g><g class="${color}">${segundo ? `<g class="sale">${flechas}</g>${corchete(b, `${cuanto(e.acordes[1])} ${falla ? "✗" : "✓"}`, "sale luego")}` : ""}</g>
       ${pregunta(0, 1, "¿8ª o 5ª?", !segundo)}${segundo ? pregunta(1, 2, "¿Adónde van?", true) : ""}${abajo}</svg></figure>`;
   };
