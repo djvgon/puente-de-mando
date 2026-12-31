@@ -128,9 +128,10 @@ export function dibujarTesitura(v) {
 // Para memorizarlas (Diego, 31-XII-2026): las cuatro tesituras salen de la de la soprano, una 5.ª o una 8.ª más abajo.
 export function parentesco() {
   const caja = (v, x, yy) => `<rect class="voz" x="${x}" y="${yy}" width="104" height="46" rx="8"/><text class="nombre" text-anchor="middle" x="${x + 52}" y="${yy + 20}">${VOCES[v][0].toUpperCase() + VOCES[v].slice(1)}</text><text class="notas" text-anchor="middle" x="${x + 52}" y="${yy + 37}">${TEXTO_TESITURA[v]}</text>`;
-  const flecha = (d, x, yy, dice, clase) => `<g class="${clase}"><path d="${d}" fill="none" stroke-width="2.2"/><text class="cuanto" x="${x}" y="${yy}">${dice}</text></g>`;
-  const baja = (x) => flecha(`M${x} 52V96M${x - 5} 89L${x} 96L${x + 5} 89`, x + 10, 79, "5ª", "quintas"), cruza = (yy) => flecha(`M112 ${yy}H208M201 ${yy - 5}L208 ${yy}L201 ${yy + 5}`, 149, yy - 8, "8ª", "octavas");
-  return `<svg class="partitura parentesco" viewBox="0 0 320 150" role="img" aria-label="La contralto está una quinta por debajo de la soprano, y el bajo, una quinta por debajo del tenor. El tenor está una octava por debajo de la soprano, y el bajo, una octava por debajo de la contralto.">${caja(0, 4, 3)}${caja(2, 212, 3)}${caja(1, 4, 100)}${caja(3, 212, 100)}${baja(56)}${baja(264)}${cruza(26)}${cruza(123)}</svg>`;
+  // Tenor y bajo van un poco más abajo que soprano y contralto, para que se vea que todas las flechas bajan (Diego).
+  const punta = "l-7 -5m7 5l-7 5", baja = (x, yy, lado) => `<g class="quintas"><path d="M${x} ${yy}v44l-5 -7m5 7l5 -7" fill="none" stroke-width="2.2"/><text class="cuanto" text-anchor="${lado > 0 ? "start" : "end"}" x="${x + lado * 10}" y="${yy + 18}">5ª</text><text class="hacia" text-anchor="${lado > 0 ? "start" : "end"}" x="${x + lado * 10}" y="${yy + 33}">descendente</text></g>`;
+  const cruza = (yy) => `<g class="octavas" transform="translate(112 ${yy}) rotate(19.5)"><path d="M0 0H101${punta}" fill="none" stroke-width="2.2"/><text class="cuanto" text-anchor="middle" x="49" y="-7">8ª</text><text class="hacia" text-anchor="middle" x="49" y="15">descendente</text></g>`;
+  return `<svg class="partitura parentesco" viewBox="0 0 320 184" role="img" aria-label="La contralto está una quinta por debajo de la soprano, y el bajo, una quinta por debajo del tenor. El tenor está una octava por debajo de la soprano, y el bajo, una octava por debajo de la contralto.">${caja(0, 4, 3)}${caja(2, 212, 37)}${caja(1, 4, 100)}${caja(3, 212, 134)}${baja(40, 52, 1)}${baja(280, 86, -1)}${cruza(26)}${cruza(123)}</svg>`;
 }
 
 // Dos voces demasiado lejos: a la derecha, las cuatro voces por su nombre y, entre una y otra, una flecha con su intervalo: en rojo el
