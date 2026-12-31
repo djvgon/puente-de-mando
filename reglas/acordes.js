@@ -44,7 +44,7 @@ export const TIPOS = {
     regla: "La tesitura son las notas que puede cantar una persona o tocar un instrumento: las que tiene disponibles para hacer música.",
     salvo: "Estas son las tesituras generales de las voces. Más allá solo suelen llegar los virtuosos o las voces muy entrenadas. Mantente dentro de estos límites y cualquiera podrá cantar tu ejercicio." },
   distancia: { hay: "demasiada distancia", respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
-    regla: "Entre soprano y contralto, y entre contralto y tenor, no puede haber más de una octava. Si la hay, queda un hueco: las voces no suenan equilibradas y el acorde no empasta, porque sus sonidos no se funden en una única sonoridad.",
+    regla: "Entre soprano y contralto, y entre contralto y tenor, no suele haber más de una octava. Si la hay, queda un hueco: las voces no suenan equilibradas y el acorde no empasta, porque sus sonidos no se funden en una única sonoridad.",
     salvo: "Entre tenor y bajo sí puede haberla: los armónicos del bajo rellenan la distancia entre esas voces." },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
     regla: "De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la que va después, se han cruzado. Por ejemplo, si la contralto tiene sol2 y el tenor si2, el tenor suena más agudo que la contralto." },
