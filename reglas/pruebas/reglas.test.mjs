@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { test } from "node:test";
 import { banco, clasificar, descartar, ERRORES, explicar, nombrePaso, nota, SIN_ERROR, TEXTO_TESITURA, TIPOS, TRIADAS, VOCES, ZONAS } from "../acordes.js";
-import { respuestasDe } from "../cuestionarios.js";
+import { EJEMPLOS, respuestasDe } from "../cuestionarios.js";
 import { FAMILIAS as DE_FAMILIA, CONCEPTOS, conceptoDe, grupoDeRegla, GRUPOS, PRACTICAS, TODOS } from "../catalogo.js";
 import { descartarEnlace, EXCEPCIONES, explicarEnlace, generarEnlace, reconstruirEnlace, TEXTURAS, TIPOS_XN } from "../enlaces.js";
 import { golpesDe } from "../cuestionarios.js";
@@ -79,6 +79,12 @@ test("entre tenor y bajo puede haber más de una octava, o de dos", () => {
   assert.deepEqual(clasificar(triada("SolM"), alturas("re4 si3 sol3 sol1")).map((f) => f.tipo), []);
 });
 
+test("el ejemplo de cada regla del acorde tiene ese error y ningún otro", () => {
+  for (const t of ERRORES) {
+    const [nombre, alturas] = EJEMPLOS[t].split("·");
+    assert.deepEqual(clasificar(TRIADAS.find((x) => x.id === nombre), alturas.split("-").map(Number)).map((f) => f.tipo), [t]);
+  }
+});
 test("una nota alienígena no forma otro acorde conocido", () => {
   const conocidos = [];
   for (let r = 0; r < 12; r++) for (const f of [[0, 4, 7], [0, 3, 7], [0, 3, 6], [0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 6, 9]]) conocidos.push(f.map((i) => (r + i) % 12).sort((a, b) => a - b).join());
