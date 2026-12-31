@@ -275,6 +275,18 @@ test("el cruzamiento melódico: una voz, y solo una, deja atrás la nota que ten
   }
 });
 
+test("todos los acordes de los enlaces van cifrados: el grado y su inversión, también el VII con la sensible en menor", () => {
+  const azar = azarFijo(9), vistos = new Set();
+  for (let i = 0; i < 400; i++) {
+    const e = generarEnlace({ tipo: Object.keys(TIPOS_XN)[i % 8], textura: i % 8 < 5 && i % 3 ? "piano" : "coro", azar });
+    for (const x of e.acordes) {
+      const { grado, cifra } = cifrar(e.tono, x), n = ["I", "II", "III", "IV", "V", "VI", "VII"].indexOf(grado), suyas = [0, 2, 4].map((k) => (n + k) % 7).map((k) => (k === 6 && ["V", "VII"].includes(grado) ? (e.tono.grados[0].clase + 11) % 12 : e.tono.grados[k].clase));
+      assert.deepEqual([...new Set(x.map((y) => y.midi % 12))].sort(), [...suyas].sort(), e.id); assert.equal(x[3].midi % 12, suyas[["", "♯"].includes(cifra) ? 0 : { 6: 1, 64: 2 }[cifra]], e.id); vistos.add(e.tono.modo + grado);
+    }
+  }
+  assert.ok(vistos.has("mVII") && vistos.has("MVII") && vistos.has("mV"));
+});
+
 test("el unísono al enlazar: se llega por movimiento contrario y se sale por contrario u oblicuo; si no, hay cruzamiento, y nada más", () => {
   const azar = azarFijo(8), iguales = (x) => [0, 1, 2].filter((v) => x[v].midi === x[v + 1].midi);
   for (const [tipo, excepcion] of [["unisono_llega"], ["unisono_sale"], ["correcto", "Y5a"], ["correcto", "Y5b"]]) {
@@ -722,7 +734,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
         assert.equal(await p.locator(".toque").count(), 8); await cabe();
         if (i % 2) {              // las busca como lo haría un estudiante: por la altura de las notas y el nombre de la tonalidad
           const notas = await p.locator(".toque").evaluateAll((l) => l.map((c) => { const y = Number(c.getAttribute("cy")); return Math.round(y < 150 ? 23 + (105 - y) / 5 : 11 + (245 - y) / 5) % 7; }));
-          const tonica = { Do: 0, Re: 1, Mi: 2, Fa: 3, Sol: 4, La: 5, Si: 6 }[(await p.locator(".papel .tonalidad").textContent()).match(/^[A-Z][a-z]+/)[0]], grado = (n) => (n - tonica + 7) % 7 + 1;
+          const tonica = { Do: 0, Re: 1, Mi: 2, Fa: 3, Sol: 4, La: 5, Si: 6 }[(await p.locator(".papel .tonalidad").textContent()).match(/^[a-z]+/i)[0].replace(/^./, (x) => x.toUpperCase())], grado = (n) => (n - tonica + 7) % 7 + 1;
           const cual = [0, 4].find((de) => { const g = notas.slice(de, de + 4).map(grado); return g.includes(5) && g.includes(7) && g.every((x) => [5, 7, 2, 4].includes(x)); });
           const suyas = [0, 1, 2, 3].map((v) => cual + v).filter((n) => [7, 4].includes(grado(notas[n])));
           for (const n of suyas) await p.locator(`.toque[data-tocar="${n}"]`).focus().then(() => p.keyboard.press("Enter"));

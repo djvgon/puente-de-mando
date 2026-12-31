@@ -38,7 +38,8 @@ function tendencialesDe(tono, acorde) {
 // Las cifras se llaman como en Armonizar: «7+» es el 7 con el + debajo, y «65d», el 6/5 con el 5 tachado.
 export function cifrar(tono, acorde) {
   const g = tono.grados, clases = acorde.map(clase), bajo = clases[3], dominante = tendencialesDe(tono, acorde);
-  const tres = (n) => [n, n + 2, n + 4].map((x) => g[x % 7].clase);
+  const conSensible = clases.includes(sensibleDe(tono));         // en menor, el VII lleva la sensible
+  const tres = (n) => [n, n + 2, n + 4].map((x) => (conSensible && x % 7 === 6 ? sensibleDe(tono) : g[x % 7].clase));
   const grado = dominante ? 4 : [0, 1, 2, 3, 4, 5, 6].find((n) => clases.every((c) => tres(n).includes(c)));
   if (!dominante) return { grado: ROMANOS[grado], cifra: ["", "6", "64"][tres(grado).indexOf(bajo)] };
   const inversion = [g[4].clase, sensibleDe(tono), g[1].clase, g[3].clase].indexOf(bajo);

@@ -1,9 +1,9 @@
 // Dibuja un acorde en escritura para coro: dos pentagramas, dos voces en cada uno, con las plicas contrarias.
 // El marco es siempre el mismo, para que la partitura no baile de una pregunta a otra. Un espacio mide 10.
-import { enOctavas, nombrePaso, TEXTO_TESITURA, VOCES, ZONAS } from "./acordes.js";
+import { enOctavas, nombrePaso, TEXTO_TESITURA, TRIADAS, VOCES, ZONAS } from "./acordes.js";
 
 const DE_LA_VOZ = ["de la soprano", "de la contralto", "del tenor", "del bajo"];
-const ANCHO = 266, ALTO = 304;
+const ANCHO = 266, ALTO = 324;
 export const SOL = 105, FA = 245;        // SOL y FA: la línea de abajo de cada pentagrama
 const X = 120;
 export const CABEZA = 11.8, PLICA = 30;
@@ -23,6 +23,15 @@ export const dibujarArmadura = (tono, x, base = SOL) => { const { suyas, pasos }
 export const conSuSigno = (tono, n) => n.alteracion !== (armadura(tono).suyas[n.paso % 7] ?? 0);
 
 // Los dos pentagramas, con su corchete, sus claves y su armadura, hasta la barra que los cierra.
+// El cifrado, debajo de cada acorde: el grado y, a su derecha, las cifras una sobre otra.
+export function cifrado({ grado, cifra }, x, suelo = 316) {
+  const xc = x + { I: 11, II: 20, III: 29, IV: 26, V: 17, VI: 26, VII: 35 }[grado], c = (t, yy) => `<text class="cifra" x="${xc}" y="${yy + suelo - 316}">${t}</text>`;
+  const cifras = { "7+": c("7", 304) + c("+", 317), "65d": c("6", 304) + c("5", 319) + linea(xc - 2, suelo + 1, xc + 11, suelo - 6, 1.1), 64: c("6", 304) + c("4", 319) }[cifra] ?? (cifra && c(cifra, 306));
+  return `<text class="grado" x="${x}" y="${suelo}">${grado}</text>${cifras}`;
+}
+// «la menor», «La mayor» (Diego, 28-XII-2026).
+export const nombreTono = ({ id }) => { const { nombre } = TRIADAS.find((t) => t.id === id); return nombre.endsWith("menor") ? nombre[0].toLowerCase() + nombre.slice(1) : nombre; };
+
 export function marco(fin, tono) {
   let s = "";
   for (const base of [SOL, FA]) for (let i = 0; i < 5; i++) s += linea(22, base - i * 10, fin, base - i * 10, 1);
@@ -75,7 +84,9 @@ export function dibujar(acorde, { marcar = [], nombres = [], clase = "marcada", 
     hasta = Math.max(cabezas[v].y + 4, hasta + 14);
     rotulos += `<text class="rotulo ${color[v] ?? ""}" x="176" y="${hasta}">${VOCES[v]} ${acorde.notas[v].nombre}</text>`;
   }
-  return `<svg class="partitura" viewBox="0 0 ${ancho} ${alto}" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${debajo}${marco(168, acorde.triada)}${s}${rotulos}${encima}${toques}</svg>`;
+  // Estos acordes son siempre la tónica de la armadura, en estado fundamental: con su grado se sabe qué notas le tocan.
+  const abajo = `<text class="tonalidad" x="13" y="316">${nombreTono(acorde.triada)}</text>${cifrado({ grado: "I", cifra: "" }, X - 1)}`;
+  return `<svg class="partitura" viewBox="0 0 ${ancho} ${alto}" role="${tocables ? "group" : "img"}" aria-label="${titulo}. ${nombreTono(acorde.triada)}: I">${debajo}${marco(168, acorde.triada)}${s}${abajo}${rotulos}${encima}${toques}</svg>`;
 }
 
 // La tesitura de una voz, nota a nota, con sus tres zonas en color. Junto a la escala, una barra más gruesa cuanto más

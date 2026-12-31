@@ -248,7 +248,7 @@ test("el final de la melodía: sus tres respuestas se guardan, cuentan para su r
   assert.deepEqual(await p.locator("[data-respuesta]").evaluateAll((l) => l.map((x) => x.dataset.respuesta)), ["fin_tonica", "fin_tercera", "fin_otra"]);
   const n = await vuelta(p, (i) => ["fin_tonica", "fin_tercera", "fin_otra"][i % 3]); await alDia(p);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
-  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) { assert.equal(f.formato, 2); assert.match(f.datos.tipo, /^fin_/); assert.equal(f.aciertos === 1, f.datos.tipo === f.datos.marcada); }
+  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) { assert.equal(f.formato, 3); assert.match(f.datos.tipo, /^fin_/); assert.equal(f.aciertos === 1, f.datos.tipo === f.datos.marcada); }
   const conceptos = json(`select json_agg(distinct privado.concepto_de(datos)) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and datos ->> 'tipo' like 'fin%'`);
   assert.deepEqual(conceptos, ["reposo"]);
   const profe = await abrir({ donde: "profesor/#semaforo" });

@@ -1,8 +1,9 @@
 // Dibuja dos acordes enlazados, uno en cada compás: en escritura para coro (dos voces por pentagrama) o de piano (tres arriba
 // y una abajo). Comparte medidas y signos con partitura.js.
-import { TRIADAS, VOCES } from "./acordes.js";
+import { VOCES } from "./acordes.js";
 import { cifrar } from "./enlaces-xs.js";
-import { acordeDeCoro, CABEZA, conSuSigno, FA, G, linea, marco, PLICA, signo, SOL, toque, y } from "./partitura.js";
+import { acordeDeCoro, CABEZA, cifrado, conSuSigno, FA, G, linea, marco, nombreTono, PLICA, signo, SOL, toque, y } from "./partitura.js";
+export { cifrado };
 
 const X = [108, 206], BARRA = 166, FIN = 266;
 
@@ -41,14 +42,15 @@ function acordeDePiano(notas, x0, { tono, clase = {}, tocables = false }) {
   return { s, toques, cabezas };
 }
 
-// El cifrado, debajo de cada acorde: el grado y, a su derecha, las cifras una sobre otra.
-export function cifrado({ grado, cifra }, x, suelo = 316) {
-  const xc = x + { I: 11, II: 20, III: 29, IV: 26, V: 17, VI: 26, VII: 35 }[grado], c = (t, yy) => `<text class="cifra" x="${xc}" y="${yy + suelo - 316}">${t}</text>`;
-  const cifras = { "7+": c("7", 304) + c("+", 317), "65d": c("6", 304) + c("5", 319) + linea(xc - 2, suelo + 1, xc + 11, suelo - 6, 1.1), 64: c("6", 304) + c("4", 319) }[cifra] ?? (cifra && c(cifra, 306));
-  return `<text class="grado" x="${x}" y="${suelo}">${grado}</text>${cifras}`;
-}
 const DONDE = [", primer acorde", ", segundo acorde"];
 export const flecha = (x1, y1, x2, y2, extra = "") => { const g = Math.atan2(y2 - y1, x2 - x1), pata = (d) => `${x2 - 8 * Math.cos(g + d)} ${y2 - 8 * Math.sin(g + d)}`; return linea(x1, y1, x2, y2, 2, extra) + `<path d="M${pata(-0.5)}L${x2} ${y2}L${pata(0.5)}" fill="none" stroke-width="2"/>`; };
+
+// En todo fragmento, los acordes van cifrados (Diego, 31-XII-2026). Devuelve también cómo se leen.
+function cifras(e) {
+  const c = e.acordes.map((x) => cifrar(e.tono, x));
+  return { s: `<text class="tonalidad" x="13" y="316">${nombreTono(e.tono)}</text>${c.map((x, i) => cifrado(x, X[i] - 1)).join("")}`,
+    dice: `en ${nombreTono(e.tono)}: ${c.map((x) => `${x.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[x.cifra] ?? x.cifra}`.trim()).join(", ")}` };
+}
 
 // La tonalidad va debajo de la clave de fa, delante de los acordes cifrados, y nunca encima del pentagrama (Diego).
 // Un enlace de las XS. Sin corregir, solo las notas, la tonalidad y el cifrado (lo pidió Diego para ver mejor la dominante). Corregido: en rojo, la voz que falla y adónde va, y en verde,
@@ -79,8 +81,8 @@ export function dibujarEnlaceXS(e, { corregido = false, tocables = false, marcad
     for (let l = base - 50; l >= yy; l -= 10) t += linea(x - 3, l, x + CABEZA + 3, l, 1.3);
     s += `<g class="practicable">${t}</g>`;
   }
-  const cifras = e.acordes.map((x) => cifrar(e.tono, x)), nombre = TRIADAS.find((t) => t.id === e.tono.id).nombre;
-  return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, en ${nombre}: ${cifras.map((c) => `${c.grado} ${{ "7+": "7", "65d": "6/5", 64: "6/4" }[c.cifra] ?? c.cifra}`.trim()).join(", ")}"><text class="tonalidad" x="13" y="316">${nombre}</text>${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${cifras.map((c, i) => cifrado(c, X[i] - 1)).join("")}${toques}</svg>`;
+  const { s: abajo, dice } = cifras(e);
+  return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${dice}">${marco(FIN, e.tono)}${linea(BARRA, SOL - 40, BARRA, FA, 1.2)}${a.s}${b.s}${s}${abajo}${toques}</svg>`;
 }
 
 // Una flecha de una cabeza a otra; `antes` y `despues`, lo que se aparta de cada una.
@@ -104,7 +106,7 @@ function dibujarCruceMelodico(e, titulo) {
   const arriba = medio - 10, abajo = medio + 10;
   const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + `<g class="marcada">${flechaDe(sale, llega, conSuSigno(e.tono, nueva) ? 18 : 4)}</g><g class="fuera">${copia}</g>`
     + rotulo("marcada", pasa, nueva, sube ? arriba : abajo, llega.y, llega.x + CABEZA + 4) + rotulo("fuera", vecina, suya, sube ? abajo : arriba, alto, llega.x + CABEZA + 4);
-  return `<svg class="partitura" viewBox="0 0 366 304" role="img" aria-label="${titulo}: ${VOCES[pasa]} pasa de la nota que tenía ${VOCES[vecina]}">${total}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 366 324" role="img" aria-label="${titulo}: ${VOCES[pasa]} pasa de la nota que tenía ${VOCES[vecina]}; ${cifras(e).dice}">${total}${cifras(e).s}</svg>`;
 }
 
 // Lo que suele oírse en un cruzamiento melódico, en tres voces y en clave de sol (Diego, 31-XII-2026): la nota más aguda parece una voz nueva, que
@@ -171,5 +173,5 @@ export function dibujarEnlace(e, { corregido = false, tocables = false, titulo =
     encima = `<g class="${color}">${encima}</g>`;
   }
   const total = marco(FIN, e.tono) + linea(BARRA, SOL - 40, BARRA, FA, 1.2) + a.s + b.s + encima + a.toques + b.toques;
-  return `<svg class="partitura" viewBox="0 0 284 304" role="${tocables ? "group" : "img"}" aria-label="${titulo}">${total}</svg>`;
+  return `<svg class="partitura" viewBox="0 0 284 324" role="${tocables ? "group" : "img"}" aria-label="${titulo}, ${cifras(e).dice}">${total}${cifras(e).s}</svg>`;
 }
