@@ -79,9 +79,10 @@ export async function tocar(golpes) {
   sonando = { salida, fuentes };
 }
 
-// Flauta y oboe a distancia de octava, en su orden o cruzados (Diego, 31-XII-2026): primero la flauta, luego el oboe y luego los dos. Con la misma ganancia:
-// la diferencia de intensidad es la de las muestras. Se bajan la primera vez que se pide.
-const PAREJAS = { orden: { flauta: 86, oboe: 74 }, cruce: { flauta: 60, oboe: 72 } }, FUERZA = 0.7;
+// Flauta y oboe a distancia de octava, en su orden o cruzados (Diego, 31-XII-2026): primero la flauta, luego el oboe y luego los dos. En las muestras,
+// la flauta grave se oye más que el oboe, al revés que de verdad (Diego): `NIVEL` la baja 8 dB y sube el oboe 2,6. Se bajan la primera vez que se pide.
+const PAREJAS = { orden: { flauta: 86, oboe: 74 }, cruce: { flauta: 60, oboe: 72 } }, FUERZA = 0.7,
+  NIVEL = { flauta60: 0.4, oboe72: 1.35 };
 let vientos = null;
 const bajarVientos = () => vientos ??= import("./instrumentos.js").then(async ({ default: muestras }) => {
   const Aparte = window.OfflineAudioContext ?? window.webkitOfflineAudioContext, c = new Aparte(1, 1, 44100), hecho = {};
@@ -97,8 +98,8 @@ export async function tocarPareja(cual) {
   if (mia !== vez || !enMarcha()) return;
   const { c, salida, empieza, fuentes } = abrirSalida(), { flauta, oboe } = PAREJAS[cual];
   for (const [son, despues, largo] of [[`flauta${flauta}`, 0, 1.3], [`oboe${oboe}`, 1.7, 1.3], [`flauta${flauta}`, 3.4, 2.4], [`oboe${oboe}`, 3.4, 2.4]]) {
-    const o = c.createBufferSource(), g = c.createGain(), cuando = empieza + despues, suelta = cuando + largo;
-    o.buffer = sonidos[son]; g.gain.setValueAtTime(FUERZA, cuando); g.gain.setValueAtTime(FUERZA, suelta); g.gain.linearRampToValueAtTime(0, suelta + 0.25);
+    const o = c.createBufferSource(), g = c.createGain(), cuando = empieza + despues, suelta = cuando + largo, fuerza = FUERZA * (NIVEL[son] ?? 1);
+    o.buffer = sonidos[son]; g.gain.setValueAtTime(fuerza, cuando); g.gain.setValueAtTime(fuerza, suelta); g.gain.linearRampToValueAtTime(0, suelta + 0.25);
     o.connect(g); g.connect(salida); o.start(cuando); o.stop(suelta + 0.3); fuentes.push(o);
   }
   sonando = { salida, fuentes };
