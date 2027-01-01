@@ -34,7 +34,7 @@ const DE_MELODIA = { ...REGLAS_MF, ...REGLAS_M };
 for (const [c, x] of Object.entries(DE_MELODIA)) PRACTICAS[c] = { titulo: x.titulo, conceptos: [c], total: PREGUNTAS, familia: "M", aviso: x.aviso };
 PRACTICAS["jefe-m"] = { titulo: "El monstruo de la melodía", conceptos: Object.keys(DE_MELODIA), total: MEZCLADAS, familia: "M", aviso: "Mira en orden: el punto culminante, los saltos, los extremos y, en menor, las alteraciones. Otras veces te preguntaré por el final: ahí, mira solo la última nota de la soprano." };
 
-// Cada grupo acaba en su monstruo, con todo mezclado (Diego): se despierta al abrir los candados del grupo, y vencerlo abre el grupo siguiente.
+// Cada grupo acaba en su monstruo, con todo mezclado (Diego): se puede ir a él en cualquier momento (1-I-2027), vencerlo da por superado su grupo y abre el siguiente.
 export const GRUPOS = {
   Y: { titulo: "El acorde", jefe: "jefe", mezcla: "acordes con las seis reglas mezcladas" },
   XS: { titulo: "Al enlazar acordes, lo que sí hacer", jefe: "jefe-xs", mezcla: "enlaces con las tres reglas mezcladas" },

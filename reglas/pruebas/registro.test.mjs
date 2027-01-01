@@ -210,6 +210,22 @@ test("el monstruo cae a los catorce aciertos, sin esperar a las quince preguntas
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
+test("se va directo al monstruo sin abrir ningún candado; vencerlo los abre todos, y así se ve en otro aparato", async () => {
+  const correo = "clase.saul@example.com", p = await abrir();
+  await entrar(p, correo);
+  await p.click('a[href="#jefe"]'); await p.getByText("Si lo vences, se abren los 6 candados que te faltan de su grupo.").waitFor();
+  await p.click('[data-empezar="jefe"]');
+  for (let i = 0; i < 14; i++) { await contestar(p, true); await p.click("[data-seguir]"); }
+  await p.getByText("Se han abierto los 6 candados que te faltaban. Se ha abierto lo siguiente").waitFor(); await alDia(p);
+  const otro = await abrir(); await entrar(otro, correo); await otro.getByText("6 de 6 candados abiertos · Monstruo vencido").waitFor();
+  assert.equal(await otro.locator('a[href="#cruce"]').textContent().then((t) => /Superada con el monstruo/.test(t)), true);
+  // Del tercer grupo, cerrado, los candados esperan; a su monstruo ya se puede ir, y haber ido sin vencerlo no los abre.
+  assert.equal(await otro.locator('a[href="#directas-coro"]').count(), 0);
+  await otro.click('.grupo.cerrado a[href="#jefe-xn"]'); await otro.click('[data-empezar="jefe-xn"]'); await vuelta(otro, () => "correcto"); await alDia(otro);
+  await otro.click("[data-inicio]"); await otro.locator('.grupo.cerrado a[href="#jefe-xn"]').waitFor(); assert.equal(await otro.locator('a[href="#directas-coro"]').count(), 0);
+  assert.deepEqual([...p.fallos, ...otro.fallos], []);
+});
+
 test("sin conexión se sigue practicando, y al volver llega todo", async () => {
   const p = await abrir({ donde: "reglas/#unisono" }), antes = fotosDe(ALBA).length;
   await entrar(p, ALBA);
@@ -278,7 +294,7 @@ test("vencer al monstruo de las quintas abre «La melodía de cada voz»; antes,
   assert.deepEqual([...antes.fallos, ...p.fallos], []);
 });
 
-test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los seis candados despiertan al monstruo", async () => {
+test("lo de hace días toca repasarlo, y se mezcla en la siguiente práctica", async () => {
   hecha(BRUNO, "incompleto", quince("incompleto"), "9 days");
   let p = await abrir();
   await entrar(p, BRUNO);
