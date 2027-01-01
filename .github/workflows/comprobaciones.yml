@@ -72,3 +72,6 @@ jobs:
       - run: base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs
         env:
           NAVEGADOR: ${{ matrix.navegador }}
+      - run: base-de-datos/pruebas/levantar.sh camino/pruebas/camino.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
