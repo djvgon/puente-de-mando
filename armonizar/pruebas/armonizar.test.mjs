@@ -5,6 +5,7 @@ import test, { before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { servir } from "../../pieza/pruebas/servidor.mjs";
 
 const { ENTRADA, DATOS, CLAVE, LLAVE = "", ARMONIZAR, NAVEGADOR = "chromium", FOTOS } = process.env;
@@ -450,4 +451,68 @@ test("en el móvil la barra deja sitio al ejercicio", async () => {
   const caja = await p.locator("#puente-barra").boundingBox();
   assert.ok(caja.height < 140, `la barra ocupa ${caja.height}`);
   assert.ok(caja.x >= 0 && caja.x + caja.width <= viewport.width, "la barra no se sale por los lados");
+});
+
+// Que no salgan siempre los mismos (1-I-2027). Se salta con una versión de Armonizar que todavía no lo lleva.
+const SIN_VISTOS = !ARMONIZAR || !readFileSync(`${ARMONIZAR}/js/puente.js`, "utf8").includes("vistos") && "esta versión todavía elige al azar";
+const tocaron = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("armonizar.ficha")).ids);
+// Hace la ficha entera en un aparato nuevo, como quien cambia del móvil al ordenador, y dice qué fragmentos le tocaron.
+async function hacer(alias, filtro, { entrada = entrar } = {}) {
+  const c = await aparato(), p = await abrir(c, "index.html" + ficha(filtro));
+  await entrada(p, alias); await identificado(p); await lista(p);
+  const ids = await tocaron(p);
+  for (const _ of ids) { await comprobar(p); await seguir(p); }
+  await dice(p, GUARDADA); assert.deepEqual(p.fallos, []); await c.close();
+  return ids;
+}
+// A-10 tiene catorce fragmentos: con fichas de cinco, la tercera ya ha de repetir uno.
+const DE_CINCO = { modo: "cifrar", leccion: "A-10", n: 5, titulo: "Tema 10 · Análisis armónico" };
+
+test("no repite un fragmento hasta haberlos dado todos; después, el que vio hace más tiempo", { skip: SIN_VISTOS }, async () => {
+  const cerrados = JSON.parse(readFileSync(`${ARMONIZAR}/banco.json`, "utf8")).fragmentos.filter((e) => e.leccion === "A-10" && e.cerrado && e.bajo).length;
+  assert.equal(cerrados, 14, "ha cambiado el banco: hay que rehacer las cuentas de esta prueba");
+  const a = await hacer("ana", DE_CINCO), b = await hacer("ana", DE_CINCO), c = await hacer("ana", DE_CINCO);
+  assert.equal(new Set([...a, ...b, ...c.slice(0, 4)]).size, 14);
+  assert.ok(a.includes(c[4]), "el primero que repite es de la primera ficha");
+  const d = await hacer("ana", DE_CINCO);
+  assert.deepEqual([...d.slice(0, 4)].sort(), a.filter((x) => x !== c[4]).sort());
+  assert.ok(b.includes(d[4]));
+});
+
+test("lo visto en otro tipo de ejercicio va detrás de lo nuevo y delante de lo ya hecho en este", { skip: SIN_VISTOS }, async () => {
+  const bajo = { ...DE_CINCO, modo: "armonizar", titulo: "Tema 10 · Armonización de bajo" };
+  const analizados = await hacer("cloe", DE_CINCO), x = await hacer("cloe", bajo), y = await hacer("cloe", bajo), z = await hacer("cloe", bajo);
+  const nuevos = [...x, ...y.slice(0, 4)];
+  assert.equal(new Set([...nuevos, ...analizados]).size, 14, "primero, los nueve que no había visto");
+  assert.deepEqual([y[4], ...z.slice(0, 4)].sort(), [...analizados].sort(), "después, los cinco que solo había analizado");
+});
+
+test("abrir una ficha sin comprobar nada no cuenta como haber visto sus fragmentos", { skip: SIN_VISTOS }, async () => {
+  const p = await dentroDe(await aparato(), "blas", "index.html" + ficha(DE_CINCO));
+  await comprobar(p); await alDia(p);
+  const [primero] = await tocaron(p);
+  const v = await p.evaluate(() => Puente.vistos("cifrar"));
+  assert.deepEqual(Object.keys(v).filter((id) => id.startsWith("A-10-")), [primero]);   // de otro tema ya ha hecho, en otras pruebas
+});
+
+test("si no se puede saber qué ha visto, o tarda, la ficha sale igual, al azar", { skip: SIN_VISTOS }, async () => {
+  for (const averia of ["antes", { estado: 500, texto: "no" }, new Promise((f) => setTimeout(f, 6000, null))]) {
+    const c = await aparato();
+    s.averia = ({ ruta }) => (ruta.endsWith("/pasadas") ? averia : null);
+    const desde = Date.now(), p = await dentroDe(c, "ana", "index.html" + ficha(DE_CINCO));
+    assert.equal((await tocaron(p)).length, 5);
+    assert.ok(Date.now() - desde < 5500, `ha tardado ${Date.now() - desde} ms`);
+    assert.deepEqual(p.fallos, []);
+    s.averia = () => null; await c.close();
+  }
+});
+
+test("al profesor que practica le cuenta lo suyo, y no lo de sus alumnos", { skip: SIN_VISTOS }, async () => {
+  const docente = async (p) => { const f = p.locator("#puente-puerta form");
+    await f.locator("[name=correo]").fill("docente@murciaeduca.es"); await f.locator("[name=clave]").fill(CLAVE); await f.locator("button").click(); };
+  const suyos = await hacer("docente", DE_CINCO, { entrada: docente });
+  await hacer("clase.alba", DE_CINCO);
+  const p = await abrir(await aparato(), "index.html" + ficha(DE_CINCO));
+  await docente(p); await identificado(p); await lista(p);
+  assert.deepEqual(Object.keys(await p.evaluate(() => Puente.vistos("cifrar"))).sort(), [...suyos].sort());
 });
