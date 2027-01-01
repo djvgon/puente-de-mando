@@ -1,0 +1,146 @@
+diff --git a/js/app.js b/js/app.js
+index 770d09a..fd489cc 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -3027,7 +3027,7 @@
+         + ' ya lo habías comprobado: tu primer intento se conserva.', 9000);
+       return;
+     }
+-    const lista = Banco.elegir(entradas, filtro);
++    const lista = Banco.elegir(entradas, filtro, await Puente.vistos(Ejercicios.modo(filtro)));
+     if (!lista.length) {
+       /* Al alumno solo se le sirven fragmentos CERRADOS (decisión 182). Si la ficha se
+          queda vacía, casi siempre es eso: los que cumplen el filtro están aún sin revisar. */
+diff --git a/js/banco.js b/js/banco.js
+index 6bb49b2..484d38b 100644
+--- a/js/banco.js
++++ b/js/banco.js
+@@ -17,7 +17,8 @@
+          → una entrada con sus etiquetas, o null si el fragmento no sirve
+      Banco.nivel(entrada, modo)       → nivel 1-5 ajustado al tipo de ejercicio
+      Banco.filtrar(entradas, filtro)  → las que cumplen el filtro
+-     Banco.elegir(entradas, filtro)   → N al azar de las que cumplen
++     Banco.elegir(entradas, filtro, vistos) → N de las que cumplen: las que el alumno tiene
++                                        menos vistas; sin saberlo, al azar
+      Banco.ejercicio(entrada, filtro) → un ejercicio listo para la página del alumno
+      Banco.codificar(filtro) / Banco.decodificar(texto)   → para el #f= de la URL
+      Banco.MODOS                      → los cuatro tipos, con su nombre
+@@ -934,6 +935,20 @@ const Banco = (() => {
+      fragmentos hasta llegar al mínimo sin pasarse del máximo —el que no quepa se salta y se
+      prueba con el siguiente—, y `n` queda como tope de ejercicios. Sin `compases`, se hace
+      lo de siempre: los N primeros. */
++  /* QUE NO HAGAN SIEMPRE LOS MISMOS (Diego, 1/1/2027). `vistos` es lo que ESTE alumno ha
++     trabajado ya: { id: { mismo, otro } }, con la última vez en este tipo de ejercicio y la
++     última en otro (en milisegundos; falta la que no haya). Van delante los que no ha visto;
++     después, los que solo ha visto en otro tipo de ejercicio, que son repetidos «a medias»
++     —quien analizó un bajo no reconoce por eso su melodía—; y al final los ya hechos en este.
++     En cada montón, primero el que vio hace más tiempo. La lista llega barajada y el orden
++     respeta los empates, así que entre iguales sigue decidiendo el azar. */
++  function ponerDelanteLoMenosVisto(lista, vistos) {
++    const de = e => (Object.prototype.hasOwnProperty.call(vistos, e.id) && vistos[e.id]) || {};
++    const monton = v => (v.mismo ? 2 : v.otro ? 1 : 0);
++    const cuando = v => v.mismo || v.otro || 0;
++    lista.sort((a, b) => monton(de(a)) - monton(de(b)) || cuando(de(a)) - cuando(de(b)));
++  }
++
+   /* AL ALUMNO, SOLO FRAGMENTOS CERRADOS (decisión 182, Diego 29/9/2026: «los fragmentos que
+      se muestren a los alumnos para la práctica han de ser solo de los que están cerrados,
+      para tener la tranquilidad de que los alumnos no se encontrarán con fragmentos
+@@ -942,13 +957,14 @@ const Banco = (() => {
+      aquí, en el sorteo, y no en el filtro de la ficha: así vale para todos los enlaces ya
+      repartidos, sin que haya que volver a generarlos, y ningún enlace puede saltárselo.
+      El configurador sigue viéndolo todo: allí se filtra con `filtrar`, no con `elegir`. */
+-  function elegir(entradas, filtro) {
++  function elegir(entradas, filtro, vistos) {
+     filtro = Object.assign({}, filtro || {}, { cerrado: 'si' });
+     const lista = filtrar(entradas, filtro).slice();
+     for (let i = lista.length - 1; i > 0; i--) {
+       const j = Math.floor(Math.random() * (i + 1));
+       [lista[i], lista[j]] = [lista[j], lista[i]];
+     }
++    if (vistos) ponerDelanteLoMenosVisto(lista, vistos);
+     const f = filtro || {};
+     const meta = Array.isArray(f.compases) && f.compases.length === 2 ? f.compases : null;
+     // Sin presupuesto de compases (enlaces viejos), manda el tope de ejercicios de siempre
+diff --git a/js/puente.js b/js/puente.js
+index 48af509..5f18d96 100644
+--- a/js/puente.js
++++ b/js/puente.js
+@@ -8,7 +8,7 @@
+    Tres reglas:
+      · LA PRÁCTICA NO SE ESTROPEA NUNCA. Si la pieza no carga o falla, se practica igual,
+        sin guardar y diciéndolo. Ninguna función de aquí lanza un error ni hace esperar,
+-       salvo `preparar`, que tiene un tope.
++       salvo `preparar` y `vistos`, que tienen un tope.
+      · NUNCA UN NOMBRE NI UN CORREO. La actividad viaja con el código de cada alumno, y
+        quién es lo sabe solo la base de datos.
+      · POR DÓNDE VA LA FICHA LO GUARDA ARMONIZAR (`armonizar.ficha`), no la pieza. Aquí solo
+@@ -19,6 +19,7 @@
+      Puente.abrir({ … })                    · empieza una pasada
+      Puente.retomar(id, { … })              · tras recargar; false si no se puede seguir
+      Puente.foto / suceso / terminar        · cada Comprobar, cada ayuda o escucha, el final
++     await Puente.vistos(modo)              · qué fragmentos ha trabajado ya; null si no se sabe
+      Puente.liston()                        · el mínimo del alumno; null si no tiene o no se sabe
+    ===================================================================== */
+ 
+@@ -27,6 +28,10 @@ window.Puente = (() => {
+   // La misma web que Armonizar: djvgon.github.io/puente-de-mando. El número es la versión.
+   const PIEZA = new URL('../puente-de-mando/pieza/1.0.0/puente.js', location.href).href;
+   const ESPERA_MS = 8000;
++  const ESPERA_VISTOS_MS = 2500;
++  /* Lo de antes no cuenta como visto: al reordenar los temas de A4, hasta esa tarde, varios
++     nombres pasaron a ser de otra música (A-14-01, por ejemplo). */
++  const NOMBRES_DESDE = '2026-12-29T17:00:00Z';
+   const ASPECTO = { aspecto: 'armonizar' };   // los colores de la casa, y el nombre recogido en un círculo
+ 
+   /* Lo que ha cambiado, contado en la entrada de las fichas (Diego, 29/12/2026). Pasado ese día deja
+@@ -186,13 +191,48 @@ window.Puente = (() => {
+     return true;
+   }
+ 
++  /* QUÉ FRAGMENTOS HA TRABAJADO YA, para que la ficha no le dé siempre los mismos (Diego,
++     1/1/2027): { id: { mismo, otro } }, la última vez en este tipo de ejercicio y en otro.
++     Cuenta lo que llegó a comprobar, no lo que solo le tocó. null si no hay alumno, si no
++     contesta a tiempo o si falla: entonces se sortea, como siempre. */
++  async function vistos(modo) {
++    if (!puente || !puente.estado.alumno) return null;
++    try {
++      return await Promise.race([pedirVistos(Envio.nombreDeModo(modo)), new Promise(f => setTimeout(f, ESPERA_VISTOS_MS, null))]);
++    } catch (e) { console.error('Puente:', e); return null; }
++  }
++  async function pedirVistos(modo) {
++    let suyas = '';
++    /* Al alumno solo le llega lo suyo. Al profesor que también practica le llega lo de todos,
++       y hay que quedarse con lo que es de él. */
++    if (puente.estado.profesor) {
++      const r = await puente.pedir('rpc/nombres_de_mis_alumnos', {});
++      const yo = r.fin === 'bien' && r.datos.filter(x => x.nombre === puente.estado.nombre);
++      if (!yo || yo.length !== 1) return null;
++      suyas = '&codigo=eq.' + yo[0].codigo;
++    }
++    const pasadas = await puente.leer('pasadas?select=modo,empezada_en,registros(fragmento)&aplicacion=eq.armonizar'
++      + '&registros.tipo=eq.foto&registros.intento=eq.1&empezada_en=gte.' + NOMBRES_DESDE + suyas + '&order=empezada_en.desc&limit=1000');
++    if (!pasadas) return null;
++    const v = Object.create(null);
++    pasadas.forEach(p => {
++      const cual = p.modo === modo ? 'mismo' : 'otro', t = Date.parse(p.empezada_en);
++      p.registros.forEach(({ fragmento }) => {
++        if (!fragmento) return;
++        const x = v[fragmento] || (v[fragmento] = {});
++        x[cual] = Math.max(x[cual] || 0, t);
++      });
++    });
++    return v;
++  }
++
+   function suceso(tipo, datos) {
+     if (!deAhora()) return;
+     pasada.suceso(tipo, { ejercicio, segundos: segundos(), datos: datos || {} });
+   }
+ 
+   return {
+-    preparar, abrir, retomar, suceso,
++    preparar, abrir, retomar, vistos, suceso,
+     id: () => (pasada && pasada.id) || null,
+     guardada: () => !!(pasada && pasada.id),
+ 
