@@ -86,6 +86,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   vigilarRaton();
   let puente = null, quien = null, datos, memoria;
   let fuera = false, sabido = null;          // `fuera`: su asignatura no tiene estos cuestionarios. `sabido`: cuando se sepa
+  let conCamino = false;                     // su grupo tiene abierto el camino (../camino/): es su inicio, y aquí se viene desde él
   let practica = null, acorde, ripio, elegidas, cuantas;
 
   // ---------- Lo que se sabe de quien practica ----------
@@ -110,6 +111,8 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       practica = null;           // lo que estuviera a medias era de otra persona
       fuera = false;
       sabido = e.alumno ? averiguar(ahoraEs) : null;
+      conCamino = e.alumno && tieneCopia(ahoraEs);
+      if (e.alumno) averiguarCamino(ahoraEs);
       abrir();
     }
     tapar(e);
@@ -127,6 +130,16 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     if (quien !== deQuien || r.fin !== "bien" || r.datos !== false) return;
     fuera = true;
     if (!practica) abrir();
+  }
+  // Quien tiene camino y llega sin pedir nada, va a él. Con la copia que deja en el aparato se sabe enseguida; manda el registro (019-camino.sql).
+  const CAMINO = "../camino/", tieneCopia = (deQuien) => { try { return localStorage.getItem(`camino-1.${deQuien}`) !== null; } catch { return false; } };
+  const alCamino = () => conCamino && !practica && !location.hash && (location.replace(CAMINO), true);
+  async function averiguarCamino(deQuien) {
+    if (alCamino()) return;
+    const r = await puente.pedir("rpc/mi_camino", {}), antes = conCamino;
+    if (quien !== deQuien || r.fin !== "bien") return;
+    conCamino = Boolean(r.datos);
+    if (!alCamino() && antes !== conCamino && !practica && !pagina.querySelector(".final")) abrir();
   }
   // Mientras se practica, la barra se aparta: solo vuelve si hay algo que decir.
   const tapar = (e = puente?.estado) => { barra.hidden = !e || (practica !== null && (e.dentro ? ["al_dia", "guardando"].includes(e.guardado) : true)); };
@@ -160,7 +173,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
   // Como en Armonizar: la barra oscura con el menú y, debajo, la banda morada con el título. Mientras se practica solo queda
   // la banda, que hace de salida, para no robarle sitio al acorde.
   function encabezar(cual, titulo = PESTANAS[cual]) {
-    cabecera.innerHTML = `${practica ? "" : `<div class="corcheas-y-menu"><a class="corcheas" href="#inicio" aria-label="Inicio"></a><nav class="pestanas" aria-label="Cuestionarios">${Object.entries(PESTANAS).filter(([id]) => !fuera || id !== "inicio")
+    cabecera.innerHTML = `${practica ? "" : `<div class="corcheas-y-menu"><a class="corcheas" href="${conCamino ? CAMINO : "#inicio"}" aria-label="Inicio"></a><nav class="pestanas" aria-label="Cuestionarios">${conCamino ? `<a href="${CAMINO}">Inicio</a>` : ""}${Object.entries(PESTANAS).filter(([id]) => !fuera || id !== "inicio")
       .map(([id, t]) => `<a href="#${id}"${id === cual ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav></div>`}
       <div class="banda"><h1>${practica ? `<a href="#inicio" data-salir>‹ ${titulo}</a>` : titulo}</h1>${cual === "inicio" && !fuera ? '<button id="ver-reglas" type="button">Las reglas</button>' : ""}</div>`;
   }
@@ -211,12 +224,13 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     pagina.innerHTML = `<div class="entrada"><h2>Este cuestionario no es de tu asignatura</h2><p>Es para quienes escriben armonía. Lo tuyo está en <a href="#sintaxis">Sintaxis armónica</a>.</p></div>`;
   }
 
+  const volver = () => `<p class="volver">${conCamino ? `<a href="${CAMINO}">‹ Inicio</a>` : '<a href="#inicio">‹ Reglas de escritura</a>'}</p>`;
   const ejemploDe = (id) => (id === "reposo" ? delFinal : (e) => e)(reconstruir(EJEMPLOS[id]));
   // La primera pantalla de una práctica, también para quien llega por un enlace o un QR.
   function presentar(id) {
     const p = PRACTICAS[id], jefe = esJefe(id), suGrupo = GRUPOS[grupoDe(id)], regla = p.conceptos.length === 1 ? CONCEPTOS[p.conceptos[0]] : null, que = COSAS[grupoDe(id)], faltan = jefe && !superada(id) ? cerrados(grupoDe(id)) : [];
-    if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p><div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
-    pagina.innerHTML = `<p class="volver"><a href="#inicio">‹ Reglas de escritura</a></p>
+    if (enPreparacion.includes(grupoDe(id))) { pagina.innerHTML = `${volver()}<div class="entrada"><h2>${p.titulo}</h2><p>Este cuestionario está en preparación.</p></div>`; return; }
+    pagina.innerHTML = `${volver()}
       <div class="presentacion ${jefe ? "guarida" : ""}">${jefe ? suMonstruo(id, "", true) : `<div class="ejemplo">${dibujarCorregido(ejemploDe(id))}</div>`}<div><h2>${jefe ? "" : candado(id)}${p.titulo}</h2>${suGrupo.nota ? `<p class="aviso">${suGrupo.nota}</p>` : ""}
       ${jefe ? `<p>Saldrán ${suGrupo.mezcla}. Cada acierto le quita una vida, y tiene ${VIDA}. Te perdona un fallo; si hay más, puede recuperar vidas.</p>` : `<p>${regla ? regla.regla : p.aviso}</p>${regla?.salvo ? `<p>${regla.salvo}</p>` : ""}${id === "tendenciales" ? "<p>En cada enlace, primero pulsa las notas tendenciales y luego di qué pasa con ellas.</p>" : ""}<p>Son ${p.total} ${que}. El candado se abre con ${paraSuperar(p.total)} aciertos.</p>`}
       <p class="marca">${marca(id)}</p>
@@ -355,7 +369,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
       ${texto && `<p>${texto}</p>`}${despierta ? `<p><b>Con este van los ${EN_LETRA[suGrupo.candados.length]}. Te espera ${PRACTICAS[suGrupo.jefe].titulo.replace("El ", "el ")}.</b></p>` : ""}
       <table><caption hidden>Aciertos por regla</caption>${filas.map(([t, x]) => `<tr><td>${TITULOS[t]}</td><td>${x.filter((y) => y.bien).length} de ${x.length}</td></tr>`).join("")}</table>
       ${flojas.length ? `<p>Conviene repasar: ${enLista(flojas.map((t) => CONCEPTOS[t].titulo.toLowerCase()))}. Te saldrán más.</p>` : ""}
-      <div class="botones">${despierta ? `<a class="boton principal" href="#${suGrupo.jefe}">Ir a por él</a>` : ""}${jefe && estreno && nuevo ? '<button type="button" class="principal" data-inicio>Ver el grupo nuevo</button>' : ""}${id !== "repaso" || flojas.length ? `<button type="button" class="${despierta || !hecha || (jefe && estreno && nuevo) ? "" : "principal"}" data-empezar="${id}">Otra vuelta</button>` : ""}${jefe && estreno && nuevo ? "" : `<button type="button" class="${hecha ? "" : "principal"}" data-inicio>Volver a los candados</button>`}</div></div>`;
+      <div class="botones">${despierta ? `<a class="boton principal" href="#${suGrupo.jefe}">Ir a por él</a>` : ""}${jefe && estreno && nuevo ? '<button type="button" class="principal" data-inicio>Ver el grupo nuevo</button>' : ""}${id !== "repaso" || flojas.length ? `<button type="button" class="${despierta || !hecha || (jefe && estreno && nuevo) ? "" : "principal"}" data-empezar="${id}">Otra vuelta</button>` : ""}${jefe && estreno && nuevo ? "" : `<button type="button" class="${hecha ? "" : "principal"}" ${conCamino ? "data-camino>Volver al camino" : "data-inicio>Volver a los candados"}</button>`}</div></div>`;
     practica = null;
     pagina.querySelector("h2").focus();
     tapar();
@@ -401,6 +415,7 @@ export function montar({ cabecera, pagina, reglas, barra, promesa, senalar = SEN
     else if ("oir" in b.dataset) sonar();
     else if ("temas" in b.dataset) { sintaxis(true); pagina.querySelector(".fichas a").focus({ preventScroll: true }); }
     else if ("muestra" in b.dataset) muestra();
+    else if ("camino" in b.dataset) location.href = CAMINO;
     else if ("inicio" in b.dataset) { if (/^#?(inicio)?$/.test(location.hash)) abrir(); else location.hash = "inicio"; }
   });
 
