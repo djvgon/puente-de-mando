@@ -24,7 +24,7 @@ Sintaxis armónica no tiene ejercicios propios: sus candados llevan a las fichas
 | `../base-de-datos/008-sin-reglas.sql` | Deja fuera a los grupos de Análisis, que no escriben. Mientras no se pegue, los cuestionarios son para todos |
 | `../base-de-datos/009-ultimas-respuestas.sql` | El candado se abre con las últimas respuestas. **Se pega antes de publicar la página que lo usa** |
 | `../base-de-datos/018-menos-preguntas.sql` | Cuántas respuestas se miran: 10 en los candados y 15 en los monstruos. **Se pega antes de publicar la página que lo usa** |
-| `../base-de-datos/019-cruces-y-unisonos.sql` | Las respuestas de cruzamiento melódico y de unísonos. **Se pega antes de publicar la página que la usa** |
+| `../base-de-datos/020-cruces-y-unisonos.sql` | Las respuestas de cruzamiento melódico y de unísonos. **Se pega antes de publicar la página que la usa** |
 | `../base-de-datos/013-melodia.sql` | Las tres respuestas del final de la melodía. **Se pega antes de publicar la página que abre ese grupo** |
 
 - **Direcciones** para enlaces y QR: `#incompleto`, `#alienigena`, `#tesitura`, `#distancia`, `#cruce`, `#unisono`, `#jefe`,

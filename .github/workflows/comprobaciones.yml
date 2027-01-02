@@ -36,6 +36,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install -g playwright@1.63.0 && playwright install --with-deps ${{ matrix.navegador }}
+      - run: node --test profesor/pruebas/temas.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
       - run: base-de-datos/pruebas/levantar.sh profesor/pruebas/profesor.test.mjs
         env:
           NAVEGADOR: ${{ matrix.navegador }}
@@ -67,5 +70,8 @@ jobs:
         env:
           NAVEGADOR: ${{ matrix.navegador }}
       - run: base-de-datos/pruebas/levantar.sh reglas/pruebas/registro.test.mjs
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
+      - run: base-de-datos/pruebas/levantar.sh camino/pruebas/camino.test.mjs
         env:
           NAVEGADOR: ${{ matrix.navegador }}

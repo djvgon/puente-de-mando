@@ -5,6 +5,7 @@ import { pantallaLista } from "./lista.js";
 import { leyenda, repasosDeHoy, semaforo } from "./semaforo.js";
 import { cuentaDe, comoEsta } from "./presencia.js";
 import { crearAnotador } from "./anotar.js";
+import { mandoDelCamino } from "./camino.js";
 import { pantallaTemas } from "./indice.js";
 import { SIN_REGLAS, TITULOS } from "../reglas/catalogo.js";
 
@@ -54,8 +55,9 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen
 
   // ---------- La clase ----------
   async function pantallaClase() {
-    const [clase, ahora, resumen, noCuadran, rechazadas, errores, [puenteALaHoja]] = await Promise.all([cargarClase(), rpc("practicando_ahora"), rpc("resumen_de_alumnos"),
-      fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc"), rpc("entradas_rechazadas"), fuente.pedir("errores?order=ocurrido_en.desc&limit=50"), fuente.pedir("puente?select=ultima_vez,listones_copiados_en,avisos")]);
+    const [clase, ahora, resumen, noCuadran, rechazadas, errores, [puenteALaHoja], caminos] = await Promise.all([cargarClase(), rpc("practicando_ahora"), rpc("resumen_de_alumnos"),
+      fuente.pedir("notas_que_no_cuadran?order=terminada_en.desc"), rpc("entradas_rechazadas"), fuente.pedir("errores?order=ocurrido_en.desc&limit=50"), fuente.pedir("puente?select=ultima_vez,listones_copiados_en,avisos"),
+      fuente.pedir("caminos?select=grupo_id,empieza,va").catch(() => null)]);   // null: falta pegar 019
     const de = new Map(resumen.map((r) => [r.codigo, r]));
     const directo = h("div", {}, practicando(clase, ahora));
     repaso = async () => renovar(directo, practicando(clase, await rpc("practicando_ahora")));
@@ -83,7 +85,7 @@ export function montar(pagina, fuente, { nombre, salir, ejemplo = false, almacen
         h("td.n", {}, r?.segundos_semana ? tiempo(r.segundos_semana) : "—"), h("td.n", {}, r?.fichas_semana || "—"), h("td.n", {}, r?.fichas ?? "—")); }))));
     return [h("h1", {}, "Grupos"), directo,
       h("section", {}, h("h2", {}, "Para revisar"), avisos.length ? h("ul.avisos", {}, avisos) : h("p.vacio", {}, "Nada que revisar.")),
-      clase.grupos.filter((g) => g.alumnos.length).map((g) => h("section", {}, h("h2", {}, g.rotulo), tabla(g.alumnos))),
+      clase.grupos.filter((g) => g.alumnos.length).map((g) => h("section", {}, h("h2", {}, g.rotulo), caminos && mandoDelCamino(g, caminos.find((k) => k.grupo_id === g.id), rpc), tabla(g.alumnos))),
       antiguos.length && h("details.antiguos", {}, h("summary", {}, `Ya no están en la lista (${antiguos.length})`), tabla(antiguos)),
       h("p.pie", {}, puenteALaHoja && !parado && `Fichas pasadas a tu hoja por última vez: ${fechaCorta(puenteALaHoja.ultima_vez)}, ${hora(puenteALaHoja.ultima_vez)}. `, copiado ? `Mínimos copiados de tu hoja por última vez: ${fechaCorta(copiado)}, ${hora(copiado)}.` : "Los mínimos de tu hoja no se han copiado todavía.")];
   }

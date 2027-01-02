@@ -744,9 +744,9 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       assert.deepEqual(await p.locator(".grupo .senal b").allTextContents(), ["Y", "M", "XS", "XN"]);
       assert.deepEqual(await p.locator(".grupo.cerrado small").allTextContents(), ["Se abre al vencer al monstruo del acorde o al de la melodía", "Se abre al vencer a los dos: al monstruo del acorde y al de la melodía"]);
       assert.equal(await p.locator(".parada.por-abrir").count(), 2); await cabe();
-      assert.match(await p.locator('a[href="#jefe"]').textContent(), /llevas 0/);
-      await p.click('a[href="#jefe"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor();
-      assert.equal(await p.locator("[data-empezar]").count(), 0);
+      assert.match(await p.locator('a[href="#jefe"]').textContent(), /Puedes ir ya, sin abrir los candados/);
+      await p.click('a[href="#jefe"]'); await p.getByText("Si lo vences, se abren los 6 candados que te faltan de su grupo.").waitFor(); await cabe();
+      assert.equal(await p.locator('[data-empezar="jefe"]').count(), 1);
       await p.click('a[href="#inicio"] >> nth=-1');
 
       await p.locator("details.grupo").first().waitFor(); await p.waitForTimeout(100);
@@ -789,7 +789,7 @@ test("el recorrido entero, en ordenador y en móvil: entrar, practicar, repasar 
       }
       await p.getByText("Descansa y vuelve luego").waitFor(); await p.click("[data-inicio]");
       // El de los enlaces, igual que el primero: con sus candados abiertos, a por él; y al vencerlo, el grupo siguiente con el suyo.
-      await p.click('a[href="#jefe-xs"]'); await p.getByText("Aún no puedes enfrentarte a él").waitFor(); await p.click("#seis"); await p.click('a[href="#jefe-xs"]'); await p.click('[data-empezar="jefe-xs"]');
+      await p.click('a[href="#jefe-xs"]'); await p.getByText("Si lo vences").waitFor(); await p.click("#seis"); await p.click('a[href="#jefe-xs"]'); await p.click('[data-empezar="jefe-xs"]');
       assert.match(await p.locator(".combate").textContent(), /quedan 14 vidas/); await cabe(); await p.click("[data-salir]");
       await p.click("#vencido"); assert.equal(await p.locator("details.grupo[open] summary b").textContent(), "M"); assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6); await cabe();
       await p.click("#seis"); await p.click('a[href="#jefe-m"]'); await p.click('[data-empezar="jefe-m"]');

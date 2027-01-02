@@ -213,6 +213,22 @@ test("el monstruo cae a los catorce aciertos, sin esperar a las quince preguntas
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
 });
 
+test("se va directo al monstruo sin abrir ningún candado; vencerlo los abre todos, y así se ve en otro aparato", async () => {
+  const correo = "clase.saul@example.com", p = await abrir();
+  await entrar(p, correo);
+  await p.click('a[href="#jefe"]'); await p.getByText("Si lo vences, se abren los 6 candados que te faltan de su grupo.").waitFor();
+  await p.click('[data-empezar="jefe"]');
+  for (let i = 0; i < 14; i++) { await contestar(p, true); await p.click("[data-seguir]"); }
+  await p.getByText("Se han abierto los 6 candados que te faltaban. Se ha abierto lo siguiente").waitFor(); await alDia(p);
+  const otro = await abrir(); await entrar(otro, correo); await otro.getByText("6 de 6 candados abiertos · Monstruo vencido").waitFor();
+  assert.equal(await otro.locator('a[href="#cruce"]').textContent().then((t) => /Superada con el monstruo/.test(t)), true);
+  // Del tercer grupo, cerrado, los candados esperan; a su monstruo ya se puede ir, y haber ido sin vencerlo no los abre.
+  assert.equal(await otro.locator('a[href="#directas-coro"]').count(), 0);
+  await otro.click('.grupo.cerrado a[href="#jefe-xn"]'); await otro.click('[data-empezar="jefe-xn"]'); await vuelta(otro, () => "correcto"); await alDia(otro);
+  await otro.click("[data-inicio]"); await otro.locator('.grupo.cerrado a[href="#jefe-xn"]').waitFor(); assert.equal(await otro.locator('a[href="#directas-coro"]').count(), 0);
+  assert.deepEqual([...p.fallos, ...otro.fallos], []);
+});
+
 test("sin conexión se sigue practicando, y al volver llega todo", async () => {
   const p = await abrir({ donde: "reglas/#unisono" }), antes = fotosDe(ALBA).length;
   await entrar(p, ALBA);
@@ -266,7 +282,7 @@ test("con el texto 013 pegado, la página antigua sigue guardando: una respuesta
   assert.deepEqual([vale(1, "cruce"), vale(1, "final"), vale(1, "fin_otra"), vale(2, "cruce"), vale(2, "final"), vale(2, "fin_otra")], [true, true, false, true, false, true]);
 });
 
-test("con el texto 019 pegado, el cruzamiento melódico y los unísonos se aceptan en la versión 3 y no en las de antes", () => {
+test("con el texto 020 pegado, el cruzamiento melódico y los unísonos se aceptan en la versión 3 y no en las de antes", () => {
   const vale = (version) => json(`select to_json(extensions.jsonb_matches_schema(esquema, '{"acorde":"XN·coro·DoM·67-64-60-48·74-69-57-41","tipo":"cruce_melodico","marcada":"cruce_melodico"}')) from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = ${version}`);
   assert.deepEqual([vale(1), vale(2), vale(3)], [false, false, true]);
   assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"unisono_sale","marcada":"unisono_sale"}'))`), "unisonos");
@@ -289,7 +305,7 @@ test("el acorde y la melodía, a la vez: un monstruo abre «lo que sí» y los d
   assert.deepEqual([...a.fallos, ...p.fallos], []);
 });
 
-test("lo de hace días toca repasarlo, se mezcla en la siguiente práctica y los seis candados despiertan al monstruo", async () => {
+test("lo de hace días toca repasarlo, y se mezcla en la siguiente práctica", async () => {
   hecha(BRUNO, "incompleto", quince("incompleto"), "9 days");
   let p = await abrir();
   await entrar(p, BRUNO);

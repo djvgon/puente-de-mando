@@ -7,6 +7,7 @@ Lo que ha hecho cada alumno, intento a intento, y la lista del curso. Se abre en
 | `principal.js` | Quién puede pasar |
 | `vista.js` | Las pantallas: «Grupos», un alumno, una ficha, «Seguimiento» y «Dominio» |
 | `anotar.js` | Anotar en clase los ejercicios escritos: temas, alumno y errores, y la nota se calcula sola |
+| `camino.js` | En cada grupo de A3: abrir o cerrar el camino de sus alumnos y decir por qué tema va la clase |
 | `presencia.js` | Trabajando, parado o fuera, y a partir de cuánto tiempo |
 | `lista.js` | «Alumnado», la lista del curso: cargarla, dar de alta, descartar y borrar |
 | `indice.js`, `indice/` | «Contenido musical»: el índice de A3 y A4 con los fragmentos de cada tema y las preguntas de cada cuestionario |
