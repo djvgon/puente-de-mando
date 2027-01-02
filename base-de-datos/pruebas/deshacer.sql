@@ -1,4 +1,4 @@
--- Quita del proyecto de PRUEBAS todo lo que ponen 001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 012, 014, 016, 018, 019 y los datos inventados.
+-- Quita del proyecto de PRUEBAS todo lo que ponen 001, 002, 003, 004, 005, 006, 007, 008, 009, 010, 012, 014, 016, 018, 019, 020 y los datos inventados.
 -- Antes, quitar el gancho de Authentication > Hooks: sin su función no se podría crear ninguna cuenta.
 -- Borra toda la actividad guardada: no usarlo nunca en el proyecto real.
 

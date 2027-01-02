@@ -51,7 +51,8 @@ async function vuelta(p, elegir) {
   let i = 0;
   for (; !(await p.locator(".final").count()); i++) {
     await p.locator(`[data-respuesta="${elegir(i, await p.evaluate(() => chuleta.tipo))}"]`).click();
-    if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+    if (await p.locator("[data-falta]").count()) await p.locator("[data-falta]").nth(1).click();
+    else if (await p.locator(".senalar").count()) { for (const v of [0, 3]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
     await p.click("[data-seguir]");
   }
   return i;
@@ -154,7 +155,8 @@ const conChuleta = (p) => p.route("**/reglas/practica.js", async (r) => {
 async function contestar(p, bien, senalada = true) {
   const { tipo, voces } = await p.evaluate(() => chuleta);
   await p.click(bien || !senalada ? `[data-respuesta="${tipo}"]` : `[data-respuesta]:not([data-respuesta="${tipo}"])`);
-  if (await p.locator(".senalar").count()) { for (const v of senalada ? voces : [(voces[0] + 1) % 4]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
+  if (await p.locator("[data-falta]").count()) await p.click(`[data-falta="${await p.evaluate((si) => { const [, dos, tres] = chuleta.triada.grados, n = (g) => ["do", "re", "mi", "fa", "sol", "la", "si"][g.letra] + ({ "-1": "♭", 1: "♯" }[g.alteracion] ?? ""); return n(si ? tres : dos); }, senalada)}"]`);
+  else if (await p.locator(".senalar").count()) { for (const v of senalada ? voces : [(voces[0] + 1) % 4]) await p.click(`.voces [data-tocar="${v}"]`); await p.click("[data-comprobar]"); }
 }
 const guardada = (correo, practica) => json(`select json_build_array(cardinality(fragmentos), terminada_en is not null, valores) from public.pasadas where aplicacion = 'reglas' and codigo = '${codigoDe(correo)}' and filtro ->> 'practica' = '${practica}'`);
 
@@ -205,6 +207,7 @@ test("el monstruo cae a los catorce aciertos, sin esperar a las quince preguntas
   await p.click('[data-empezar="jefe"]');
   for (let i = 0; i < 14; i++) { await p.getByText(i === 13 ? "Le queda 1 vida" : `Le quedan ${14 - i} vidas`).waitFor(); await contestar(p, true); await p.click("[data-seguir]"); }
   await p.getByText("Has vencido al monstruo del acorde").waitFor(); await alDia(p);
+  await p.getByText("Se ha abierto lo siguiente: al enlazar acordes, lo que sí hacer.").waitFor();
   assert.deepEqual(guardada(correo, "jefe"), [14, true, { aciertos: 14, total: 14 }]);
   const otro = await abrir(); await entrar(otro, correo); await otro.getByText("Monstruo vencido").waitFor();
   assert.deepEqual([...p.fallos, ...otro.fallos], []);
@@ -262,7 +265,7 @@ test("el final de la melodía: sus tres respuestas se guardan, cuentan para su r
   assert.deepEqual(await p.locator("[data-respuesta]").evaluateAll((l) => l.map((x) => x.dataset.respuesta)), ["fin_tonica", "fin_tercera", "fin_otra"]);
   const n = await vuelta(p, (i) => ["fin_tonica", "fin_tercera", "fin_otra"][i % 3]); await alDia(p);
   assert.equal(dentro("select count(*) from public.errores where aplicacion = 'reglas'"), "0");
-  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) { assert.equal(f.formato, 2); assert.match(f.datos.tipo, /^fin_/); assert.equal(f.aciertos === 1, f.datos.tipo === f.datos.marcada); }
+  const fotos = fotosDe(correo).slice(-n); for (const f of fotos) { assert.equal(f.formato, 3); assert.match(f.datos.tipo, /^fin_/); assert.equal(f.aciertos === 1, f.datos.tipo === f.datos.marcada); }
   const conceptos = json(`select json_agg(distinct privado.concepto_de(datos)) from public.registros where codigo = '${codigoDe(correo)}' and aplicacion = 'reglas' and datos ->> 'tipo' like 'fin%'`);
   assert.deepEqual(conceptos, ["reposo"]);
   const profe = await abrir({ donde: "profesor/#semaforo" });
@@ -279,19 +282,27 @@ test("con el texto 013 pegado, la página antigua sigue guardando: una respuesta
   assert.deepEqual([vale(1, "cruce"), vale(1, "final"), vale(1, "fin_otra"), vale(2, "cruce"), vale(2, "final"), vale(2, "fin_otra")], [true, true, false, true, false, true]);
 });
 
-test("vencer al monstruo de las quintas abre «La melodía de cada voz»; antes, está cerrada", async () => {
-  const correo = "clase.karen@example.com", ocupa = "clase.lucas@example.com";
-  hecha(ocupa, "jefe-xs", Array(20).fill("salto"), "1 minute");
-  const antes = await abrir({ enPreparacion: null }); await entrar(antes, ocupa);
-  await antes.locator(".grupo.cerrado", { hasText: "La melodía de cada voz" }).getByText("Se abre al vencer al monstruo de las quintas y octavas").waitFor();
-  assert.equal(await antes.getByText("En preparación").count(), 0);
-  // Vencido cuando eran veinte preguntas, con dos fallos en medio: ahora serían 13 de 15, pero sigue vencido.
-  hecha(correo, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute", [8, 13]);
-  const p = await abrir({ enPreparacion: null }); await entrar(p, correo);
-  await p.locator("details.grupo[open]", { hasText: "La melodía de cada voz" }).locator('a[href="#reposo"]').waitFor();
-  assert.equal(await p.locator("details.grupo[open] a.regla").count(), 6);
-  await p.goto(`${s.origen}/reglas/#saltos`); await p.locator("#pagina").getByText("Son recomendaciones para escribir las voces de la armonía").waitFor();
-  assert.deepEqual([...antes.fallos, ...p.fallos], []);
+test("con el texto 020 pegado, el cruzamiento melódico y los unísonos se aceptan en la versión 3 y no en las de antes", () => {
+  const vale = (version) => json(`select to_json(extensions.jsonb_matches_schema(esquema, '{"acorde":"XN·coro·DoM·67-64-60-48·74-69-57-41","tipo":"cruce_melodico","marcada":"cruce_melodico"}')) from privado.formatos where aplicacion = 'reglas' and tipo = 'foto' and version = ${version}`);
+  assert.deepEqual([vale(1), vale(2), vale(3)], [false, false, true]);
+  assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"unisono_sale","marcada":"unisono_sale"}'))`), "unisonos");
+  assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"fin_otra","marcada":"fin_tonica"}'))`), "reposo");
+  assert.equal(json(`select to_json(privado.concepto_de('{"tipo":"cruce_melodico","marcada":"correcto"}'))`), "cruce_melodico");
+});
+
+test("el acorde y la melodía, a la vez: un monstruo abre «lo que sí» y los dos, «lo que no»; lo ya empezado no se cierra", async () => {
+  const uno = "clase.lucas@example.com", dos = "clase.karen@example.com";
+  hecha(uno, "jefe-m", Array(15).fill("salto"), "1 minute");
+  const a = await abrir({ enPreparacion: null }); await entrar(a, uno);
+  await a.locator("details.grupo[open]", { hasText: "lo que sí hacer" }).locator('a[href="#comunes"]').waitFor();
+  assert.deepEqual(await a.locator(".grupo.cerrado small").allTextContents(), ["Ya solo te falta vencer al monstruo del acorde"]);
+  // Vencido cuando eran veinte preguntas, con dos fallos en medio: ahora serían 13 de 15, pero sigue vencido. Y sin los otros dos, no se le cierra.
+  hecha(dos, "jefe-xn", Array(20).fill("quinta_directa"), "1 minute", [8, 13]);
+  const p = await abrir({ enPreparacion: null }); await entrar(p, dos);
+  await p.locator("details.grupo", { hasText: "lo que no hacer" }).getByText("Monstruo vencido").waitFor();
+  assert.equal(await p.locator(".grupo.cerrado").count(), 0);
+  await p.goto(`${s.origen}/reglas/#saltos`); await p.click(".regla-va summary"); await p.locator("#pagina").getByText("Son recomendaciones para escribir las voces de la armonía").waitFor();
+  assert.deepEqual([...a.fallos, ...p.fallos], []);
 });
 
 test("lo de hace días toca repasarlo, y se mezcla en la siguiente práctica", async () => {
@@ -301,7 +312,7 @@ test("lo de hace días toca repasarlo, y se mezcla en la siguiente práctica", a
   await p.locator(".repaso").getByText("Acorde incompleto").waitFor();
   assert.equal(await p.locator('a[href="#incompleto"] .candado[src*="verde"]').count(), 1);
   await p.click('a[href="#cruce"]'); await p.click('[data-empezar="cruce"]');
-  assert.match(await p.locator(".aviso").textContent(), /lo que ya has superado/);
+  assert.deepEqual(await p.locator(".aviso").allTextContents(), ["Identifica el error en este acorde, si lo hay.", "Pulsa «Pista» para ver qué puede salir en este cuestionario."]);
   await vuelta(p, fallando("cruce"));
   await alDia(p);
   assert.equal(fotosDe(BRUNO).slice(15).filter((f) => f.datos.tipo === "incompleto").length, 1, "un acorde de la regla superada");

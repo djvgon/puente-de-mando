@@ -31,7 +31,7 @@ const app = montar({ cabecera: $("cabecera"), pagina: $("pagina"), reglas: $("re
 
 // `como`: aciertos de las diez últimas de cada regla.
 const historial = (como, hace) => TODOS.flatMap((c, i) => Array.from({ length: (como[i] ?? null) === null ? 0 : 10 }, (_, k) => { const t = CONCEPTOS[c].tipos[k % CONCEPTOS[c].tipos.length]; return { tipo: t, marcada: k < 10 - como[i] ? "correcto" : t, cuando: ahora() - hace * DIA + (i * 10 + k) * 60000 }; }));
-const cuestionarios = (mejores) => Object.fromEntries(TODOS.flatMap((c, i) => (mejores[i] ? [[CONCEPTOS[c].familia === "XN" ? `${c}-piano` : c, { mejor: mejores[i], total: 10 }]] : [])));
+const cuestionarios = (mejores) => Object.fromEntries(TODOS.flatMap((c, i) => (mejores[i] ? [[CONCEPTOS[c].familia === "XN" ? `${c}-${CONCEPTOS[c].texturas?.[0] ?? "piano"}` : c, { mejor: mejores[i], total: 10 }]] : [])));
 const FICHAS = [["A-5", 9.4, 8.1, 7.5, 6.8], ["A-6", 8.2, null, 6.3, 5.1], ["A-7", 9.2, null, 7.8, null], ["A-8", 6.5, null, null, null]].flatMap(([leccion, ...notas]) =>
   notas.flatMap((nota, i) => (nota === null ? [] : [{ leccion, modo: MODOS[i][1], nota, minimo: ["A-5", "A-6"].includes(leccion) ? 6 : 9 }])));
 const irA = (datos) => { if (!e.dentro) cambiar({ dentro: true, alumno: true, nombre: "Estudiante de ejemplo" }); mostrar(false); history.replaceState(null, "", "#inicio"); app.poner(datos); };
@@ -39,9 +39,9 @@ $("cero").onclick = () => { desfase = 0; irA({ respuestas: [], marcas: {} }); };
 $("mitad").onclick = () => irA({ respuestas: historial([10, 9, 4, 7, null, null], 2), marcas: cuestionarios([10, 9, 6, 8]), fichas: FICHAS });
 // Los dos mandos siguientes van sobre el grupo por el que se vaya: abrir sus candados y vencer a su monstruo.
 function avanzar(vencer) {
-  const claves = Object.keys(GRUPOS), marcas = app.datos.marcas, va = claves.findIndex((f) => !(marcas[GRUPOS[f].jefe]?.mejor >= 14)), hasta = claves.slice(0, va < 0 ? claves.length : va + 1);
+  const claves = ["Y", "XS", "M", "XN"], marcas = app.datos.marcas, va = claves.findIndex((f) => !(marcas[GRUPOS[f].jefe]?.mejor >= 14)), hasta = claves.slice(0, va < 0 ? claves.length : va + 1);
   const nuevas = Object.fromEntries(hasta.flatMap((f, i) => [...GRUPOS[f].candados.map((id) => [id, { mejor: 9, total: 10 }]), ...(vencer || i < hasta.length - 1 || va < 0 ? [[GRUPOS[f].jefe, { mejor: 14, total: 15 }]] : [])]));
-  irA({ respuestas: historial(TODOS.map((c, i) => (hasta.includes(CONCEPTOS[c].familia) ? [10, 9, 9, 8, 10, 10, 9, 10, 9, 8, 9, 10, 10, 9, 8, 9, 10][i] : null)), 0.1), marcas: nuevas, fichas: FICHAS });
+  irA({ respuestas: historial(TODOS.map((c, i) => (hasta.includes(CONCEPTOS[c].familia) ? [10, 9, 9, 8, 10, 10, 9, 10, 9, 8, 9, 10, 10, 9, 8, 9, 10, 9][i] : null)), 0.1), marcas: nuevas, fichas: FICHAS });
 }
 $("seis").onclick = () => avanzar(false);
 $("vencido").onclick = () => avanzar(true);

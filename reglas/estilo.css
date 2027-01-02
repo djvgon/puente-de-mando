@@ -4,7 +4,7 @@
 body { margin: 0; background: var(--fondo); color: var(--tinta); font: 1rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 h1, h2, h3, p, ul { margin: 0; }
 h2:focus { outline: none; }
-h2, h3, .entrada p, .presentacion p, .globo p, .nota, dialog li { font-family: Georgia, "Times New Roman", serif; }
+h2, h3, .entrada p, .globo p, .nota, dialog li { font-family: Georgia, "Times New Roman", serif; }
 h2 { font-size: 1.5rem; font-weight: 400; line-height: 1.2; }
 button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; border-radius: 6px; border: 1px solid var(--linea); background: var(--papel); padding: .5rem .9rem; }
 :where(html:not(.raton-quieto)) button:hover { border-color: var(--marca); }
@@ -38,7 +38,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .senalar :is(h3, p, button) { grid-column: 1 / -1; } .respuestas.senalar button { text-align: center; } .voces { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; } .respuestas.senalar .voces button { grid-column: auto; padding-inline: .2rem; font-size: .93rem; } .voces [aria-pressed="true"] { background: var(--lila); border-color: var(--viva); box-shadow: inset 0 0 0 1px var(--viva); font-weight: 700; }
 .senalar button:disabled { opacity: .45; cursor: default; }
 .partitura .tonalidad { font: 15px Georgia, "Times New Roman", serif; }
-.partitura .grado { font: 700 22px Georgia, "Times New Roman", serif; } .partitura .cifra { font: 700 15.5px Georgia, "Times New Roman", serif; }
+.partitura .grado { font: 700 22px Georgia, "Times New Roman", serif; } .partitura .cifra { font: 700 15.5px Georgia, "Times New Roman", serif; } .partitura .cifra.suelta { font-size: 18px; }
 .partitura .quinta { fill: #fff; font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 .partitura .intervalo { font-size: 15px; font-weight: 700; } .partitura .marcada { color: var(--mal); font-weight: 700; } .partitura .marcada .intervalo { font-size: 13.5px; } .partitura:has(.hilo) .intervalo { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .partitura .hilo { color: #8a8393; } .partitura .su-nota { font-weight: 700; } .partitura .rotulo.marcada { font-weight: 400; }
 
@@ -46,10 +46,12 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .extrema { color: #c62318; } .practicable { color: #1b7f43; } .central { color: #1d57c9; } .partitura .fuera { color: var(--marca); }
 .partitura .rotulo.escalon { font-weight: 600; stroke: none; }
 .partitura .rotulo.escalon.subida { font-size: 17px; font-weight: 700; }
-.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada) .rotulo { font-weight: 600; }
-.papel:not(.ancho):has(.grado) button { bottom: auto; top: .4rem; }
+.partitura :is(.extrema, .practicable, .central, .fuera).rotulo, :is(.fuera, .marcada, .central) .rotulo { font-weight: 600; }
+.papel:not(.ancho):has(.grado, .con-cifras) button { bottom: auto; top: .4rem; }
+/* En los móviles más estrechos, encima de la partitura, para no tapar la soprano. */
+@media (max-width: 24rem) { .papel:not(.ancho):has(.con-cifras) button { position: static; display: block; margin: .15rem 0 .2rem auto; } }
 /* Con la tesitura al lado, el acorde ocupa todo el ancho y el botón baja para no taparla. */
-.papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; } .papel.ancho .partitura:has(.hilo) { max-width: 29.2rem; }
+.papel.ancho .partitura { max-width: none; } .papel.ancho .melodia { max-width: 34rem; } .papel.ancho .partitura:is(:has(.hilo), .con-arreglo) { max-width: 29.2rem; }
 .papel.ancho button { position: static; display: block; margin: 0 0 .2rem auto; }
 .superada { color: var(--bien); }
 .zonas { list-style: none; padding: 0; margin-top: .4rem; font-size: .9rem; }
@@ -72,10 +74,14 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .grupo { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .4rem .6rem; }
 .grupo summary { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .2rem .3rem; cursor: pointer; list-style: none; border-radius: 8px; } .grupo summary::-webkit-details-marker { display: none; } .grupo summary:hover { background: var(--lila); }
 .grupo summary::after { content: ""; width: .5rem; height: .5rem; margin: 0 .4rem 0 auto; border: solid var(--marca); border-width: 0 2px 2px 0; transform: rotate(45deg); } .grupo[open] summary::after { transform: rotate(225deg); }
-.grupo summary b { min-width: 2.4rem; padding: .1rem .45rem; border-radius: 6px; background: var(--marca); color: #fff; text-align: center; }
+.senal { flex: none; display: grid; justify-items: center; width: 3rem; } .senal svg { display: block; width: 100%; height: auto; }
+.senal b { margin-top: .15rem; min-width: 2rem; padding: 0 .35rem; border: 1.5px solid var(--tinta); border-radius: 4px; background: #fff; color: var(--tinta); font: 700 .8rem/1.25 system-ui, sans-serif; text-align: center; }
 .grupo summary strong, .grupo.cerrado strong { display: block; font: 700 1.05rem/1.25 Georgia, "Times New Roman", serif; } .grupo summary small, .grupo.cerrado small { color: var(--suave); font-size: .85rem; }
 .grupo ul { list-style: none; margin-top: .3rem; padding: 0 0 .2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .5rem; } .grupo li:has(.jefe), .grupo .doble { grid-column: 1 / -1; }
-.grupo.cerrado { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; background: none; border-style: dashed; } .grupo.cerrado .candado { width: 1.6rem; height: 2.2rem; } .grupo.cerrado a { display: inline-flex; align-items: center; min-height: 44px; color: var(--marca); }
+.grupo.cerrado { display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; background: none; border-style: dashed; } .grupo.cerrado p { flex: 1; } .grupo.cerrado .candado { width: 1.6rem; height: 2.2rem; } .grupo.cerrado a { display: inline-flex; align-items: center; min-height: 44px; color: var(--marca); }
+.itinerario { display: flex; align-items: center; justify-content: center; gap: .3rem; max-width: 24rem; margin: 0 auto .9rem; } .itinerario .ramas { display: grid; gap: .5rem; } .itinerario > svg { flex: 1; max-width: 5rem; height: 9.5rem; align-self: stretch; } .itinerario path { fill: none; stroke: var(--viva); stroke-width: 3; vector-effect: non-scaling-stroke; } .itinerario path.por-abrir { stroke: #b9b3c2; stroke-dasharray: 5 5; }
+.parada { position: relative; display: grid; justify-items: center; } .parada small { position: absolute; top: 100%; margin-top: .2rem; white-space: nowrap; color: var(--suave); font-size: .8rem; } .parada.por-abrir .senal { filter: grayscale(1); opacity: .5; } .parada.hecha::after { content: "✓"; position: absolute; top: -.35rem; right: -.8rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #1f7a3d; color: #fff; font: 700 .85rem/1.25rem system-ui, sans-serif; text-align: center; }
+.doble.cerrada { opacity: .8; } .doble.cerrada .candado { width: 1.6rem; height: 2.2rem; }
 .grupos + .nota { max-width: 52rem; margin-inline: auto; } .grupos .nota { margin-top: 0; }
 .mas { margin-top: .8rem; } .fichas.corta { display: block; max-width: 34rem; }
 .regla { display: flex; align-items: center; gap: .5rem; height: 100%; min-height: 44px; padding: .35rem .3rem; color: inherit; text-decoration: none; border-radius: 8px; } a.regla:hover { background: var(--lila); }
@@ -84,7 +90,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .regla.jefe { background: var(--ciruela); color: #fff; } .regla.jefe small { color: #d8cbe4; } .regla.jefe .superada { color: #8fe0ad; } a.regla.jefe:hover { background: #38244a; }
 /* Una regla del enlace: su nombre y sus puntos, y al lado los candados de piano y de coro */
 .doble { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .2rem .4rem; padding: .3rem; } .doble strong { display: block; font-size: .93rem; line-height: 1.2; } .doble small { display: block; color: var(--suave); font-size: .8rem; }
-.doble .regla { flex-direction: column; gap: 0; min-width: 3.6rem; font-size: .8rem; text-align: center; }
+.doble .regla:last-child { grid-column: 3; } .doble .regla { flex-direction: column; gap: 0; min-width: 3.6rem; font-size: .8rem; text-align: center; }
 .candado { flex: none; width: 2.3rem; height: 3.1rem; object-fit: contain; }
 .candado.grande { width: 6rem; height: 8rem; }
 .repaso small, .guarida small { display: block; color: var(--suave); font-size: .875rem; margin-top: .15rem; }
@@ -94,10 +100,7 @@ main { max-width: 68rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
 .guarida strong { font-size: 1.2rem; } .guarida small, .guarida .marca { color: #d8cbe4; } .guarida .superada { color: #8fe0ad; }
 .monstruo { flex: none; width: 8rem; height: auto; overflow: visible; }
 .volver { margin-bottom: .8rem; } .volver a { color: var(--marca); }
-.presentacion { display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.25rem; }
-.presentacion:not(.guarida) { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
-.presentacion h2 { display: flex; align-items: center; gap: .6rem; } .presentacion > .ejemplo { flex: 0 0 13rem; } .presentacion > .ejemplo:has(.melodia) { flex-basis: 20rem; } .presentacion .monstruo { width: 11rem; }
-.presentacion > div { display: grid; gap: .7rem; justify-items: start; max-width: 34rem; } .marca { color: var(--suave); }
+.marca { color: var(--suave); }
 a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; background: var(--marca); color: #fff; font-weight: 600; text-decoration: none; }
 .fichas { margin-top: .9rem; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
 .fichas table { width: 100%; border-collapse: collapse; table-layout: fixed; } .fichas th:first-child { width: 36%; }
@@ -122,7 +125,11 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .papel { position: relative; background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: .25rem .5rem; }
 .papel .partitura { max-width: 17rem; margin: 0 auto; }
 .papel button { position: absolute; right: .4rem; bottom: .4rem; font-size: .9rem; padding: .35rem .7rem; }
-.respuestas { display: grid; gap: .4rem; align-content: start; }
+/* Un borde solo no se entiende como algo que se pulsa (Diego, por lo que ve en clase): los botones van rellenos y con canto. Las respuestas, todas iguales. */
+.papel button[data-oir] { border: 0; background: var(--lila); color: var(--marca); font-weight: 600; box-shadow: 0 3px 0 #d3bfe2; }
+.respuestas > button:not(.principal), .voces button { box-shadow: 0 3px 0 #d3bfe2; } :is(.respuestas > button:not(.principal), .voces button, .papel button[data-oir]):active { transform: translateY(2px); box-shadow: 0 1px 0 #d3bfe2; }
+.respuestas { display: grid; gap: .55rem; align-content: start; }
+.respuestas .avisos { grid-column: 1 / -1; margin-bottom: 1rem; } .avisos p { margin: 0; } .avisos p + p { margin-top: .35rem; }
 .respuestas .aviso, .respuestas .paso { grid-column: 1 / -1; } .respuestas .paso { margin-top: .3rem; font-size: 1.15rem; line-height: 1.3; }
 .respuestas button { text-align: left; line-height: 1.3; }
 .globo { position: relative; align-self: start; padding: 1rem 1.1rem; border-radius: 12px; background: var(--fondo-globo); border: 2px solid var(--color-globo); }
@@ -131,6 +138,15 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .globo.mal { --color-globo: var(--mal); --fondo-globo: var(--mal-suave); }
 .globo h3 { color: var(--color-globo); font-size: 1.15rem; line-height: 1.25; }
 .globo p { margin-top: .5rem; }
+/* La pista: se abre y se cierra sin salir de la pregunta */
+#ver-pista { display: inline-flex; align-items: center; gap: .35rem; border-radius: 22px; } #ver-pista[hidden] { display: none; } .banda #ver-pista { min-height: 38px; padding: .3rem 1rem; border: 0; background: #ffd23f; color: var(--ciruela); font-weight: 700; box-shadow: 0 3px 0 #c99700; } .banda #ver-pista:active { transform: translateY(2px); box-shadow: 0 1px 0 #c99700; } .banda #ver-pista[aria-expanded="true"] { background: #fff; color: var(--marca); box-shadow: 0 3px 0 #d9c4e8; }
+.pista { grid-column: 1 / -1; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: .2rem .9rem; border-radius: 10px; background: var(--lila); text-align: left; } .globo .pista { margin-top: .9rem; background: rgb(255 255 255 / .75); color: var(--tinta); }
+.pista h4 { margin: 0; padding: .7rem 0 .1rem; border-top: 1px solid var(--linea); font: italic 1.05rem Georgia, "Times New Roman", serif; color: var(--marca); }
+.pista details + details { border-top: 1px solid var(--linea); } .pista summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; cursor: pointer; } .pista summary::-webkit-details-marker { display: none; }
+.pista summary::after { content: ""; width: 9px; height: 9px; margin: 0 .3rem .3rem 0; border: solid var(--marca); border-width: 0 2px 2px 0; transform: rotate(45deg); } .pista [open] summary::after { transform: rotate(225deg); margin-bottom: -.3rem; }
+.pista details > p { margin: 0 0 .6rem; font-size: .95rem; line-height: 1.4; } .pista details > .partitura { max-width: 14rem; margin: 0 auto .6rem; padding: .3rem; border-radius: 8px; background: var(--papel); } .pista details > :is(.partitura:has(.hilo), .melodia) { max-width: 23rem; }
+.pista p { font-family: inherit; } #ver-pista svg { flex: none; } .respuestas:has(.pista) .avisos { display: none; } .pregunta:has(.pista) > .papel { align-self: start; }
+.pista .tesituras { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin: .6rem 0; padding: .4rem; border-radius: 8px; background: var(--papel); }
 .globo button { margin-top: .9rem; width: 100%; }
 /* El platillo de la nota alienígena */
 .respuestas button:has(.platillo) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: 0; }
@@ -138,7 +154,7 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 .platillo .luz { fill: #ffe45c; }
 .platillo .rayo { opacity: .35; }
 
-@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .guarida .monstruo { width: 6.2rem; } .presentacion { flex-wrap: wrap; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas [data-respuesta="correcto"] ~ [data-respuesta]:nth-of-type(even):last-of-type { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
+@media (max-width: 43.99rem) { .fichas thead th, .fichas thead th:first-child { font-size: .72rem; } .guarida .monstruo { width: 6.2rem; } .fichas table + table thead { display: none; } .fichas table + table { border-top: 1px solid var(--linea); } .corcheas-y-menu { gap: .9rem; } .pestanas { flex: 1; justify-content: space-between; gap: .8rem; font-size: .86rem; line-height: 1.15; } .banda { min-height: 44px; } .banda h1 { font-size: 1.1rem; } .respuestas .platillo { width: 2.7rem; height: 2.1rem; } .respuestas button:has(.platillo) { gap: .2rem; padding-right: .4rem; } .respuestas { grid-template-columns: 1fr 1fr; } .respuestas [data-respuesta="correcto"] { grid-column: 1 / -1; } .respuestas [data-respuesta="correcto"] ~ [data-respuesta]:nth-of-type(even):last-of-type { grid-column: 1 / -1; } .respuestas button { padding: .4rem .7rem; } .papel .partitura { max-width: 14.5rem; } main { padding-top: .8rem; } }
 @media (min-width: 44rem) {
   .fichas:not(.corta) { display: grid; grid-template-columns: 1fr 1fr; } .fichas table + table { border-left: 1px solid var(--linea); }
   .grupo ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .doble { max-width: 30rem; }
@@ -159,7 +175,7 @@ a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 
 
 dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 12px; padding: 1.25rem; color: inherit; background: var(--papel); }
 dialog::backdrop { background: rgb(36 22 48 / .6); }
-dialog li { margin-top: .9rem; } dialog li:has(.partitura) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: center; gap: 0 1rem; } dialog li .partitura { max-width: 14rem; } dialog li .partitura:has(.hilo) { max-width: 19rem; } dialog ul { list-style: none; padding: 0; }
+dialog li { margin-top: .9rem; } dialog li:has(.partitura) { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); align-items: center; gap: 0 1rem; } dialog li .partitura { max-width: 14rem; } dialog li .partitura:has(.hilo) { max-width: 19rem; } dialog li .ademas { grid-column: 1 / -1; margin-top: .5rem; } dialog li .ademas p { margin: 0 0 .5rem; } dialog ul { list-style: none; padding: 0; }
 dialog small { color: var(--suave); white-space: nowrap; }
 dialog h3 { margin-top: 1.25rem; }
 dialog button { margin-top: 1rem; width: 100%; }
@@ -192,8 +208,6 @@ dialog button { margin-top: 1rem; width: 100%; }
 .regla > .signos { width: 5rem; height: 3.4rem; }
 .combate { padding: 0 .9rem 0 0; overflow: hidden; } .combate > .escena { flex: 0 0 60%; mask-image: linear-gradient(90deg, #000 85%, #0000); } .combate .signos { width: 88%; height: 10rem; margin: .5rem 0; }
 .final > .escena { border-radius: 14px; overflow: hidden; } .final .signos { width: 80%; height: 13rem; margin: 1.5rem 0; }
-.presentacion.guarida { background: linear-gradient(#170c20a6, #170c20a6), url(dibujos/teatro.webp) 50% 40% / cover; }
-.presentacion > .signos { width: 15rem; height: 12rem; }
 @media (max-width: 43.99rem) { .combate { gap: .3rem; padding-right: .7rem; } .combate > .escena { flex-basis: 66%; } .combate .signos { height: 7.5rem; margin: .35rem 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .signos .cae { animation: caer .8s cubic-bezier(.5, 0, .9, .6) both; } .signos .vuelve { animation: volver .7s cubic-bezier(.3, 1.5, .5, 1) both; }
@@ -206,3 +220,68 @@ dialog button { margin-top: 1rem; width: 100%; }
 @keyframes caer { from { transform: none; opacity: 1; } 60% { opacity: 1; } to { transform: translateY(90px) rotate(50deg); opacity: 0; } }
 @keyframes volver { from { transform: translateY(60px) rotate(-40deg); opacity: 0; } }
 @keyframes abalanzarse { 45% { transform: scale(1.18); } }
+/* La entrada de cada práctica: papel claro para la música, fondo oscuro para el juego. Siempre igual, para no tener que leer (Diego, 26-XII-2026). */
+.solo-oido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.llegada { max-width: 34rem; margin-inline: auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--linea); background: var(--papel); }
+.musica-va { display: grid; gap: .5rem; padding: 1rem 1.25rem 1.1rem; }
+.musica-va h2 { display: flex; align-items: center; gap: .5rem; font: 600 .95rem/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--suave); } .musica-va h2 .candado { width: 1.2rem; height: 1.6rem; }
+.pregunta-va { font: 1.55rem/1.2 Georgia, "Times New Roman", serif; }
+.muestra-va { display: grid; justify-items: center; gap: .3rem; } .muestra-va > :is(.escalas, .partitura, svg) { width: 100%; max-width: 24rem; }
+.muestra-va .papel { border: 0; padding: 0; margin: 0; background: none; } .muestra-va button:disabled { opacity: 1; cursor: default; }
+.contestado { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; } .contestado b { padding: .3rem .85rem; border-radius: 999px; background: var(--bien-suave); color: var(--bien); font-size: 1.1rem; } .contestado b::before { content: "✓ "; }
+.contestado b:not(:first-of-type)::before { content: ""; }
+.regla-va summary { min-height: 44px; display: flex; align-items: center; color: var(--marca); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; } .regla-va p { font-family: Georgia, "Times New Roman", serif; margin-bottom: .6rem; }
+.juego-va { display: grid; gap: .9rem; padding: 1.1rem 1.25rem 1.25rem; color: #fff; background: var(--ciruela); } .juego-va .principal { width: 100%; min-height: 56px; font-size: 1.2rem; border-radius: 10px; } .juego-va .marca { color: #d8cbe4; text-align: center; font-size: .93rem; }
+.camino { display: flex; align-items: center; gap: .3rem; min-height: 3.6rem; } .camino small { font-size: .8rem; white-space: nowrap; color: #d8cbe4; }
+.camino i { flex: 1; height: 14px; border-radius: 7px; background: #5a4a6b; animation: llenar .2s var(--llega) forwards; }
+.camino .meta { flex: none; display: grid; justify-items: center; margin-left: .3rem; } .camino .meta .candado { grid-area: 1 / 1; width: 2rem; height: 2.7rem; } .camino .meta small { grid-row: 2; }
+.camino .meta .candado:nth-of-type(1) { animation: irse .1s var(--llega) forwards; } .camino .meta .candado:nth-of-type(2) { animation: ganar .6s var(--llega) backwards; }
+.camino i.fallo { animation-name: fallar; }
+@keyframes fallar { to { background: #ff5d73; } }
+@keyframes llenar { to { background: #4fc07f; } }
+@keyframes ganar { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.25); } 100% { transform: none; } }
+@keyframes irse { to { opacity: 0; } }
+.del-monstruo .superada { color: #8fe0ad; }
+.del-monstruo .musica-va { color: #fff; } .del-monstruo .musica-va h2 { color: #d8cbe4; } .del-monstruo { border-color: var(--ciruela); }
+@media (prefers-reduced-motion: reduce) { .camino :is(i, .candado) { animation-duration: .01s !important; animation-delay: 0s !important; } }
+.del-monstruo .musica-va { background: linear-gradient(#170c20d9, #170c2040 45%), url(dibujos/teatro.webp) 50% 40% / auto, #170c20; background-size: auto, auto 150%; padding-bottom: 1rem; } .del-monstruo .signos { width: 100%; max-width: 24rem; height: 15rem; }
+.juego-va .superada { color: #8fe0ad; } .camino .meta small { margin-top: .3rem; } .contestado b { text-align: center; text-wrap: balance; }
+.partitura .colores { font-size: 10.5px; font-weight: 600; stroke: none; } .partitura .colores tspan { fill: currentColor; } .partitura .de-quien { font-weight: 700; }
+.memorizar { margin: .6rem 0; padding: .6rem .7rem; border-radius: 8px; background: var(--papel); } .memorizar p { margin: 0 0 .5rem; } .memorizar svg { max-width: 22rem; margin-inline: auto; }
+.parentesco .voz { fill: var(--lila); stroke: none; } .parentesco text { stroke: none; fill: currentColor; font: 600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .parentesco .notas { font-weight: 400; font-size: 13px; } .parentesco .cuanto { font-size: 15px; font-weight: 700; } .parentesco .hacia { font-size: 12px; } .parentesco .quintas { color: #1d57c9; } .parentesco .octavas { color: var(--marca); }
+.once-lineas { max-width: 25rem !important; margin: .6rem auto; padding: .3rem; border-radius: 8px; background: var(--papel); } .once-lineas :is(.cabecera, .leyenda-va) { font: 600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .once-lineas .leyenda-va { font-size: 12px; font-weight: 400; } .once-lineas .rotulo { font-size: 12.5px; }
+/* La partitura que se explica sola (pasos.js) */
+pasos-de-partitura { display: grid; max-width: 21rem; margin: 0 auto .4rem; padding: .5rem; border-radius: 10px; background: var(--papel); border: 1px solid var(--linea); color: var(--tinta, #221a2e); }
+pasos-de-partitura figure { grid-area: 2 / 1; margin: 0; visibility: hidden; display: flex; flex-direction: column; justify-content: space-between; } pasos-de-partitura figure.ahora { visibility: visible; }
+.con-casos pasos-de-partitura .partitura { max-width: none; padding: 0; } pasos-de-partitura .apagado { opacity: .22; } pasos-de-partitura .mandos { grid-row: 3; justify-content: center; }
+pasos-de-partitura .intervalo { paint-order: stroke; stroke: var(--papel); stroke-width: 5px; stroke-linejoin: round; }
+pasos-de-partitura figcaption { position: relative; padding: .3rem .2rem .2rem 2.5rem; font: 1rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; } .pregunta-paso { font: 700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.numero-paso circle { fill: var(--papel); stroke: var(--marca); stroke-width: 1.6; } .numero-paso text { font: 700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: var(--marca); } .numero-paso.va circle { fill: var(--marca); } .numero-paso.va text { fill: #fff; }
+.disco { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; position: absolute; left: .2rem; top: .2rem; border-radius: 50%; background: var(--marca); color: #fff; font-size: 1.15rem; line-height: 1; }
+.mandos { display: flex; align-items: center; gap: .4rem; } .mandos button, dialog .mandos button { position: static; flex: none; width: auto; margin: 0; text-align: center; min-width: 44px; min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 8px; background: #ece2f7; color: var(--marca); font: 700 1rem -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow: 0 3px 0 #cfb9e8; cursor: pointer; }
+/* El tiempo, como en las historias de Instagram: un tramo por escena, que se llena. Al llenarse, pasa a la siguiente (pasos.js). */
+.van { grid-row: 1; display: flex; gap: .25rem; padding: 0 .1rem .3rem; } .van i { flex: 1; height: 5px; border-radius: 3px; background: #ddd3e8; overflow: hidden; } .van i::after { content: ""; display: block; height: 100%; background: var(--marca); transform: scaleX(0); transform-origin: left; } .van i.vista::after { transform: none; }
+.partitura :is(.se-va, .se-va-luego, .queda-gris, .viaja) { opacity: 0; } .partitura .en-el-dibujo { font-size: 12px; font-weight: 600; } .traza { stroke-dasharray: 1; } .partitura :is(.salta, .late) { transform-box: fill-box; transform-origin: center; }
+.mandos svg { width: 1em; height: 1em; margin-right: .4em; vertical-align: -.1em; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .van i.va::after { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .van i.va::after { animation: correr var(--escena, 6s) linear both; }
+  .ahora .aparece { animation: aparece .45s var(--d) ease-out both; } .ahora :is(.se-va, .se-va-luego) { animation: se-va .35s var(--d) ease-in both; }
+  .ahora .salta { animation: salta .5s var(--d) cubic-bezier(.3, 1.6, .5, 1) both; } .ahora .traza { animation: trazar var(--dura) var(--d) ease-in-out both; }
+  .ahora .queda-gris { animation: se-va .35s var(--d) ease-in both; } .ahora .viaja { animation: viajar 1s var(--d) ease-in-out forwards; } .ahora .late { animation: latir 1.5s var(--d) ease-in-out infinite; } .ahora .tiembla { animation: golpe .5s var(--d); }
+  .ahora .quieta :is(.traza, .salta) { animation: none; }
+  .quieto *, .quieto *::after { animation-play-state: paused !important; }
+}
+@keyframes correr { to { transform: none; } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes se-va { from { opacity: 1; } }
+@keyframes salta { from { opacity: 0; transform: scale(.3); } }
+@keyframes trazar { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes viajar { 0% { opacity: 1; transform: translate(var(--dx), var(--dy)); } 99.9% { opacity: 1; transform: none; } 100% { opacity: 1; } }
+@keyframes latir { 50% { transform: scale(1.14); } }
+.con-casos p { margin: .9rem 0 .4rem; } .con-casos .partitura { display: block; width: 100%; max-width: 15rem; margin: 0 auto; border-radius: 8px; background: var(--papel); } .con-casos + p { margin-top: .6rem !important; } .partitura .rotulo.de-voz { font-size: 13.5px; } .con-casos .partitura:is(:has(.hilo), .con-arreglo) { max-width: 21rem; } .con-casos .melodia { max-width: 25rem; } .pista .con-casos p { font-size: .95rem; line-height: 1.4; } .pista .con-casos .partitura { padding: .3rem; }
+.casos h4, .pista .casos h4 { margin: .9rem 0 .35rem; padding: 0; border: 0; font-style: normal; font-weight: 700; font-size: .95rem; font-family: inherit; color: inherit; } .casos ul { list-style: none; margin: 0; padding: 0; } .casos li, dialog .casos li { display: grid; grid-template-columns: 1fr minmax(0, 10rem); align-items: center; gap: .3rem .6rem; margin: 0 0 .5rem; padding-left: 1rem; position: relative; line-height: 1.35; font-size: .95rem; } .casos li > span { align-self: start; } .casos li + li { margin-top: .7rem; } .casos li::before { content: "–"; position: absolute; left: 0; top: 0; }
+.casos .partitura, dialog li .casos .partitura { width: 100%; max-width: none; margin: 0; border-radius: 8px; background: var(--papel); }
+.porque { display: block; margin: .3rem 0 0 1.4rem; } .porque + .porque { margin-top: .5rem; }
+button.palabra { display: inline; width: auto; min-height: 0; margin: -.35rem 0; padding: .35rem 0; line-height: inherit; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline dotted var(--marca) 2px; text-underline-offset: 3px; cursor: pointer; } button.palabra[aria-expanded="true"] { color: var(--marca); }
+.significa { display: block; margin: .4rem 0; padding: .5rem .7rem; border-left: 3px solid var(--marca); border-radius: 0 8px 8px 0; background: var(--papel); }

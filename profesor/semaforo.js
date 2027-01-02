@@ -5,13 +5,13 @@ import { TEMAS } from "../reglas/fichas.js";
 import { crearMemoria, luzDe, MINIMAS, paraRepasar } from "../reglas/repaso.js";
 import { coma, h } from "./piezas.js";
 
-const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", comunes: "Comunes", cercanas: "Cercanas", contrario: "Contrario", tendenciales: "Tendenciales", seguidas: "Seguidas", directas: "Directas", reposo: "Final", culminante: "Cima", menor: "Menor", saltos: "Saltos", extremas: "Extremos" };
+const CORTOS = { incompleto: "Incompleto", alienigena: "Alienígena", tesitura: "Tesitura", distancia: "Distancia", cruce: "Cruces", unisono: "Unísono", comunes: "Comunes", cercanas: "Cercanas", contrario: "Contrario", tendenciales: "Tendenciales", seguidas: "Seguidas", directas: "Directas", cruce_melodico: "Cruce mel.", unisonos: "Unísonos", reposo: "Final", culminante: "Cima", menor: "Menor", saltos: "Saltos", extremas: "Extremos" };
 // Lo que se da en cada tema, para no tener que recordarlo por el número (Diego). Va en vertical: la columna no se ensancha.
 const DE_QUE_VA = { "A-5": "I, V y V7", "A-6": "I6, V6 y VII6", "A-7": "V7 invertido", "A-8": "II, IV y II6", "A-9": "6/4 cadencial", "A-10": "VI y IV6", "A-11": "II7", "A-12": "Otros IV y VI", "A-15": "V/V", "A-19": "Modula al V", "A-20": "Al relativo" };
 // Cada bloque: [concepto, cabecera, nombre entero, número del tema]. Escalas y acordes (temas 1 a 3) entrará cuando tenga cuestionarios (Diego).
 const BLOQUES = [
   // Las reglas de escritura, por grupos, para que se encuentren antes (Diego).
-  ...[["Acorde", "Y"], ["Reglas XS", "XS"], ["Reglas XN", "XN"], ["Melodía", "M"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
+  ...[["Acorde", "Y"], ["Melodía", "M"], ["Reglas XS", "XS"], ["Reglas XN", "XN"]].map(([titulo, f]) => [titulo, TODOS.filter((t) => grupoDeRegla(t) === f).map((t) => [t, CORTOS[t], REGLAS[t].titulo])]),
   ["Sintaxis armónica", TEMAS.map(([l, nombre]) => [l, DE_QUE_VA[l], `Tema ${l.slice(2)}: ${nombre}`, l.slice(2)])]];
 
 // Se suman siempre de menor a mayor: con decimales, sumar en otro orden cambia la última cifra, y un 3,95 saldría 3,9 al derecho y 4 al revés.

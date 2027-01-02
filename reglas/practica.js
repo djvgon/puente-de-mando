@@ -70,7 +70,10 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     const triada = alguno([...new Set(deVoces.map((a) => a.triada))], azar);
     return alguno(deVoces.filter((a) => a.triada === triada), azar);
   }
-  const enlaceXSDe = (tipo) => generarEnlaceXS({ tipo, foco: tipo === "correcto" ? alguno(conceptos.filter((c) => CONCEPTOS[c].familia === "XS"), azar) : null, textura, vistos, azar });
+  // Una en escritura para coro y la siguiente en escritura de piano, empezando por cualquiera de las dos (Diego, 31-XII-2026).
+  const escrituras = Object.keys(TEXTURAS), empieza = Math.floor(azar() * escrituras.length);
+  let puestas = 0;
+  const enlaceXSDe = (tipo) => generarEnlaceXS({ tipo, foco: tipo === "correcto" ? alguno(conceptos.filter((c) => CONCEPTOS[c].familia === "XS"), azar) : null, textura: textura ?? escrituras[(empieza + puestas++) % escrituras.length], vistos, azar });
   // Las melodías no se inventan sobre la marcha: salen del repertorio que revisa Diego. Si de un error no quedan, otro de su misma regla.
   function melodiaDe(tipo) {
     const suyas = conceptos.filter((c) => CONCEPTOS[c].familia === "M"), regla = tipo === "correcto" ? alguno(suyas, azar) : conceptoDe(tipo);
@@ -84,9 +87,12 @@ export function crearPractica({ conceptos = ERRORES, textura = null, total = 15,
     return alguno(libres.length ? libres : suyas, azar);
   }
   function enlaceDe(tipo) {
-    const pedido = { tipo, textura: textura ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
+    const suyas = tipo === "correcto" ? null : CONCEPTOS[conceptoDe(tipo)].texturas;       // el cruzamiento melódico, solo en coro
+    const pedido = { tipo, amplio: tipo === "correcto" && conceptos.includes("cruce_melodico") && azar() < 0.7, textura: textura ?? suyas?.[0] ?? alguno(Object.keys(TEXTURAS), azar), vistos, azar };
     const posibles = conceptos.flatMap((c) => EXCEPCIONES[c] ?? []);
-    const excepcion = tipo === "correcto" && azar() < CON_EXCEPCION ? alguno(posibles, azar) : null;
+    const solo = conceptos.length === 1 && conceptos[0] === "unisonos";         // ahí todos llevan un unísono: si no, se vería cuál está bien
+    const excepcion = tipo === "correcto" && posibles.length && (solo || azar() < CON_EXCEPCION) ? alguno(posibles, azar) : null;
+    if (excepcion?.startsWith("Y5")) pedido.textura = "coro";
     return generarEnlace({ ...pedido, excepcion }) ?? generarEnlace(pedido);       // de alguna excepción hay pocos: si se acaban, uno normal
   }
 

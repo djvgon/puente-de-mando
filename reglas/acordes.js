@@ -26,27 +26,44 @@ export const TRIADAS = [
   return { id, nombre, grados };
 });
 
+// Cuál es la nota que falta (Diego, 31-XII-2026). Siempre es la tercera: se elige entre ella, la misma con la otra alteración y las dos de al lado,
+// de grave a aguda. Ninguna de las cuatro está en el acorde.
+export function notasQueFaltan({ grados }) {
+  const [, segunda, tercera, cuarta] = grados, menor = (tercera.clase - grados[0].clase + 12) % 12 === 3, otra = { ...tercera, alteracion: tercera.alteracion + (menor ? 1 : -1) };
+  return [segunda, ...(menor ? [tercera, otra] : [otra, tercera]), cuarta].map((g) => ({ nombre: LETRAS[g.letra] + ({ "-1": "♭", 1: "♯" }[g.alteracion] ?? ""), bien: g === tercera }));
+}
+
 // Los siete tipos, en el orden de las respuestas. Las reglas, en palabras de adolescente (Diego). No se barajan nunca (decisión de Diego).
+// Las palabras que se pueden pulsar dentro de una regla (Diego, 31-XII-2026).
+export const PALABRAS = {
+  equilibrado: "<b>Equilibrado:</b> todas las voces se oyen con una intensidad parecida; ninguna tapa a las demás.",
+  empastado: "<b>Empastado:</b> los sonidos se funden y se oyen como uno solo, no como notas sueltas.",
+};
 export const TIPOS = {
   correcto: { respuesta: null },
   incompleto: { respuesta: "Acorde incompleto.", titulo: "Acorde incompleto", codigo: "Y1",
-    regla: "El acorde necesita la fundamental y la tercera. La quinta puede faltar.",
-    aviso: "Aquí solo puede faltar una nota del acorde. ¿Están la fundamental y la tercera?" },
+    regla: "El acorde necesita la fundamental y la tercera.", salvo: "La quinta puede faltar." },
   alienigena: { respuesta: "Acorde con alguna nota alienígena.", titulo: "Nota alienígena", codigo: "Y1", pregunta: "Sí, hay una nota alienígena. ¿Cuál es?",
-    regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado.",
-    aviso: "Aquí solo puede haberse colado una nota que no es del acorde. El bajo lleva la fundamental: di las tres notas y busca la intrusa." },
+    regla: "Un acorde tiene tres notas: la fundamental, la tercera y la quinta. Si aparece otra, se ha colado." },
   tesitura: { respuesta: "Sonido fuera de la tesitura de la voz.", titulo: "Tesitura de las voces", codigo: "Y2",
-    regla: "La tesitura son las notas que una voz puede cantar: ni más graves ni más agudas. La soprano canta de do3 a la4; la contralto, de fa2 a re4; el tenor, de do2 a la3; y el bajo, de fa1 a re3. Fuera de ahí no escribas nada.",
-    aviso: "Aquí solo puede haber una voz fuera de su tesitura: soprano do3–la4, contralto fa2–re4, tenor do2–la3, bajo fa1–re3." },
+    regla: "La tesitura son las notas que puede cantar una persona o tocar un instrumento: las que tiene disponibles para hacer música.",
+    salvo: "Estas son las tesituras generales de las voces. Más allá solo suelen llegar los virtuosos o las voces muy entrenadas. Mantente dentro de estos límites y cualquiera podrá cantar tu ejercicio." },
   distancia: { hay: "demasiada distancia", respuesta: "Distancia incorrecta de las voces.", titulo: "Distancia entre voces", codigo: "Y3",
-    regla: "Entre soprano y contralto, y entre contralto y tenor, no puede haber más de una octava, porque quedaría un hueco. Entre tenor y bajo sí puede haberla: los armónicos del bajo rellenan el hueco.",
-    aviso: "Aquí solo puede haber dos voces vecinas demasiado separadas. El máximo es una octava. Entre tenor y bajo da igual: puede haber más." },
+    regla: 'Entre soprano y contralto, y entre contralto y tenor, no suele haber más de una octava.<span class="porque"><b>¿Por qué?</b> Con más distancia, las voces no suenan <button type="button" class="palabra" aria-expanded="false" data-palabra="equilibrado">equilibradas</button> y el acorde no empasta, es decir, sus sonidos no se funden en una única sonoridad.</span>',
+    salvo: 'Entre tenor y bajo sí puede haber más de una octava de distancia.<span class="porque"><b>¿Por qué?</b> Los armónicos de la nota del bajo rellenan la distancia entre esas voces.</span>' },
   cruce: { respuesta: "Voces cruzadas.", titulo: "Voces cruzadas", codigo: "Y4a",
-    regla: "De aguda a grave, el orden es soprano, contralto, tenor y bajo. Si una voz canta más grave que la que va después, se han cruzado. Por ejemplo, si la contralto tiene sol2 y el tenor si2, el tenor suena más agudo que la contralto.",
-    aviso: "Aquí solo puede haber dos voces cruzadas. Mira las plicas: hacia arriba, soprano y tenor; hacia abajo, contralto y bajo." },
+    regla: "Para que un acorde suene <button type='button' class='palabra' aria-expanded='false' data-palabra='equilibrado'>equilibrado</button> y <button type='button' class='palabra' aria-expanded='false' data-palabra='empastado'>empastado</button>, lo más fácil es respetar el orden de las tesituras de las voces armónicas: lo agudo, por encima de lo grave.",
+    salvo: '<b>En las voces.</b> El orden del coro, de aguda a grave, es soprano, contralto, tenor y bajo. Si una voz canta más grave que la siguiente, se han cruzado.',
+    // Lo que va detrás del dibujo, para que este acompañe a lo que explica (Diego).
+    motivo: '<span class="porque"><b>¿Por qué se evita?</b> El oído confunde las dos melodías: ya no se distingue cuál es de cada voz.</span>',
+    tambien: "Este es el cruzamiento armónico: ocurre dentro de un acorde. Hay otro, el melódico, que verás al enlazar acordes.",
+    ojo: ['<b>Cuidado con el tenor.</b> El piano se lee en un gran pentagrama de once líneas: cinco arriba, cinco abajo y, entre ellas, la del do3, que solo se escribe cuando hace falta, como línea adicional.',
+      'Por claridad, se escriben dos voces en cada pentagrama: soprano y contralto arriba; tenor y bajo abajo. Por eso las notas agudas del tenor llevan líneas adicionales, aunque su sitio natural sería el pentagrama de arriba.',
+      'En la partitura, el tenor puede parecer más grave que la contralto y sonar más agudo. Muchos cruzamientos, al empezar a estudiar armonía, vienen de aquí.'],
+    ademas: '<b>En los instrumentos.</b> Están cruzados cuando el más agudo toca por debajo del más grave.<span class="porque"><b>¿Por qué se evita?</b> Cada instrumento suena más suave o más intenso según toque en su parte grave o en la aguda, y en su orden es más fácil equilibrarlos. La flauta grave suena suave; el oboe o el clarinete, en esas mismas notas, bastante más intensos.</span>' },
   unisono: { respuesta: "Contiene un unísono.", titulo: "Unísono", codigo: "Y5",
-    regla: "Hay unísono cuando dos voces cantan exactamente la misma nota. No está prohibido, pero hay que prepararlo y resolverlo de una manera concreta. Por ahora, mejor no usarlo; y si te sale uno, que sea dándote cuenta.",
-    aviso: "Aquí solo puede haber dos voces en la misma nota. Búscala: una nota con dos plicas, o la misma nota escrita en los dos pentagramas." },
+    regla: 'Hay unísono cuando dos voces cantan exactamente la misma nota.<span class="porque"><b>¿Por qué se evita?</b> Las dos voces se funden en una y puede suceder que parezca auditivamente que se ha perdido una voz.</span><span class="porque">Además, cuesta más afinarla, sobre todo si es una nota de afinación móvil, como la sensible: quienes la tocan o la cantan tienen que escucharse y ajustarse entre sí. Sin duplicarla, el acorde suena afinado con más facilidad.</span>',
+    salvo: "No está prohibido, pero hay que prepararlo y resolverlo de una manera concreta, que verás al enlazar acordes. Al principio de tus estudios de Armonía, mejor no usarlo, salvo que no quede otro remedio. Si te sale uno, que sea dándote cuenta." },
 };
 export const ERRORES = Object.keys(TIPOS).slice(1);
 

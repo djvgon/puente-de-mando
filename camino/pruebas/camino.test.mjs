@@ -68,7 +68,7 @@ test("con el camino abierto, entra en él desde la dirección de siempre; un enl
   await entrar(p, de("bruno"));
   await enElCamino(p);
   assert.deepEqual(await paradas(p), ["7-0 s", "7-1 g", "7-2 g", "7-3 g"]);
-  assert.equal(await p.locator("[data-g]").count(), 4);
+  assert.deepEqual(await p.locator("[data-g]").evaluateAll((l) => l.map((b) => b.dataset.g)), ["Y", "M", "XS", "XN"]);      // el orden de Diego: el acorde y la melodía, antes de enlazar
   await p.click('[data-f="7-0"]');
   assert.equal(await p.locator("#dialogo a.ir").getAttribute("href"), "https://djvgon.github.io/armonizar/f.html?c=a33-cifrar");
   await p.click("#dialogo .x");
@@ -196,5 +196,5 @@ test("en el portátil, la parada elegida sale al lado y nada se sale de la panta
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await foto(p, "portatil");
   await p.locator('[data-g="XN"]').evaluate((b) => b.click());
-  assert.equal(await p.locator("#panel .fila").count(), 5);
+  assert.equal(await p.locator("#panel .fila").count(), 7);              // seis cuestionarios y su esfinge
 });
